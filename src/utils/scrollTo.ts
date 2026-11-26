@@ -4,8 +4,12 @@ export default function scrollToElement(
   id: string,
   {
     focus = false,
-    block = 'center' as ScrollLogicalPosition,
-    behavior = 'smooth' as ScrollBehavior,
+    block = 'center',
+    behavior = 'smooth',
+  }: {
+    focus?: boolean;
+    block?: ScrollLogicalPosition;
+    behavior?: ScrollBehavior;
   } = {},
 ) {
   const element = document.getElementById(id);

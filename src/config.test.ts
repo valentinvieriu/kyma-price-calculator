@@ -1,5 +1,5 @@
 import config from './config.json';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vite-plus/test';
 
 // Guards against inconsistent edits to config.json, which drives both pricing
 // and the input ranges in the UI.

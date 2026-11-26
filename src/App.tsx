@@ -6,7 +6,7 @@ import Navbar from './components/Navigation/Navbar';
 import MainContentContainer from './components/PageLayout/MainContentContainer';
 
 export default function App() {
-  setTheme('sap_horizon');
+  void setTheme('sap_horizon');
 
   return (
     <div className="App">

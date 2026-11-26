@@ -26,7 +26,7 @@ npm install
 Use the following command to run the Kyma-Price-Calculator locally:
 
 ```bash
-npm start
+npm run dev
 ```
 
 After a while, open the [http://localhost:3000/kyma/kyma-price-calculator](http://localhost:3000/kyma/kyma-price-calculator) address in your browser.

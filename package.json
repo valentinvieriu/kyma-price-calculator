@@ -6,16 +6,17 @@
   "type": "module",
   "homepage": "https://kyma-project.github.io/price-calculator",
   "scripts": {
-    "start": "vite",
-    "build": "INLINE_RUNTIME_CHUNK=false GENERATE_SOURCEMAP=false NODE_OPTIONS=--max-old-space-size=8192 vite build",
-    "preview": "vite preview --port 3000",
+    "dev": "vp dev",
+    "build": "INLINE_RUNTIME_CHUNK=false GENERATE_SOURCEMAP=false NODE_OPTIONS=--max-old-space-size=8192 vp build",
+    "preview": "vp preview --port 3000",
     "deploy": "gh-pages -d build",
-    "test": "vitest",
+    "test": "vp test",
     "typecheck": "tsc --noEmit",
-    "eslint-check": "eslint src/",
-    "lint-check": "prettier --config ./.prettierrc --ignore-path ./.prettierignore --check '**/*.{ts,tsx,js,jsx,json,html,css,yaml,md}'",
-    "lint-fix": "prettier --config ./.prettierrc --ignore-path ./.prettierignore --write '**/*.{ts,tsx,js,jsx,json,html,css,yaml,md}'",
-    "lint-staged": "lint-staged --concurrent=false"
+    "check": "vp check",
+    "lint": "vp lint",
+    "fmt": "vp fmt",
+    "fmt-check": "vp fmt --check",
+    "prepare": "vp config --no-agent"
   },
   "dependencies": {
     "@ui5/webcomponents": "^2.27.2",
@@ -29,7 +30,6 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
@@ -37,26 +37,15 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
-    "eslint": "^10.13.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
     "gh-pages": "^6.2.0",
-    "globals": "^17.13.0",
-    "husky": "^9.1.7",
     "jsdom": "^30.1.3",
-    "lint-staged": "^17.6.0",
-    "prettier": "^3.9.10",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.72.0",
-    "vite": "^8.3.4",
-    "vite-plugin-eslint2": "^5.3.0",
-    "vitest": "^5.0.5"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vite-plus": "1.8.0"
   },
   "engines": {
     "node": "^22.22.1 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.0.0"
-  },
-  "lint-staged": {
-    "*.{ts,tsx,js,jsx,json,html,css,scss,yaml,md}": "prettier --write"
   },
   "browserslist": {
     "production": [
@@ -69,5 +58,8 @@
       "last 1 firefox version",
       "last 1 safari version"
     ]
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
   }
 }

@@ -1,5 +1,5 @@
 import calculateDefaultVolumeSize from './calculateDefaultVolumeSize';
-import { expect, test, describe } from 'vitest';
+import { expect, test, describe } from 'vite-plus/test';
 
 // Config values (from config.json → nodeConfig.volumeFormula)
 //   volumeBase   = 30

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vite-plus/test';
 import { buildCostFlow, CostFlowInput } from './costFlow';
 import { spreadShade } from './costLines';
 

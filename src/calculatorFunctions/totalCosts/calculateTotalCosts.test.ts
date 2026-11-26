@@ -2,7 +2,7 @@ import calculateNodeConfigCosts from '../nodeConfigCosts/calculateNodeConfigCost
 import calculateStorageCosts from '../storageCosts/calculateStorageCosts';
 import calculateTotalCosts from './calculateTotalCosts';
 
-import { expect, test, describe } from 'vitest';
+import { expect, test, describe } from 'vite-plus/test';
 
 describe('calculateTotalCosts — zero / boundary cases', () => {
   test('returns zero CU and CC when all costs are zero', () => {

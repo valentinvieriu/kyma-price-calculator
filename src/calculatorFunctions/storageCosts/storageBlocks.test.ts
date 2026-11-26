@@ -1,5 +1,5 @@
 import { STORAGE_BLOCK_SIZE_GIB, toBillableBlocks } from './storageBlocks';
-import { expect, test } from 'vitest';
+import { expect, test } from 'vite-plus/test';
 
 test('block size is 32 GiB', () => {
   expect(STORAGE_BLOCK_SIZE_GIB).toBe(32);

@@ -1,5 +1,5 @@
 import snapToStep from './snapToStep';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vite-plus/test';
 
 describe('snapToStep — integer steps', () => {
   const storage = { min: 0, max: 3200, step: 32 };

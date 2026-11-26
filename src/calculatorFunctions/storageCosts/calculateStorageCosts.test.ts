@@ -2,7 +2,7 @@ import calculateStorageCosts, {
   billableStorageBlocks,
   calculateStorageCostBreakdown,
 } from './calculateStorageCosts';
-import { expect, test, describe } from 'vitest';
+import { expect, test, describe } from 'vite-plus/test';
 
 // Config values (from config.json)
 // Storage.PricePerUnit = 0.02

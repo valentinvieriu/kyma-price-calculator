@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vite-plus/test';
 import {
   NODE_VOLUME_BLOCK_HOURLY_RATE,
   STORAGE_BLOCK_HOURLY_RATE,

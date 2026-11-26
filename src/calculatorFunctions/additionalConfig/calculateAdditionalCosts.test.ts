@@ -1,5 +1,5 @@
 import calculateAdditionalCosts from './calculateAdditionalCosts';
-import { expect, test, describe } from 'vitest';
+import { expect, test, describe } from 'vite-plus/test';
 
 // Redis cost = (storageGib / 32) blocks * 0.02 rate * timeConsumption.
 // Tier GiB values come from config.json RedisCosts.Tiers.

@@ -163,8 +163,8 @@ export function layoutSankey(
     const x0 =
       marginLeft + (columnCount > 1 ? (span * index) / (columnCount - 1) : 0);
     let y = (height - columnHeight(column)) / 2;
-    column.forEach((node, index) => {
-      y += gapBefore(column, index);
+    column.forEach((node, row) => {
+      y += gapBefore(column, row);
       node.x0 = x0;
       node.x1 = x0 + nodeWidth;
       node.y0 = y;
@@ -184,8 +184,8 @@ export function layoutSankey(
   });
 
   const sy = new Map<(typeof ends)[number], number>();
-  [...ends]
-    .sort((a, b) => a.target.y0 - b.target.y0)
+  ends
+    .toSorted((a, b) => a.target.y0 - b.target.y0)
     .forEach((end) => {
       const y = sourceOffset.get(end.source.id)!;
       sy.set(end, y);
@@ -193,8 +193,8 @@ export function layoutSankey(
     });
 
   const ty = new Map<(typeof ends)[number], number>();
-  [...ends]
-    .sort((a, b) => a.source.y0 - b.source.y0)
+  ends
+    .toSorted((a, b) => a.source.y0 - b.source.y0)
     .forEach((end) => {
       const y = targetOffset.get(end.target.id)!;
       ty.set(end, y);
