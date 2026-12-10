@@ -1,17 +1,55 @@
-import { useState } from 'react';
-import { useSetAtom } from 'jotai';
+import { useEffect, useState } from 'react';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { Button, Link, Text, Title, Toast } from '@ui5/webcomponents-react';
-import { resetEstimateAtom } from '../../state/resetEstimateState';
+import {
+  canUndoResetAtom,
+  dismissResetUndoAtom,
+  resetEstimateAtom,
+  undoResetEstimateAtom,
+} from '../../state/resetEstimateState';
 import { copyLink } from '../../utils/copyLink';
 import HelpLink from '../common/HelpLink';
 import './PageHeader.css';
+
+// How long the undo offer stays before the reset becomes final.
+const UNDO_TIMEOUT_MS = 6000;
 
 interface Props {
   onShowAssumptions: () => void;
 }
 
+// Offers to bring back what Reset just discarded, then lets the reset stand.
+function UndoBar() {
+  const undo = useSetAtom(undoResetEstimateAtom);
+  const dismiss = useSetAtom(dismissResetUndoAtom);
+  // The offer stays open while the user hovers over or focuses it.
+  const [held, setHeld] = useState(false);
+
+  useEffect(() => {
+    if (held) return;
+    const timer = setTimeout(dismiss, UNDO_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [held, dismiss]);
+
+  return (
+    <div
+      className="page-header-undo-bar"
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+    >
+      <Text>Estimate reset to defaults.</Text>
+      <Button design="Transparent" onClick={() => undo()}>
+        Undo
+      </Button>
+    </div>
+  );
+}
+
 export default function PageHeader({ onShowAssumptions }: Props) {
   const reset = useSetAtom(resetEstimateAtom);
+  const canUndo = useAtomValue(canUndoResetAtom);
   const [toast, setToast] = useState<string | null>(null);
 
   const share = async () =>
@@ -21,7 +59,7 @@ export default function PageHeader({ onShowAssumptions }: Props) {
     <header className="page-header">
       <div className="page-header-content">
         <div className="page-header-top">
-          <div>
+          <div className="page-header-text">
             <Title
               level="H1"
               size="H3"
@@ -53,6 +91,9 @@ export default function PageHeader({ onShowAssumptions }: Props) {
               Reset
             </Button>
           </div>
+        </div>
+        <div className="page-header-undo" role="status">
+          {canUndo && <UndoBar />}
         </div>
       </div>
       <Toast open={toast !== null} onClose={() => setToast(null)}>

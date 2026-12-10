@@ -251,7 +251,7 @@ export default function CostSankey({ detail }: { detail: Detail }) {
                       style={fillStyle(color, shade)}
                       className={lit ? undefined : 'cost-sankey-dim'}
                     >
-                      <title>{`${value.toFixed(2)} CU`}</title>
+                      <title>{formatCU(value)}</title>
                     </path>
                     {variant === 'scale-out' && lit && (
                       <path

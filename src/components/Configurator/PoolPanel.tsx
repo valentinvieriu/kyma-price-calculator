@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { Fragment, ReactNode, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import {
   Button,
@@ -99,6 +99,7 @@ export default function PoolPanel({
   };
 
   const header = poolHeaderView(pool, scenario);
+  const summaryParts = header.summary.split(' · ');
   const formula = poolFormula(pool, hours, scenario);
 
   return (
@@ -117,7 +118,16 @@ export default function PoolPanel({
                 {header.machineType}
               </Tag>
             </div>
-            <span className="pool-header-summary">{header.summary}</span>
+            <span className="pool-header-summary">
+              {summaryParts.map((part, i) => (
+                <Fragment key={i}>
+                  <span className="pool-header-summary-part">
+                    {part}
+                    {i < summaryParts.length - 1 && ' ·'}
+                  </span>{' '}
+                </Fragment>
+              ))}
+            </span>
           </div>
           <span className="pool-header-cost">
             {header.cost}

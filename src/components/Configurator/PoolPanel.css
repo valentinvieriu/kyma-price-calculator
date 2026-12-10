@@ -32,9 +32,18 @@
   font-family: var(--sapFontFamily);
   color: var(--sapContent_LabelColor);
   font-size: var(--sapFontSmallSize);
+}
+
+/* The summary wraps between its "·"-separated facts, never inside one. */
+.pool-header-summary-part {
+  display: inline-block;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+/* The tag's own root allows wrapping; keep it at its natural width. */
+.pool-header-title ui5-tag {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .pool-header-cost {
@@ -74,8 +83,21 @@
 
 .pool-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  /* Fits a stepper with its unit; the min() keeps one column from overflowing. */
+  grid-template-columns: repeat(auto-fit, minmax(min(11.5rem, 100%), 1fr));
   gap: 1rem 1.5rem;
+}
+
+/* The stepper shrinks with its column so the unit label never overflows. */
+.pool-fields .number-input ui5-step-input {
+  flex: 1 1 7rem;
+  width: auto;
+  min-width: 7rem;
+  max-width: 10rem;
+}
+
+.pool-fields .number-input-unit {
+  flex-shrink: 0;
 }
 
 .pool-machine-type {
@@ -107,9 +129,33 @@
   }
 }
 
-/* Phones: let the pool totals wrap rather than cut off. */
+/* Phones: the title gets the full row beside the chevron, the tag and totals
+   sit below it, and the cost moves under them instead of squeezing the text. */
 @media (max-width: 600px) {
-  .pool-header-summary {
-    white-space: normal;
+  .pool-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .pool-header-text {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .pool-header-title > ui5-title {
+    flex: 1 1 100%;
+  }
+
+  .pool-header-cost {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    align-items: flex-start;
+  }
+
+  .pool-header > ui5-button {
+    grid-column: 2;
+    grid-row: 1;
   }
 }

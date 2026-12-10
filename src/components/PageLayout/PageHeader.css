@@ -15,10 +15,15 @@
 
 .page-header-top {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
+}
+
+/* Shrinks and wraps its text so the actions stay pinned top-right. */
+.page-header-text {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .page-header-subline {
@@ -35,7 +40,24 @@
 
 .page-header-actions {
   display: flex;
+  flex-shrink: 0;
   gap: 0.25rem;
+}
+
+/* Live region: always in the DOM so screen readers announce what it gains. */
+.page-header-undo:not(:empty) {
+  margin-top: 0.5rem;
+}
+
+.page-header-undo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.125rem 0.25rem 0.125rem 0.75rem;
+  background: var(--sapInformationBackground);
+  border: 1px solid var(--sapInformationBorderColor);
+  border-radius: var(--sapElement_BorderCornerRadius);
 }
 
 .page-header-links {
@@ -52,6 +74,18 @@
 @media (max-width: 960px) {
   .page-header-content {
     padding: 1rem;
+  }
+}
+
+/* Only genuinely narrow screens move the actions below the title block. */
+@media (max-width: 700px) {
+  .page-header-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-header-text {
+    flex: 0 0 auto;
   }
 }
 
