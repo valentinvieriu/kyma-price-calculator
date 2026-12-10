@@ -1,30 +1,30 @@
+import { ANCHORS } from '../anchors';
 import { useAtom, useAtomValue } from 'jotai';
 import { Option, Select } from '@ui5/webcomponents-react';
-import config from '../../config.json';
 import { redisState } from '../../state/additionalConfig/redisState';
-import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
+import {
+  redisFormulaAtom,
+  redisSizeForTier,
+  redisTierOptionsAtom,
+} from '../../state/additionalConfig/redisTiers';
 import { additionalCostsAtom } from '../../state/costState';
-import calculateAdditionalCosts from '../../calculatorFunctions/additionalConfig/calculateAdditionalCosts';
-import { STORAGE_BLOCK_HOURLY_RATE } from '../../calculatorFunctions/rates';
 import { STORAGE_BLOCK_SIZE_GIB } from '../../calculatorFunctions/storageCosts/storageBlocks';
-import { formatCU, formatNumber } from '../../utils/format';
+import { BLOCK_RATE_LABEL } from '../../calculatorFunctions/storageCosts/storageRowView';
 import Field from '../common/Field';
 import Formula from '../common/Formula';
 import HelpLink from '../common/HelpLink';
 import Section from '../common/Section';
 import './ServicesSection.css';
 
-const tiers = config.RedisCosts.Tiers;
-
 export default function ServicesSection() {
   const [redis, setRedis] = useAtom(redisState);
-  const hours = useAtomValue(timeConsumptionState);
+  const options = useAtomValue(redisTierOptionsAtom);
+  const formula = useAtomValue(redisFormulaAtom);
   const subtotal = useAtomValue(additionalCostsAtom);
-  const blocks = redis.storageGib / STORAGE_BLOCK_SIZE_GIB;
 
   return (
     <Section
-      id="services-section"
+      id={ANCHORS.services}
       title="Additional services"
       subtitle="Managed services are priced by their provisioned size."
       subtotal={subtotal}
@@ -33,7 +33,7 @@ export default function ServicesSection() {
       <Field
         label="Cloud-managed Redis cache"
         htmlFor="redis-select"
-        hint={`A Redis instance managed by your cloud provider, provisioned with the Cloud Manager module. Priced like storage: the tier size in ${STORAGE_BLOCK_SIZE_GIB} GiB blocks at ${formatNumber(STORAGE_BLOCK_HOURLY_RATE)} CU/h per block.`}
+        hint={`A Redis instance managed by your cloud provider, provisioned with the Cloud Manager module. Priced like storage: the tier size in ${STORAGE_BLOCK_SIZE_GIB} GiB blocks at ${BLOCK_RATE_LABEL} per block.`}
       >
         <div className="services-control">
           <Select
@@ -41,23 +41,12 @@ export default function ServicesSection() {
             className="redis-select"
             value={redis.tier}
             onChange={(event) => {
-              const tier = tiers.find(
-                ({ key }) => key === event.detail.selectedOption.value,
-              );
-              if (tier)
-                setRedis({ tier: tier.key, storageGib: tier.storageGib });
+              const size = redisSizeForTier(event.detail.selectedOption.value);
+              if (size) setRedis(size);
             }}
           >
-            {tiers.map(({ key, storageGib }) => (
-              <Option
-                key={key}
-                value={key}
-                additionalText={
-                  storageGib
-                    ? `${storageGib} GiB · ${formatCU(calculateAdditionalCosts({ redisStorageGib: storageGib, timeConsumption: hours }))}`
-                    : undefined
-                }
-              >
+            {options.map(({ key, additionalText }) => (
+              <Option key={key} value={key} additionalText={additionalText}>
                 {key}
               </Option>
             ))}
@@ -67,17 +56,7 @@ export default function ServicesSection() {
           </HelpLink>
         </div>
       </Field>
-      {redis.storageGib > 0 && (
-        <Formula
-          lines={[
-            {
-              label: 'Redis',
-              expression: `${redis.storageGib} GiB ÷ ${STORAGE_BLOCK_SIZE_GIB} = ${formatNumber(blocks, 2)} blocks × ${formatNumber(STORAGE_BLOCK_HOURLY_RATE)} CU/h × ${hours} h`,
-              result: subtotal,
-            },
-          ]}
-        />
-      )}
+      {formula && <Formula lines={[formula]} />}
     </Section>
   );
 }

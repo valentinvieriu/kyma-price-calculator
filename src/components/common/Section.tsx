@@ -1,5 +1,8 @@
 import { ReactNode } from 'react';
+import { useAtomValue } from 'jotai';
 import { Card, CardHeader } from '@ui5/webcomponents-react';
+import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
+import { describeBillingPeriod } from '../../utils/billingPeriod';
 import { formatCU } from '../../utils/format';
 import './Section.css';
 
@@ -22,6 +25,9 @@ export default function Section({
   optional,
   children,
 }: Props) {
+  const hours = useAtomValue(timeConsumptionState);
+  const period = describeBillingPeriod(hours);
+
   return (
     <Card
       id={id}
@@ -35,7 +41,7 @@ export default function Section({
             <span className="section-action">
               <span className="section-subtotal">
                 {formatCU(subtotal)}
-                <span className="section-subtotal-unit"> / month</span>
+                <span className="section-subtotal-unit"> {period.perUnit}</span>
               </span>
               {optional && <span className="section-optional">Optional</span>}
             </span>

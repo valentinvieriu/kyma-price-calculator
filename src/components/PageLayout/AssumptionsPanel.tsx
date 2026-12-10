@@ -1,18 +1,20 @@
+import { ANCHORS } from '../anchors';
 import { ReactNode } from 'react';
 import { useSetAtom } from 'jotai';
 import { Icon, Link, Panel, Title } from '@ui5/webcomponents-react';
 import config from '../../config.json';
 import { STORAGE_BLOCK_SIZE_GIB } from '../../calculatorFunctions/storageCosts/storageBlocks';
+import {
+  FREE_STORAGE_GIB,
+  blockRoundingExample,
+} from '../../calculatorFunctions/storageCosts/storageRowView';
 import scrollToElement from '../../utils/scrollTo';
 import HelpLink from '../common/HelpLink';
-import {
-  BillingSetting,
-  billingEditorState,
-  BILLING_OPENER_IDS,
-} from '../../state/uiState';
+import { BillingSetting, billingEditorState } from '../../state/uiState';
 import './AssumptionsPanel.css';
 
-const FREE_GIB = config.Storage.FreeStorageBlocks * STORAGE_BLOCK_SIZE_GIB;
+const FREE_GIB = FREE_STORAGE_GIB;
+const ROUNDING = blockRoundingExample();
 
 // Opens the editor for a billing assumption next to its value in the summary.
 // Scrolls instantly so the popover opens next to its (already visible) link.
@@ -27,11 +29,11 @@ function SettingLink({
   return (
     <Link
       onClick={() => {
-        scrollToElement('cost-summary', {
+        scrollToElement(ANCHORS.costSummary, {
           block: 'start',
           behavior: 'instant',
         });
-        edit({ setting, opener: BILLING_OPENER_IDS[setting] });
+        edit({ setting, source: 'summary' });
       }}
     >
       {children}
@@ -55,9 +57,9 @@ const groups: Group[] = [
         Kyma environment has been created.
       </>,
       <>
-        Monthly figures assume {config.TimeConsumption.Default} hours. Lower the{' '}
+        A full month is {config.TimeConsumption.Default} hours. Lower the{' '}
         <SettingLink setting="hours">running hours</SettingLink> for clusters
-        that don't run all month.
+        that don't run the whole month, or to price a shorter period.
       </>,
       <>
         The <SettingLink setting="rate">conversion rate</SettingLink> turns CU
@@ -77,10 +79,12 @@ const groups: Group[] = [
       <>
         The estimate assumes each pool spends a share of the running hours at
         its maximum, set as the pool&apos;s estimated load. The default is daily
-        peaks: about 4 hours a day at maximum on weekdays (12 %).
+        peaks: 12 % of the running hours at maximum, about 4 hours a day on
+        weekdays over a month.
       </>,
       <>
-        The maximum shows the bill if every pool runs at its maximum all month.
+        The maximum shows the bill if every pool runs at its maximum for all
+        running hours.
       </>,
     ],
   },
@@ -95,8 +99,7 @@ const groups: Group[] = [
       <>
         Storage is provisioned in {STORAGE_BLOCK_SIZE_GIB} GiB blocks, and a
         partly used block counts as a full one: a volume claim of{' '}
-        {STORAGE_BLOCK_SIZE_GIB + 1}–{2 * STORAGE_BLOCK_SIZE_GIB} GiB uses two
-        blocks.
+        {ROUNDING.from}–{ROUNDING.to} GiB uses two blocks.
       </>,
       <>
         Some Kyma modules create their own volumes. These are billed as
@@ -146,7 +149,7 @@ interface Props {
 export default function AssumptionsPanel({ open, onOpenChange }: Props) {
   return (
     <Panel
-      id="assumptions"
+      id={ANCHORS.assumptions}
       className="assumptions"
       headerText="Assumptions and notes"
       headerLevel="H3"

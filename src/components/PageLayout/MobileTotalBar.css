@@ -20,6 +20,10 @@
   }
 }
 
+.mobile-total-bar-details {
+  min-width: 0;
+}
+
 .mobile-total-bar-value {
   font-weight: bold;
   font-size: var(--sapFontLargeSize);
@@ -27,5 +31,18 @@
 
 .mobile-total-bar-cu {
   color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+}
+
+.mobile-total-bar-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.375rem;
+  color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+}
+
+.mobile-total-bar-meta ui5-link {
   font-size: var(--sapFontSmallSize);
 }

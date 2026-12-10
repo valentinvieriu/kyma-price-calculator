@@ -2,6 +2,7 @@ import { atom } from 'jotai';
 import {
   additionalMachineSetupState,
   baseMachineSetupState,
+  canScaleOut,
   MachineSetup,
 } from './nodes/machineSetupState';
 import { GiBQuantityState } from './storage/GiBQuantityState';
@@ -115,6 +116,31 @@ export const nodeConfigCostsAtom = atom<number>((get) =>
 );
 nodeConfigCostsAtom.debugLabel = 'nodeConfigCostsAtom';
 
+export interface ClusterScenarioSize {
+  // Fractional for the estimate.
+  nodes: number;
+  extraDiskGib: number;
+}
+
+// Node and extra-disk counts across every pool, per scenario, so the
+// configuration can show the same figures the costs are billed on.
+export const clusterSizeAtom = atom<Record<CostScenario, ClusterScenarioSize>>(
+  (get) => {
+    const pools = get(poolCostsAtom);
+    const size = (scenario: CostScenario): ClusterScenarioSize => ({
+      nodes: sum(pools.map(({ scenarios }) => scenarios[scenario].nodes)),
+      extraDiskGib: sum(
+        pools.map(
+          ({ machine, scenarios }) =>
+            machine.additionalVolumeGib * scenarios[scenario].nodes,
+        ),
+      ),
+    });
+    return { min: size('min'), estimated: size('estimated'), max: size('max') };
+  },
+);
+clusterSizeAtom.debugLabel = 'clusterSizeAtom';
+
 // Storage the user configured directly; it does not change with load.
 export const storageBlockCostsAtom = atom<number>((get) =>
   calculateStorageCosts({
@@ -226,9 +252,7 @@ costRangeAtom.debugLabel = 'costRangeAtom';
 
 // True when at least one pool may grow beyond its minimum.
 export const canScaleAtom = atom<boolean>((get) =>
-  get(machineSetupsAtom).some(
-    ({ minAutoscaler, maxAutoscaler }) => maxAutoscaler > minAutoscaler,
-  ),
+  get(machineSetupsAtom).some(canScaleOut),
 );
 canScaleAtom.debugLabel = 'canScaleAtom';
 

@@ -32,7 +32,7 @@ Every resource is priced in **tokens called Capacity Units (CU)**. A CU is not a
 
 The last step converts tokens to euros. The **price per token** defaults to **€1.00**; lower it (e.g. €0.80) to reflect a discount. It's _your_ token price, **not** a currency exchange rate.
 
-**Starting point:** the default cluster (3 small machines, nothing else) costs **777.60 CU = €777.60 a month**.
+**Starting point:** the default cluster (3 small machines scaling up to 20) starts at **777.60 CU = €777.60 a month** at its minimum, or **1,306.37 CU = €1,306.37** with the default _Daily peaks_ load profile (12 % of the time at maximum).
 
 ---
 
@@ -306,7 +306,7 @@ Three quick ways to cut cost: **right-size machines**, **run fewer hours** for n
 
 This is an **estimate**, not an invoice. SAP's official billing is the final word.
 
-- **Constant configuration.** The estimate assumes everything runs unchanged for the hours you enter, using the **minimum** machine count. Scaling up and down during the month isn't modelled.
+- **Linear load approximation.** Each autoscaling pool is modelled with a single share of running hours at its maximum node count (`min + (max − min) × share`), rather than a minute-by-minute scaling trace. Fixed-size pools bill at their constant node count.
 - **What isn't priced.** The calculator has no separate lines for network traffic, taxes or other cloud services. That doesn't mean they are free in reality.
 - **You size things yourself.** Modules and applications aren't priced individually — you account for them by choosing machine sizes and storage amounts.
 - **Totals are rounded once per kind.** For persistent volumes, NFS and snapshots, the calculator rounds the **total** you enter once, not each volume separately.

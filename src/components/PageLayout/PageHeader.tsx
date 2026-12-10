@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { useSetAtom } from 'jotai';
 import { Button, Link, Text, Title, Toast } from '@ui5/webcomponents-react';
-import {
-  configSnapshotAtom,
-  DEFAULT_SNAPSHOT,
-} from '../../state/configSnapshot';
+import { resetEstimateAtom } from '../../state/resetEstimateState';
+import { copyLink } from '../../utils/copyLink';
 import HelpLink from '../common/HelpLink';
 import './PageHeader.css';
 
@@ -13,17 +11,11 @@ interface Props {
 }
 
 export default function PageHeader({ onShowAssumptions }: Props) {
-  const setSnapshot = useSetAtom(configSnapshotAtom);
+  const reset = useSetAtom(resetEstimateAtom);
   const [toast, setToast] = useState<string | null>(null);
 
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setToast('Link to this estimate copied');
-    } catch {
-      setToast('Copy the link from the address bar to share this estimate');
-    }
-  };
+  const share = async () =>
+    setToast(await copyLink(navigator.clipboard, window.location.href));
 
   return (
     <header className="page-header">
@@ -41,7 +33,7 @@ export default function PageHeader({ onShowAssumptions }: Props) {
             <div className="page-header-subline">
               <Text className="page-header-subtitle">
                 Configure your cluster on SAP Business AI Platform and see how
-                each choice affects the monthly price.
+                each choice affects the price.
               </Text>
               <div className="page-header-links">
                 <HelpLink docKey="metering" subtle>
@@ -54,14 +46,10 @@ export default function PageHeader({ onShowAssumptions }: Props) {
             </div>
           </div>
           <div className="page-header-actions">
-            <Button icon="chain-link" design="Transparent" onClick={copyLink}>
+            <Button icon="chain-link" design="Transparent" onClick={share}>
               Copy link
             </Button>
-            <Button
-              icon="reset"
-              design="Transparent"
-              onClick={() => setSnapshot(DEFAULT_SNAPSHOT)}
-            >
+            <Button icon="reset" design="Transparent" onClick={reset}>
               Reset
             </Button>
           </div>

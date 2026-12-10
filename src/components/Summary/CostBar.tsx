@@ -1,42 +1,139 @@
 import { useState } from 'react';
-import { useAtomValue } from 'jotai';
-import { Bar, Button, Dialog } from '@ui5/webcomponents-react';
+import { useAtom, useAtomValue } from 'jotai';
+import {
+  Bar,
+  Button,
+  Dialog,
+  SegmentedButton,
+  SegmentedButtonItem,
+} from '@ui5/webcomponents-react';
+import {
+  costBreakdownViewAtom,
+  type BreakdownGroup,
+} from '../../state/breakdown/costBreakdownView';
+import { BreakdownView, breakdownViewAtom } from '../../state/uiState';
 import { formatCU, formatCost, formatPercent } from '../../utils/format';
-import { costCategoriesAtom } from './costCategories';
 import CostSankey from './CostSankey';
 import './CostBar.css';
 
-const TITLE = 'Breakdown of the estimate';
+function CostList({ groups }: { groups: BreakdownGroup[] }) {
+  if (groups.length === 0) {
+    return <p className="cost-sankey-empty">No costs to show.</p>;
+  }
 
-// The flow of every charge into its category, summed up to the total, with a
-// full-size version in a dialog. The chart's captions are hidden from screen
-// readers, so the same figures are also in a list only they read.
+  return (
+    <div className="cost-list">
+      {groups.map(
+        ({ id, header, color, categoryCU, share: categoryShare, lines }) => (
+          <div key={id} className="cost-list-group">
+            <div className="cost-list-group-head">
+              <span className="cost-list-group-title">
+                <span
+                  className="cost-list-dot"
+                  style={{ backgroundColor: color }}
+                  aria-hidden="true"
+                />
+                {header}
+              </span>
+              <span className="cost-list-group-value">
+                {formatCU(categoryCU)}
+                <span className="cost-list-share">
+                  {' '}
+                  · {formatPercent(categoryShare)}
+                </span>
+              </span>
+            </div>
+            <div className="cost-list-bar-track" aria-hidden="true">
+              <div
+                className="cost-list-bar-fill"
+                style={{
+                  transform: `scaleX(${categoryShare})`,
+                  backgroundColor: color,
+                }}
+              />
+            </div>
+            <ul className="cost-list-lines">
+              {lines.map(({ text, description, cu, scaleOut }, index) => (
+                <li key={index} className="cost-list-line">
+                  <span className="cost-list-line-text">
+                    {scaleOut && (
+                      <span
+                        className="cost-list-scale-swatch"
+                        style={{ backgroundColor: color }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>
+                      {text}
+                      <span className="cost-list-line-desc">
+                        {' '}
+                        · {description}
+                      </span>
+                    </span>
+                  </span>
+                  <span className="cost-list-line-cu">{formatCU(cu)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ),
+      )}
+    </div>
+  );
+}
+
+// The breakdown of every charge into its category, either as a flow diagram
+// or a compact itemized list, with a full-size cost flow in a dialog. The
+// visually hidden list exposes category totals consistently to screen readers.
 export default function CostBar() {
-  const categories = useAtomValue(costCategoriesAtom);
+  const { title, total, groups, legend } = useAtomValue(costBreakdownViewAtom);
+  const [view, setView] = useAtom(breakdownViewAtom);
   const [fullOpen, setFullOpen] = useState(false);
-  const total = categories.reduce((sum, { cu }) => sum + cu, 0);
-  const share = (cu: number) => (total > 0 ? cu / total : 0);
 
   return (
     <div className="cost-bar">
       <div className="cost-bar-toolbar">
-        <span className="cost-bar-caption">{TITLE}</span>
-        <Button
-          design="Transparent"
-          icon="full-screen"
-          tooltip="Show the cost flow in full"
-          onClick={() => setFullOpen(true)}
-        />
+        <span className="cost-bar-caption">{title}</span>
+        <div className="cost-bar-controls">
+          <SegmentedButton
+            className="cost-bar-view-toggle"
+            accessibleName="Breakdown view"
+            onSelectionChange={(event) => {
+              const next = event.detail.selectedItems[0]?.dataset.view as
+                | BreakdownView
+                | undefined;
+              if (next === 'flow' || next === 'list') setView(next);
+            }}
+          >
+            <SegmentedButtonItem data-view="flow" selected={view === 'flow'}>
+              Flow
+            </SegmentedButtonItem>
+            <SegmentedButtonItem data-view="list" selected={view === 'list'}>
+              List
+            </SegmentedButtonItem>
+          </SegmentedButton>
+          <Button
+            design="Transparent"
+            icon="full-screen"
+            tooltip="Show the cost flow in full"
+            accessibleName="Show the cost flow in full"
+            onClick={() => setFullOpen(true)}
+          />
+        </div>
       </div>
-      <CostSankey detail="compact" />
+      {view === 'flow' ? (
+        <CostSankey detail="compact" />
+      ) : (
+        <CostList groups={groups} />
+      )}
       <ul className="cost-bar-legend">
-        {categories.map(({ id, label, cu, minCu, maxCu }) => (
+        {legend.map(({ id, label, cu, share, scaling }) => (
           <li key={id} id={id}>
             {label}
-            {maxCu > minCu &&
-              `, ${formatCost(minCu)} – ${formatCU(maxCu)} with scaling`}
+            {scaling &&
+              `, ${formatCost(scaling.minCu)} – ${formatCU(scaling.maxCu)} with scaling`}
             : <span className="value">{formatCost(cu)} CU</span>,{' '}
-            {formatPercent(share(cu))}
+            {formatPercent(share)}
           </li>
         ))}
         <li id="total-cost">
@@ -46,7 +143,7 @@ export default function CostBar() {
       <Dialog
         className="cost-flow-dialog"
         open={fullOpen}
-        headerText={TITLE}
+        headerText={title}
         onClose={() => setFullOpen(false)}
         footer={
           <Bar

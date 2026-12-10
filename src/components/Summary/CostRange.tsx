@@ -1,24 +1,19 @@
-import { useAtomValue } from 'jotai';
-import {
-  canScaleAtom,
-  costRangeAtom,
-  poolCostsAtom,
-} from '../../state/costState';
-import { poolsLoadLabel } from '../../state/nodes/loadProfiles';
-import { formatCU, formatCurrency, formatNumber } from '../../utils/format';
+import { useId } from 'react';
+import { useAtomValue, useSetAtom } from 'jotai';
+import { selectedScenarioAtom } from '../../state/scenarioState';
+import { costRangeViewAtom } from '../../state/breakdown/scenarioOptions';
+
+const percent = (fraction: number) => `${fraction * 100}%`;
 
 // How far the bill can move when the autoscaler adds nodes: from every pool
-// at its minimum to every pool at its maximum, with the estimate marked.
+// at its minimum to every pool at its maximum. Clicking a scenario focuses the
+// headline, equation and breakdown on that point in the range.
 export default function CostRange() {
-  const range = useAtomValue(costRangeAtom);
-  const canScale = useAtomValue(canScaleAtom);
-  const pools = useAtomValue(poolCostsAtom);
+  const { canScale, loadLabel, scenario, options, ...track } =
+    useAtomValue(costRangeViewAtom);
+  const setScenario = useSetAtom(selectedScenarioAtom);
+  const groupName = useId();
   if (!canScale) return null;
-
-  const { min, estimated, max } = range;
-  const load = poolsLoadLabel(pools.map(({ machine }) => machine));
-  const width = (cc: number) => `${max.CC > 0 ? (cc / max.CC) * 100 : 0}%`;
-  const factor = min.CC > 0 ? max.CC / min.CC : 1;
 
   return (
     <section
@@ -29,39 +24,44 @@ export default function CostRange() {
       <div className="cost-range-head">
         <span className="cost-range-title">With autoscaling</span>
         <span className="cost-range-load">
-          Estimated load: {load} · set in each pool
+          Load: {loadLabel} · select to inspect
         </span>
       </div>
       <div className="cost-range-track" aria-hidden="true">
-        <div className="cost-range-min" style={{ width: width(min.CC) }} />
         <div
-          className="cost-range-scale-out"
-          style={{ width: width(estimated.CC - min.CC) }}
+          className="cost-range-min"
+          style={{ width: percent(track.minWidth) }}
         />
+        {track.scaleOutWidth > 0 && (
+          <div
+            className="cost-range-scale-out"
+            style={{ width: percent(track.scaleOutWidth) }}
+          />
+        )}
         <div
           className="cost-range-marker"
-          style={{ left: width(estimated.CC) }}
+          style={{ left: percent(track.markerPosition) }}
         />
       </div>
-      <dl className="cost-range-labels">
-        <div id="cost-range-min">
-          <dt>Minimum</dt>
-          <dd className="cost-range-value">{formatCurrency(min.CC)}</dd>
-          <dd className="cost-range-detail">{formatCU(min.CU)}</dd>
-        </div>
-        <div id="cost-range-estimated">
-          <dt>Estimated</dt>
-          <dd className="cost-range-value">{formatCurrency(estimated.CC)}</dd>
-          <dd className="cost-range-detail">{formatCU(estimated.CU)}</dd>
-        </div>
-        <div id="cost-range-max">
-          <dt>Maximum</dt>
-          <dd className="cost-range-value">{formatCurrency(max.CC)}</dd>
-          <dd className="cost-range-detail">
-            {formatNumber(factor, 1)}× the minimum
-          </dd>
-        </div>
-      </dl>
+      <fieldset className="cost-range-labels">
+        <legend className="cost-range-legend">Autoscaling scenario</legend>
+        {options.map(({ key, id, label, value, detail }) => (
+          <label key={key} id={id} className="cost-range-option">
+            <input
+              type="radio"
+              name={groupName}
+              className="cost-range-input"
+              checked={scenario === key}
+              onChange={() => setScenario(key)}
+            />
+            <span className="cost-range-card">
+              <span className="cost-range-label">{label}</span>
+              <span className="cost-range-value">{value}</span>
+              <span className="cost-range-detail">{detail}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
     </section>
   );
 }

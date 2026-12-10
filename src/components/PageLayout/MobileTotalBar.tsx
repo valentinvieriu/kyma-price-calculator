@@ -1,25 +1,19 @@
+import { billingOpenerId } from '../anchors';
 import { useEffect, useState } from 'react';
-import { useAtomValue } from 'jotai';
-import { Button } from '@ui5/webcomponents-react';
-import {
-  canScaleAtom,
-  costRangeAtom,
-  totalCostsAtom,
-} from '../../state/costState';
-import config from '../../config.json';
-import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
-import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
-import { formatCost, formatCU, formatCurrency } from '../../utils/format';
+import { useAtomValue, useSetAtom } from 'jotai';
+import { Button, Link } from '@ui5/webcomponents-react';
+import { calculationViewAtom } from '../../state/breakdown/calculationView';
+import { summaryHeadlineAtom } from '../../state/breakdown/summaryHeadline';
+import { billingEditorState } from '../../state/uiState';
+import { formatCU, formatCurrency } from '../../utils/format';
 import './MobileTotalBar.css';
 
 // On narrow screens the summary sits below the configuration; keep the total
 // visible while editing, until the summary itself scrolls into view.
 export default function MobileTotalBar({ summaryId }: { summaryId: string }) {
-  const totalCosts = useAtomValue(totalCostsAtom);
-  const hours = useAtomValue(timeConsumptionState);
-  const rate = useAtomValue(applyConversionRateState);
-  const canScale = useAtomValue(canScaleAtom);
-  const range = useAtomValue(costRangeAtom);
+  const headline = useAtomValue(summaryHeadlineAtom);
+  const { hoursLabel, rateLabel } = useAtomValue(calculationViewAtom);
+  const edit = useSetAtom(billingEditorState);
   const [summaryVisible, setSummaryVisible] = useState(false);
 
   useEffect(() => {
@@ -34,18 +28,34 @@ export default function MobileTotalBar({ summaryId }: { summaryId: string }) {
 
   return (
     <div className="mobile-total-bar" hidden={summaryVisible}>
-      <div>
+      <div className="mobile-total-bar-details">
         <div className="mobile-total-bar-value">
-          ≈ {formatCurrency(totalCosts.CC)} / month
+          {headline.prefix}
+          {formatCurrency(headline.totalCC)} {headline.periodPerUnit}
         </div>
-        {canScale && (
-          <div className="mobile-total-bar-cu">
-            up to {formatCurrency(range.max.CC)} with autoscaling
-          </div>
+        {headline.autoscalingHint && (
+          <div className="mobile-total-bar-cu">{headline.autoscalingHint}</div>
         )}
-        <div className="mobile-total-bar-cu">
-          {formatCU(totalCosts.CU)} · {hours} h · {formatCost(rate)}{' '}
-          {config.CurrencyCode}/CU
+        <div className="mobile-total-bar-meta">
+          <span>{formatCU(headline.totalCU)}</span>
+          <span aria-hidden="true">·</span>
+          <Link
+            id={billingOpenerId('hours', 'mobile')}
+            endIcon="edit"
+            accessibleName="Edit running hours"
+            onClick={() => edit({ setting: 'hours', source: 'mobile' })}
+          >
+            {hoursLabel}
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link
+            id={billingOpenerId('rate', 'mobile')}
+            endIcon="edit"
+            accessibleName="Edit conversion rate"
+            onClick={() => edit({ setting: 'rate', source: 'mobile' })}
+          >
+            {rateLabel}
+          </Link>
         </div>
       </div>
       <Button

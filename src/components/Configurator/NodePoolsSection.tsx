@@ -1,13 +1,18 @@
-import { useAtom, useAtomValue } from 'jotai';
+import { ANCHORS } from '../anchors';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { Button, MessageStrip } from '@ui5/webcomponents-react';
-import config from '../../config.json';
 import {
   additionalMachineSetupState,
   baseMachineSetupState,
-  createMachineSetup,
-  MachineSetup,
 } from '../../state/nodes/machineSetupState';
-import { nodeConfigCostsAtom, poolCostsAtom } from '../../state/costState';
+import {
+  addPoolAtom,
+  removePoolAtom,
+  updatePoolAtom,
+} from '../../state/nodes/poolActions';
+import { nodeLimitWarningAtom } from '../../state/nodes/nodeLimits';
+import { poolCostsAtom } from '../../state/costState';
+import { activeScenarioCategoriesAtom } from '../../state/scenarioState';
 import HelpLink from '../common/HelpLink';
 import Section from '../common/Section';
 import PoolPanel from './PoolPanel';
@@ -15,38 +20,20 @@ import ClusterResources from './ClusterResources';
 import './NodePoolsSection.css';
 
 export default function NodePoolsSection() {
-  const [, setBase] = useAtom(baseMachineSetupState);
-  const [additional, setAdditional] = useAtom(additionalMachineSetupState);
+  const setBase = useSetAtom(baseMachineSetupState);
+  const additional = useAtomValue(additionalMachineSetupState);
   const [basePool, ...additionalPools] = useAtomValue(poolCostsAtom);
-  const subtotal = useAtomValue(nodeConfigCostsAtom);
-  const pools = [basePool, ...additionalPools];
-  const totalNodes = pools.reduce(
-    (sum, { machine }) => sum + machine.minAutoscaler,
-    0,
+  const { nodeConfigCosts: subtotal } = useAtomValue(
+    activeScenarioCategoriesAtom,
   );
-  const totalMaxNodes = pools.reduce(
-    (sum, { machine }) => sum + machine.maxAutoscaler,
-    0,
-  );
-  const maxNodes = config.nodeConfig.AutoScalerMin.Max;
-
-  const add = () =>
-    setAdditional((prev) =>
-      prev.concat(
-        createMachineSetup(
-          crypto.randomUUID(),
-          config.nodeConfig.AutoScalerMin.DefaultWorkerNodes,
-        ),
-      ),
-    );
-  const update = (id: string, updated: MachineSetup) =>
-    setAdditional((prev) => prev.map((m) => (m.id === id ? updated : m)));
-  const remove = (id: string) =>
-    setAdditional((prev) => prev.filter((m) => m.id !== id));
+  const warning = useAtomValue(nodeLimitWarningAtom);
+  const add = useSetAtom(addPoolAtom);
+  const update = useSetAtom(updatePoolAtom);
+  const remove = useSetAtom(removePoolAtom);
 
   return (
     <Section
-      id="node-pools-section"
+      id={ANCHORS.nodePools}
       title="Worker node pools"
       subtitle="Billed per node and hour by VM size. The base pool runs General Purpose machines; add a pool for other machine types."
       subtotal={subtotal}
@@ -65,25 +52,17 @@ export default function NodePoolsSection() {
           id={`machine-setup-${index}`}
           title={`Worker node pool ${index + 1}`}
           pool={additionalPools[index]}
-          updateMachine={(updated) => update(machine.id, updated)}
+          updateMachine={update}
           onRemove={() => remove(machine.id)}
         />
       ))}
-      {totalNodes > maxNodes && (
-        <MessageStrip design="Critical" hideCloseButton>
-          Your pools add up to {totalNodes} nodes, but a cluster runs at most{' '}
-          {maxNodes} virtual machines across all pools.
-        </MessageStrip>
-      )}
-      {totalNodes <= maxNodes && totalMaxNodes > maxNodes && (
-        <MessageStrip design="Information" hideCloseButton>
-          Your pools may scale to {totalMaxNodes} nodes together, but a cluster
-          runs at most {maxNodes} virtual machines, so the cost at maximum
-          cannot be reached in full.
+      {warning && (
+        <MessageStrip design={warning.design} hideCloseButton>
+          {warning.text}
         </MessageStrip>
       )}
       <div className="node-pools-actions">
-        <Button icon="add" onClick={add}>
+        <Button icon="add" onClick={() => add()}>
           Add worker node pool
         </Button>
         <span className="node-pools-help">

@@ -17,6 +17,10 @@ export interface VMSize {
 export interface MachineSetup {
   id: string;
   machineType: MachineType;
+  // Whether the pool may scale out. A fixed-size pool always has
+  // maxAutoscaler === minAutoscaler; an autoscaling one may still have no
+  // headroom yet (max equal to min) while the user is editing it.
+  autoscaling: boolean;
   minAutoscaler: number;
   // Upper bound the autoscaler may add nodes up to, never below the minimum.
   maxAutoscaler: number;
@@ -25,6 +29,17 @@ export interface MachineSetup {
   VMSize: VMSize;
   additionalVolumeGib: number;
 }
+
+// Whether the autoscaler has room to add nodes. The one place that defines it:
+// costs, exports and labels all read this, not min and max.
+export const canScaleOut = ({
+  minAutoscaler,
+  maxAutoscaler,
+}: Pick<MachineSetup, 'minAutoscaler' | 'maxAutoscaler'>) =>
+  maxAutoscaler > minAutoscaler;
+
+export const vmSizeLabel = ({ VMSize }: Pick<MachineSetup, 'VMSize'>) =>
+  `${VMSize.vcpus} vCPU · ${VMSize.memoryGib} GiB RAM`;
 
 export function createMachineSetup(
   id: string,
@@ -36,6 +51,7 @@ export function createMachineSetup(
     id,
     machineType,
     VMSize: machineType.VMSizeOptions[0],
+    autoscaling: canScaleOut({ minAutoscaler, maxAutoscaler }),
     minAutoscaler,
     maxAutoscaler: Math.max(minAutoscaler, maxAutoscaler),
     loadPercent: config.TimeAtMax.Default,

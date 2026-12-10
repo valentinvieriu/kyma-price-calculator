@@ -1,3 +1,4 @@
+import { ANCHORS } from '../anchors';
 import { useState } from 'react';
 import Configurator from '../Configurator/Configurator';
 import Summary from '../Summary/Summary';
@@ -17,7 +18,7 @@ export default function MainContentContainer() {
     // otherwise the page is not yet tall enough to scroll the panel to the top.
     requestAnimationFrame(() =>
       requestAnimationFrame(() =>
-        scrollToElement('assumptions', { block: 'start' }),
+        scrollToElement(ANCHORS.assumptions, { block: 'start' }),
       ),
     );
   };
@@ -37,7 +38,7 @@ export default function MainContentContainer() {
           <Summary />
         </aside>
       </div>
-      <MobileTotalBar summaryId="cost-summary" />
+      <MobileTotalBar summaryId={ANCHORS.costSummary} />
       <BillingSettingEditor />
     </main>
   );

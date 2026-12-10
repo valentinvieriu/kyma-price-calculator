@@ -8,6 +8,13 @@ import {
 import config from '../../config.json';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
+import {
+  CONVERSION_RATE_HINT,
+  HOURS_HINT,
+  HOUR_PRESETS,
+  presetHours,
+} from '../../state/additionalConfig/billingText';
+import { billingOpenerId } from '../anchors';
 import { BillingSetting, billingEditorState } from '../../state/uiState';
 import './BillingSettingEditor.css';
 import Field from '../common/Field';
@@ -15,37 +22,28 @@ import NumberInput from '../common/NumberInput';
 
 const { TimeConsumption, ConversionRate, CurrencyCode } = config;
 
-// Common durations for a quick "what does this cost for…" check.
-const HOUR_PRESETS = [
-  { label: '1 day', hours: 24 },
-  { label: '1 week', hours: 7 * 24 },
-  { label: '1 month', hours: TimeConsumption.Default },
-];
-
 function HoursField() {
   const [hours, setHours] = useAtom(timeConsumptionState);
   return (
-    <Field
-      label="Running hours per month"
-      htmlFor="hours-input"
-      hint={`A full month is ${TimeConsumption.Default} h. Lower it for clusters that don't run all month.`}
-    >
+    <Field label="Running hours" htmlFor="hours-input" hint={HOURS_HINT}>
       <SegmentedButton
         className="hours-presets"
         accessibleName="Running time presets"
         onSelectionChange={(event) => {
-          const selected = Number(event.detail.selectedItems[0]?.dataset.hours);
+          const selected = presetHours(
+            event.detail.selectedItems[0]?.dataset.hours,
+          );
           if (selected) setHours(selected);
         }}
       >
-        {HOUR_PRESETS.map(({ label, hours: presetHours }) => (
+        {HOUR_PRESETS.map(({ label, hours: presetValue }) => (
           <SegmentedButtonItem
             key={label}
-            data-hours={presetHours}
-            selected={hours === presetHours}
+            data-hours={presetValue}
+            selected={hours === presetValue}
           >
             {label}
-            <span className="hours-preset-detail"> · {presetHours} h</span>
+            <span className="hours-preset-detail"> · {presetValue} h</span>
           </SegmentedButtonItem>
         ))}
       </SegmentedButton>
@@ -68,7 +66,7 @@ function ConversionRateField() {
     <Field
       label="Conversion rate"
       htmlFor="conversion-rate-input"
-      hint={`What you pay for 1 CU, including any discount. If unsure, keep ${ConversionRate.Default.toFixed(2)} or ask your SAP sales specialist.`}
+      hint={CONVERSION_RATE_HINT}
     >
       <NumberInput
         id="conversion-rate-input"
@@ -107,7 +105,7 @@ export default function BillingSettingEditor() {
 
   return (
     <ResponsivePopover
-      opener={editor?.opener}
+      opener={editor && billingOpenerId(editor.setting, editor.source)}
       open={editor !== null}
       headerText={title}
       initialFocus={input}

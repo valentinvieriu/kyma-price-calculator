@@ -4,7 +4,7 @@ import {
   Resources,
 } from '../../calculatorFunctions/resources/calculateResources';
 import { formatNumber, plural } from '../../utils/format';
-import { FormulaLine } from '../common/Formula';
+import { FormulaLine } from './formulaLine';
 
 const gib = (value: number) => `${formatNumber(value)} GiB`;
 
@@ -31,3 +31,7 @@ export function nodeResourcesLine(pool: PoolInput): FormulaLine {
     expression: `${formatNumber(node.vcpus)} vCPU · ${gib(node.memoryGib)} RAM · ${disk}`,
   };
 }
+
+// The disk every node comes with, before any extra disk.
+export const includedDiskGib = (pool: PoolInput) =>
+  nodeResources(pool).includedDiskGib;

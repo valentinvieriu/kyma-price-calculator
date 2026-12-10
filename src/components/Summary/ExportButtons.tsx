@@ -1,6 +1,6 @@
 import { useStore } from 'jotai';
 import { Button } from '@ui5/webcomponents-react';
-import exportToFile, { ExportFormat } from './exportToFile';
+import exportToFile, { EXPORT_FORMATS } from '../../export/exportToFile';
 import { costReportAtom } from '../../state/costState';
 
 export default function ExportButtons() {
@@ -10,7 +10,7 @@ export default function ExportButtons() {
 
   return (
     <div className="summary-actions">
-      {[ExportFormat.CSV, ExportFormat.XLSX].map((format) => (
+      {EXPORT_FORMATS.map((format) => (
         <Button
           key={format}
           icon="download"

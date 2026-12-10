@@ -1,12 +1,13 @@
 import { atom } from 'jotai';
-import { scenarioCategoriesAtom } from '../../state/costState';
-import { CATEGORY_COLORS } from '../common/categoryColors';
+import { scenarioCategoriesAtom } from '../costState';
+import { effectiveScenarioAtom } from '../scenarioState';
+import { CATEGORY_COLORS } from './categoryColors';
 
 export interface CostCategory {
   // Also used as the DOM id of the category's summary row.
   id: 'nodes-cost' | 'storage-cost' | 'additional-cost';
   label: string;
-  // In the estimate.
+  // In the active scenario.
   cu: number;
   // With every pool at its minimum and at its maximum.
   minCu: number;
@@ -16,6 +17,7 @@ export interface CostCategory {
 
 export const costCategoriesAtom = atom<CostCategory[]>((get) => {
   const categories = get(scenarioCategoriesAtom);
+  const scenario = get(effectiveScenarioAtom);
   const category = (
     id: CostCategory['id'],
     label: string,
@@ -24,7 +26,7 @@ export const costCategoriesAtom = atom<CostCategory[]>((get) => {
   ): CostCategory => ({
     id,
     label,
-    cu: categories.estimated[key],
+    cu: categories[scenario][key],
     minCu: categories.min[key],
     maxCu: categories.max[key],
     color,
@@ -50,3 +52,4 @@ export const costCategoriesAtom = atom<CostCategory[]>((get) => {
     ),
   ];
 });
+costCategoriesAtom.debugLabel = 'costCategoriesAtom';

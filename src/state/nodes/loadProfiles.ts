@@ -1,3 +1,5 @@
+import { canScaleOut } from './machineSetupState';
+
 // How much of the running hours a pool spends at its maximum node count.
 // Billing is linear in node-hours, so any load pattern reduces to this one
 // share: the pool averages min + (max − min) × share nodes.
@@ -11,17 +13,20 @@ export const LOAD_PROFILES: LoadProfile[] = [
   {
     label: 'Daily peaks',
     percent: 12,
-    description: 'About 4 hours a day at maximum on weekdays',
+    description:
+      'About 12 % of running hours at maximum, e.g. 4 hours a day on weekdays in a month',
   },
   {
     label: 'Business hours',
     percent: 30,
-    description: 'About 10 hours a day at maximum on weekdays',
+    description:
+      'About 30 % of running hours at maximum, e.g. 10 hours a day on weekdays in a month',
   },
   {
     label: 'Heavy use',
     percent: 60,
-    description: 'About 14 hours a day at maximum, every day',
+    description:
+      'About 60 % of running hours at maximum, e.g. 14 hours a day, every day of a month',
   },
 ];
 
@@ -48,10 +53,12 @@ export function poolsLoadLabel(
 ): string {
   const labels = new Set(
     pools
-      .filter(
-        ({ minAutoscaler, maxAutoscaler }) => maxAutoscaler > minAutoscaler,
-      )
+      .filter(canScaleOut)
       .map(({ loadPercent }) => loadProfileLabel(loadPercent)),
   );
   return labels.size === 1 ? [...labels][0] : 'Set per pool';
 }
+
+// Hours of the running time a pool spends at its maximum, at a load share.
+export const hoursAtMax = (hours: number, percent: number) =>
+  (hours * percent) / 100;

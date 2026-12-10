@@ -1,30 +1,14 @@
-import { ReactNode, useState } from 'react';
+import { billingOpenerId } from '../anchors';
+import { useState } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { Link, Panel } from '@ui5/webcomponents-react';
-import config from '../../config.json';
-import { totalCostsAtom } from '../../state/costState';
-import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
-import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
 import {
-  BILLING_OPENER_IDS,
-  BillingSetting,
-  billingEditorState,
-} from '../../state/uiState';
-import {
-  formatCU,
-  formatCost,
-  formatCurrency,
-  formatNumber,
-} from '../../utils/format';
+  calculationViewAtom,
+  type CalculationRow,
+} from '../../state/breakdown/calculationView';
+import { BillingSetting, billingEditorState } from '../../state/uiState';
 
-interface RowProps {
-  operator?: string;
-  label: string;
-  value: ReactNode;
-  result?: boolean;
-}
-
-function Row({ operator, label, value, result }: RowProps) {
+function Row({ operator, label, value, result }: CalculationRow) {
   return (
     <div
       className={`summary-calc-row${result ? ' summary-calc-row--result' : ''}`}
@@ -42,23 +26,16 @@ function Row({ operator, label, value, result }: RowProps) {
 // editable from the collapsed header, where the total is read; the chart
 // below shows what the Capacity Units are made of.
 export default function CalculationPanel() {
-  const hours = useAtomValue(timeConsumptionState);
-  const rate = useAtomValue(applyConversionRateState);
-  const total = useAtomValue(totalCostsAtom);
+  const { hoursLabel, rateLabel, rows } = useAtomValue(calculationViewAtom);
   const edit = useSetAtom(billingEditorState);
   const [collapsed, setCollapsed] = useState(true);
 
-  const rateLabel = `${formatCost(rate)} ${config.CurrencyCode}/CU`;
-  // Hourly prices are multiples of 0.12, 0.02 and 0.000625 CU, so six
-  // decimals show them exactly and the rows multiply out to the total.
-  const perHour = `${formatNumber(total.CU / hours, 6)} CU/h`;
-
   const editLink = (setting: BillingSetting, text: string, label: string) => (
     <Link
-      id={BILLING_OPENER_IDS[setting]}
+      id={billingOpenerId(setting, 'summary')}
       endIcon="edit"
       accessibleName={label}
-      onClick={() => edit({ setting, opener: BILLING_OPENER_IDS[setting] })}
+      onClick={() => edit({ setting, source: 'summary' })}
     >
       {text}
     </Link>
@@ -82,7 +59,7 @@ export default function CalculationPanel() {
             How this is calculated
           </button>
           <span className="summary-calc-settings">
-            {editLink('hours', `${hours} h`, 'Edit running hours')}
+            {editLink('hours', hoursLabel, 'Edit running hours')}
             <span aria-hidden="true">·</span>
             {editLink('rate', rateLabel, 'Edit conversion rate')}
           </span>
@@ -94,20 +71,9 @@ export default function CalculationPanel() {
         Kyma environment is created.
       </p>
       <div className="summary-calc-rows">
-        <Row label="Your cluster, per hour" value={perHour} />
-        <Row
-          operator="×"
-          label="Running hours per month"
-          value={`${hours} h`}
-        />
-        <Row operator="=" label="Monthly usage" value={formatCU(total.CU)} />
-        <Row operator="×" label="Conversion rate" value={rateLabel} />
-        <Row
-          operator="="
-          label="Monthly cost"
-          value={formatCurrency(total.CC)}
-          result
-        />
+        {rows.map((row) => (
+          <Row key={row.label} {...row} />
+        ))}
       </div>
     </Panel>
   );

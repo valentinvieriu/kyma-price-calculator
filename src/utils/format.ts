@@ -11,6 +11,11 @@ export function formatCost(num: number): string {
 
 // For unit prices and counts in formulas: no trailing zeros beyond two
 // decimals, but enough precision to show rates like 0,02.
+// Whole counts stay whole; averages (estimated node counts) get two decimals.
+export function formatCount(num: number): string {
+  return formatNumber(num, Number.isInteger(num) ? 0 : 2);
+}
+
 export function formatNumber(num: number, maxDecimals = 4): string {
   return num.toLocaleString(LOCALE, {
     minimumFractionDigits: Number.isInteger(num) ? 0 : Math.min(2, maxDecimals),

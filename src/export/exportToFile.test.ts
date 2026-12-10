@@ -15,15 +15,15 @@ import exportToFile, {
   ExportRow,
   toCSV,
 } from './exportToFile';
-import { costReportAtom } from '../../state/costState';
+import { costReportAtom } from '../state/costState';
 import {
   additionalMachineSetupState,
   baseMachineSetupState,
   createMachineSetup,
-} from '../../state/nodes/machineSetupState';
-import { GiBQuantityState } from '../../state/storage/GiBQuantityState';
-import { redisState } from '../../state/additionalConfig/redisState';
-import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
+} from '../state/nodes/machineSetupState';
+import { GiBQuantityState } from '../state/storage/GiBQuantityState';
+import { redisState } from '../state/additionalConfig/redisState';
+import { applyConversionRateState } from '../state/additionalConfig/applyConversionRateState';
 
 vi.mock('xlsx', () => ({
   utils: {
@@ -113,8 +113,8 @@ describe('buildExportRows', () => {
     expect(loads).toEqual([
       ['Load Profile', '0 % at maximum'],
       ['Time at Maximum', '0 %'],
-      ['Load Profile', 'Daily peaks'],
-      ['Time at Maximum', '12 %'],
+      ['Load Profile', 'Fixed size'],
+      ['Time at Maximum', '0 %'],
     ]);
     expect(valueOf(rows, 'Minimum Total (CU)')).toBe('1392.30 CU');
     // + 17 nodes × 0.36 CU/h × 720 h = 4406.4

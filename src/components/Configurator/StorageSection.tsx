@@ -1,35 +1,40 @@
+import { ANCHORS } from '../anchors';
 import { ReactNode } from 'react';
 import { PrimitiveAtom, useAtom, useAtomValue } from 'jotai';
 import { Label, Link } from '@ui5/webcomponents-react';
 import config from '../../config.json';
 import {
-  machineSetupsAtom,
+  clusterSizeAtom,
   storageCostBreakdownAtom,
-  storageCostsAtom,
 } from '../../state/costState';
+import { activeClusterSizeAtom } from '../../state/scenarioState';
+import { nodeDiskSummary } from '../../state/storage/nodeDiskSummary';
+import { storageGroupsAtom } from '../../state/storage/storageGroupsState';
 import { GiBQuantityState } from '../../state/storage/GiBQuantityState';
 import { nfsGiBQuantityState } from '../../state/storage/nfsGiBQuantityState';
 import { snapshotGiBQuantityState } from '../../state/storage/snapshotGiBQuantityState';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
-import { STORAGE_BLOCK_HOURLY_RATE } from '../../calculatorFunctions/rates';
-import { clusterResources } from '../../calculatorFunctions/resources/calculateResources';
 import {
   REQUESTED_SIZE_STEP_GIB,
   STORAGE_BLOCK_SIZE_GIB,
-  toBillableBlocks,
 } from '../../calculatorFunctions/storageCosts/storageBlocks';
-import { formatCU, formatNumber, plural } from '../../utils/format';
+import {
+  BLOCK_RATE_LABEL,
+  FREE_STORAGE_BLOCKS,
+  FREE_STORAGE_GIB,
+  storageRowView,
+} from '../../calculatorFunctions/storageCosts/storageRowView';
+import { formatCU } from '../../utils/format';
 import scrollToElement from '../../utils/scrollTo';
-import billedSizeNote from '../common/billedSizeNote';
 import Formula from '../common/Formula';
 import HelpLink from '../common/HelpLink';
 import NumberInput from '../common/NumberInput';
 import Section from '../common/Section';
 import './StorageSection.css';
 
-const FREE_BLOCKS = config.Storage.FreeStorageBlocks;
-const FREE_GIB = FREE_BLOCKS * STORAGE_BLOCK_SIZE_GIB;
-const blockRate = `${formatNumber(STORAGE_BLOCK_HOURLY_RATE)} CU/h`;
+const FREE_BLOCKS = FREE_STORAGE_BLOCKS;
+const FREE_GIB = FREE_STORAGE_GIB;
+const blockRate = BLOCK_RATE_LABEL;
 
 interface RangeSettings {
   Min: number;
@@ -105,15 +110,12 @@ function StorageRow({
 }: RowProps) {
   const [gib, setGib] = useAtom(quantityAtom);
   const hours = useAtomValue(timeConsumptionState);
-  const blocks = toBillableBlocks(gib);
-  const billed = Math.max(0, blocks - freeBlocks);
-
-  const blockCount =
-    freeBlocks > 0 && blocks > 0
-      ? `(${blocks} − ${freeBlocks} free) blocks`
-      : plural(billed, 'block');
-  const factor = multiplier !== 1 ? ` × ${multiplier}` : '';
-  const note = billedSizeNote(gib);
+  const { note, expression } = storageRowView({
+    gib,
+    freeBlocks,
+    multiplier,
+    hours,
+  });
 
   return (
     <div className="storage-row">
@@ -132,16 +134,7 @@ function StorageRow({
           accessibleName={`${about.label}: ${quantityLabel}`}
         />
         {note && <div className="field-note">{note}</div>}
-        {gib > 0 && (
-          <Formula
-            lines={[
-              {
-                expression: `${blockCount}${factor} × ${blockRate} × ${hours} h`,
-                result: cost,
-              },
-            ]}
-          />
-        )}
+        {expression && <Formula lines={[{ expression, result: cost }]} />}
       </div>
     </div>
   );
@@ -150,7 +143,9 @@ function StorageRow({
 // Extra node disk is billed as storage but configured per node pool; shown
 // here read-only so the storage subtotal adds up.
 function NodeDiskRow() {
-  const resources = clusterResources(useAtomValue(machineSetupsAtom));
+  const sizes = useAtomValue(clusterSizeAtom);
+  const active = useAtomValue(activeClusterSizeAtom);
+  const { text, rangeNote } = nodeDiskSummary(active, sizes);
 
   return (
     <div className="storage-row">
@@ -167,14 +162,10 @@ function NodeDiskRow() {
       />
       <div className="storage-row-amount">
         <span className="storage-quantity-label">From worker node pools</span>
-        <span className="storage-node-disk-value">
-          {formatNumber(resources.extraDiskGib)} GiB extra across{' '}
-          {plural(resources.nodes, 'node')}
-        </span>
+        <span className="storage-node-disk-value">{text}</span>
+        {rangeNote && <div className="field-note">{rangeNote}</div>}
         <Link
-          onClick={() =>
-            scrollToElement('node-pools-section', { block: 'start' })
-          }
+          onClick={() => scrollToElement(ANCHORS.nodePools, { block: 'start' })}
         >
           Edit in worker node pools
         </Link>
@@ -184,21 +175,18 @@ function NodeDiskRow() {
 }
 
 export default function StorageSection() {
-  const subtotal = useAtomValue(storageCostsAtom);
+  const groups = useAtomValue(storageGroupsAtom);
   const breakdown = useAtomValue(storageCostBreakdownAtom);
 
   return (
     <Section
-      id="storage-section"
+      id={ANCHORS.storage}
       title="Storage"
       subtitle={`Where your applications keep data, and copies of it. Billed in ${STORAGE_BLOCK_SIZE_GIB} GiB blocks at ${blockRate} per block.`}
-      subtotal={subtotal}
+      subtotal={groups.total}
       optional
     >
-      <StorageGroup
-        title="Application data"
-        subtotal={breakdown.standard + breakdown.nfs}
-      >
+      <StorageGroup title="Application data" subtotal={groups.applicationData}>
         <StorageRow
           id="gib-quantity-input"
           label="Persistent volumes"
@@ -243,7 +231,7 @@ export default function StorageSection() {
         />
       </StorageGroup>
 
-      <StorageGroup title="Backups" subtotal={breakdown.snapshot}>
+      <StorageGroup title="Backups" subtotal={groups.backups}>
         <StorageRow
           id="snapshot-gib-quantity-input"
           label="Volume snapshots"
@@ -270,7 +258,7 @@ export default function StorageSection() {
 
       <StorageGroup
         title="Node disks · set in worker node pools"
-        subtotal={breakdown.nodeVolume}
+        subtotal={groups.nodeDisks}
       >
         <NodeDiskRow />
       </StorageGroup>

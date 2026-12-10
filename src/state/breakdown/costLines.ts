@@ -5,13 +5,14 @@ import {
   PoolCosts,
   poolCostsAtom,
   storageCostBreakdownAtom,
-} from '../../state/costState';
-import { redisState } from '../../state/additionalConfig/redisState';
-import { GiBQuantityState } from '../../state/storage/GiBQuantityState';
-import { nfsGiBQuantityState } from '../../state/storage/nfsGiBQuantityState';
-import { snapshotGiBQuantityState } from '../../state/storage/snapshotGiBQuantityState';
-import { vmSizeLabel } from '../Configurator/PoolPanel';
-import { CATEGORY_COLORS } from '../common/categoryColors';
+} from '../costState';
+import { vmSizeLabel } from '../nodes/machineSetupState';
+import { effectiveScenarioAtom } from '../scenarioState';
+import { redisState } from '../additionalConfig/redisState';
+import { GiBQuantityState } from '../storage/GiBQuantityState';
+import { nfsGiBQuantityState } from '../storage/nfsGiBQuantityState';
+import { snapshotGiBQuantityState } from '../storage/snapshotGiBQuantityState';
+import { CATEGORY_COLORS } from './categoryColors';
 import { formatNumber } from '../../utils/format';
 import { CostCategory } from './costCategories';
 
@@ -47,13 +48,14 @@ export const SCALE_OUT_SHADE = 0.18;
 const poolName = (index: number) =>
   index === 0 ? 'Base pool' : `Worker node pool ${index}`;
 
-// Each pool as its minimum and the nodes the autoscaler adds on average
-// under its load profile, so the chart shows what load adds to the bill.
-function poolLines(pools: PoolCosts[]): CostLine[] {
+// Each pool as its minimum and the nodes the autoscaler adds in the active
+// scenario, so the breakdown shows what load adds to the bill.
+function poolLines(pools: PoolCosts[], scenario: CostScenario): CostLine[] {
   return pools.flatMap(({ machine, scenarios }, index) => {
     const shade = spreadShade(index, pools.length);
-    const { min, estimated } = scenarios;
-    const extraNodes = estimated.nodes - min.nodes;
+    const { min } = scenarios;
+    const active = scenarios[scenario];
+    const extraNodes = active.nodes - min.nodes;
     const lines: CostLine[] = [
       {
         text: poolName(index),
@@ -63,11 +65,16 @@ function poolLines(pools: PoolCosts[]): CostLine[] {
       },
     ];
     if (extraNodes > 0) {
+      const decimals = Number.isInteger(extraNodes) ? 0 : 2;
+      const formattedExtra = formatNumber(extraNodes, decimals);
       lines.push({
         text: `${poolName(index)} scale-out`,
-        shortText: `${poolName(index)} +${formatNumber(extraNodes, 1)}`,
-        description: `+${formatNumber(extraNodes, 2)} nodes on average`,
-        cu: estimated.compute - min.compute,
+        shortText: `${poolName(index)} +${formattedExtra}`,
+        description:
+          scenario === 'max'
+            ? `+${formattedExtra} nodes at maximum`
+            : `+${formattedExtra} nodes on average`,
+        cu: active.compute - min.compute,
         shade: shade + SCALE_OUT_SHADE,
         scaleOut: true,
       });
@@ -76,9 +83,10 @@ function poolLines(pools: PoolCosts[]): CostLine[] {
   });
 }
 
-// Every billed item, grouped like the configuration sections, as shown in the
-// cost flow, in the estimate.
+// Every billed item, grouped like the configuration sections, for the active
+// autoscaling scenario.
 export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
+  const scenario = get(effectiveScenarioAtom);
   const storage = get(storageCostBreakdownAtom);
   const redis = get(redisState);
   const redisCosts = get(additionalCostsAtom);
@@ -93,7 +101,7 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
       id: 'nodes-cost',
       header: 'Worker node pools',
       color: CATEGORY_COLORS.nodes,
-      lines: poolLines(pools),
+      lines: poolLines(pools, scenario),
     },
     {
       id: 'storage-cost',
@@ -129,7 +137,7 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
           text: 'Extra node disk scale-out',
           shortText: 'Extra disk scale-out',
           description: 'Disks of the added nodes',
-          cu: nodeVolume('estimated') - nodeVolume('min'),
+          cu: nodeVolume(scenario) - nodeVolume('min'),
           shade: storageShade(3) + SCALE_OUT_SHADE,
           scaleOut: true,
         },
