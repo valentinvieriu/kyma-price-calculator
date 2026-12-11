@@ -46,7 +46,7 @@ The mode switch lists Guided and Advanced. Explain has no entry point in the app
 
 `<configuration>` is a `ConfigSnapshot` (see [configSnapshot.ts](src/state/configSnapshot.ts)) as URL-safe Base64 JSON. A guided link may carry the answers instead, as `guide=<answers>`, and opens the estimate they produce. Each mode is a folder under [src/modes](src/modes); [modes.ts](src/modes/modes.ts) lists them and where links without a mode open: the bare address opens Guided, a link with only a configuration opens Advanced.
 
-For the reasoning behind the three modes, see the [evaluation and restructure](docs/ui-review.html).
+Why three modes: visitors arrive with different questions. "What will my applications cost on Kyma?" is answered by Guided, in terms of applications and memory rather than node pools. "What happens to the price if I change this?" is answered by Advanced. "Why is my bill this number?" is answered by Explain, opened from the billing service. A mode only decides what is asked and shown; the configuration and the price model are shared, and modes never import from each other, so each loads on first use.
 
 ## Run tests
 
