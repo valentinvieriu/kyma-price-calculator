@@ -66,9 +66,8 @@ export function CostFlowAction() {
 }
 
 // Where the cost goes, always as rows: dot, category, what you pay and the
-// share of the total. The rows are plain text, so screen readers read the
-// same figures. Capacity Units, and the range with autoscaling, go in a
-// caption under the name.
+// share of the total (the total itself is the card's hero, above). The rows are plain text, so screen readers read the
+// same figures. Capacity Units go in a caption under the name.
 export default function CostBar() {
   const categories = useAtomValue(costCategoriesAtom);
   const rate = useAtomValue(applyConversionRateState);
@@ -78,7 +77,7 @@ export default function CostBar() {
   return (
     <section aria-label="Cost by category" className="summary-composition">
       <ul className="cost-split-lines">
-        {categories.map(({ id, label, cu, minCu, maxCu, color }) => (
+        {categories.map(({ id, label, cu, color }) => (
           <li
             key={id}
             id={id}
@@ -92,8 +91,6 @@ export default function CostBar() {
               {label}
               <span className="cost-split-caption">
                 <span className="value">{formatCost(cu)} CU</span>
-                {maxCu > minCu &&
-                  ` · ${formatCost(minCu)} – ${formatCost(maxCu)}`}
               </span>
             </span>
             <span className="cost-split-amount">
@@ -102,17 +99,6 @@ export default function CostBar() {
             <span className="cost-split-share">{formatPercent(share(cu))}</span>
           </li>
         ))}
-        <li id="total-cost" className="cost-split-total">
-          <span className="cost-split-name">
-            Total
-            <span className="cost-split-caption">
-              <span className="value">{formatCost(total)} CU</span>
-            </span>
-          </span>
-          <span className="cost-split-amount">
-            {formatCurrency(total * rate)}
-          </span>
-        </li>
       </ul>
     </section>
   );

@@ -10,6 +10,7 @@ import { isMode, LANDING_MODE, LEGACY_LINK_MODE, Mode } from '../modes/modes';
 //   #mode=simple&view=result&guide=…   the same, on the page that follows the answers
 //   #mode=explain&config=…          the read-only explanation of a configuration
 //   #mode=explain&usage=…           the read-only explanation of a bill
+//   #mode=explain-examples          example Explain links and a builder (not linked)
 export interface UrlState {
   mode: Mode;
   // Encoded usage statement, see usageStatement.ts.

@@ -5,10 +5,6 @@
   --kpc-page-max: 90rem;
   /* Follows the title's own inset: 1rem on phones, 2rem, 3rem from 1440px. */
   --kpc-gutter: 3rem;
-  /* The sticky page title (heading and figures line), which content that
-     sticks or scrolls into view must clear. Fixed: phones show the compact
-     figures so the title keeps this height there too. */
-  --kpc-title-height: 4.75rem;
   /* The inset that lines title, tabs, content and footer up on one left and
      right edge: the gutter, or more once the page is wider than
      --kpc-page-max, so everything is letterboxed together. */
@@ -53,6 +49,15 @@
   --kpc-accent-text: var(--sapInformativeTextColor, #0064d9);
 }
 
+/* Narrow desktops: the form needs the room more than the answer does; at
+   28rem the answer took 448px of 1024 and left the form 488. Consumers
+   (Page.css and the Guided layout) put it beside a minmax(0, 1fr) track. */
+@media (min-width: 961px) and (max-width: 1199px) {
+  :root {
+    --kpc-aside: 22rem;
+  }
+}
+
 @media (max-width: 1439px) {
   :root {
     --kpc-gutter: 2rem;
@@ -90,4 +95,16 @@
   background: var(--sapGroup_ContentBackground, #fff);
   border-radius: var(--kpc-card-radius);
   padding: var(--kpc-card-pad);
+  box-shadow: var(--kpc-card-shadow);
+}
+
+/* Text for assistive technology only, e.g. the h1 of a page whose title is
+   not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

@@ -23,7 +23,7 @@ export default function Formula({ lines }: { lines: FormulaLine[] }) {
             ) : (
               <>
                 <span className="formula-expression">{expression} =</span>{' '}
-                <strong>{formatCU(result)}</strong>
+                <strong className="formula-result">{formatCU(result)}</strong>
               </>
             )}
             {note && <span className="formula-note"> · {note}</span>}

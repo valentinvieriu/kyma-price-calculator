@@ -4,32 +4,61 @@
   position: static;
 }
 
-/* With no header band the title is always the same height: the heading and
-   one line of figures. */
+/* No title and no header band: the strip of section tabs and actions is the
+   first thing in the content and sticks right under the shell bar. */
 .advanced-page {
-  --advanced-title-height: var(--kpc-title-height);
-  --advanced-tabs-height: 2.8125rem;
+  --advanced-strip-height: 2.8125rem;
 }
 
-/* The section tabs stay under the title while the page scrolls. */
-.advanced-tabs {
+.advanced-strip {
   position: sticky;
-  top: var(--advanced-title-height);
-  /* The shadow covers any sub-pixel gap above the strip with the title's
-     colour. */
-  box-shadow: 0 -0.75rem 0 var(--sapObjectHeader_Background);
+  top: 0;
   z-index: 2;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--advanced-strip-height);
+  /* The shared inset, so the last button lines up with the side card. At the
+     start it is the first tab's TEXT that lines up with the cards' text: a
+     tab has 1rem of padding of its own (--_ui5_tc_headeritem_padding), a
+     card --kpc-card-pad, and the strip makes up the difference. */
+  padding-inline: calc(var(--kpc-inset) + var(--kpc-card-pad) - 1rem)
+    var(--kpc-inset);
   background: var(--sapObjectHeader_Background);
   border-bottom: 1px solid var(--sapObjectHeader_BorderColor);
-  box-sizing: border-box;
 }
 
-/* The strip carries its own inset and rule; it takes the shared inset
-   instead, so the first tab lines up with the title and the cards, and the
-   container's full-width rule is the only one. */
+.advanced-tabs {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The strip carries the inset and the one rule; the container's own are off. */
 .advanced-tabs::part(tabstrip) {
-  padding-inline: var(--kpc-inset);
+  padding-inline: 0;
   border-bottom: none;
+  /* Its inset rule and drop shadow would double the strip's. */
+  box-shadow: none;
+}
+
+.advanced-actions {
+  /* A width of its own, as wide as Share and Reset: a toolbar that sized
+     itself to its content would stay as narrow as the overflow button once it
+     had overflowed. Pulled out by its 0.5rem padding so the last button lines
+     up with the card's edge. It overflows into "..." when it gets narrower. */
+  flex: none;
+  width: 13.0625rem;
+  max-width: 50%;
+  margin-inline-end: -0.5rem;
+  /* The strip has the one rule. */
+  border-bottom: none;
+}
+
+/* Phones: Share and Reset are in the overflow menu, so only its button. */
+@media (max-width: 600px) {
+  .advanced-actions {
+    width: 3.5rem;
+  }
 }
 
 .advanced-content {
@@ -38,7 +67,7 @@
   padding: var(--kpc-stack-gap) var(--kpc-inset) 2rem;
 }
 
-/* The breakdown stays beside the inputs, below the tabs, and only as tall as
+/* The breakdown stays beside the inputs, below the strip, and only as tall as
    the space left: a taller card scrolls inside itself, so its Total stays
    reachable on a short screen (a static card would leave it below the fold for
    the whole scroll). The padding and the negative margin leave room for the
@@ -46,8 +75,7 @@
 @media (min-width: 961px) {
   .advanced-side {
     --advanced-side-top: calc(
-      var(--advanced-title-height) + var(--advanced-tabs-height) +
-        var(--kpc-stack-gap)
+      var(--advanced-strip-height) + var(--kpc-stack-gap)
     );
     top: calc(var(--advanced-side-top) - 0.5rem);
     max-height: calc(
@@ -59,12 +87,10 @@
   }
 }
 
-/* Jumps land below the sticky tab strip. UI5 already pads the scroller's
-   snap area by the title's height (scroll-padding-top), so only the tabs and
-   a gap are added here; counting the title again stopped jumps 76px short. */
+/* Jumps land below the sticky strip, with a gap. */
 .advanced-page section[id],
 .advanced-page #assumptions {
-  scroll-margin-top: calc(var(--advanced-tabs-height) + var(--kpc-stack-gap));
+  scroll-margin-top: calc(var(--advanced-strip-height) + var(--kpc-stack-gap));
 }
 
 /* The total in the footer of a narrow screen. */

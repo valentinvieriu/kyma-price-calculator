@@ -38,6 +38,8 @@ export interface Statement {
   rate: number;
   totalCU: number;
   groups: CostLineGroup[];
+  // Usage only: node-hours metered over the period.
+  nodeHours?: number;
   // Usage only, when the billing service said what it charged.
   check?: { chargedCU: number; difference: number };
 }
@@ -119,7 +121,7 @@ export function usageToStatement(usage: UsageStatementV1): Statement {
   const block = perHour(STORAGE_BLOCK_HOURLY_RATE);
   const storageLines: CostLine[] = [
     {
-      text: 'Persistent volumes',
+      text: 'Persistent Volumes',
       description: 'Billable blocks, free block deducted',
       formula: `${formatNumber(storage.standard ?? 0)} block-hours × ${block}`,
       cu: (storage.standard ?? 0) * STORAGE_BLOCK_HOURLY_RATE,
@@ -127,8 +129,8 @@ export function usageToStatement(usage: UsageStatementV1): Statement {
       note: NOTES.freeDeducted,
     },
     {
-      text: 'Shared file storage (NFS)',
-      shortText: 'Shared files (NFS)',
+      text: 'Shared File Storage (NFS)',
+      shortText: 'Shared Files (NFS)',
       description: `Blocks of ${STORAGE_BLOCK_SIZE_GIB} GiB`,
       formula: `${formatNumber(storage.nfs ?? 0)} block-hours${times(config.NFSStorage.multiplier)} × ${block}`,
       cu:
@@ -139,7 +141,7 @@ export function usageToStatement(usage: UsageStatementV1): Statement {
       note: NOTES.nfs,
     },
     {
-      text: 'Volume snapshots',
+      text: 'Volume Snapshots',
       description: `Blocks of ${STORAGE_BLOCK_SIZE_GIB} GiB`,
       formula: `${formatNumber(storage.snapshot ?? 0)} block-hours${times(config.SnapshotStorage.multiplier)} × ${block}`,
       cu:
@@ -149,7 +151,7 @@ export function usageToStatement(usage: UsageStatementV1): Statement {
       color: categoryShade('storage', poolStep(2, 4)),
     },
     {
-      text: 'Extra node disk',
+      text: 'Extra Node Disk',
       description: 'From worker node pools',
       formula: `${formatNumber(storage.nodeDisk ?? 0)} block-hours × ${perHour(NODE_VOLUME_BLOCK_HOURLY_RATE)}`,
       cu: (storage.nodeDisk ?? 0) * NODE_VOLUME_BLOCK_HOURLY_RATE,
@@ -213,6 +215,7 @@ export function usageToStatement(usage: UsageStatementV1): Statement {
     rate,
     totalCU,
     groups,
+    nodeHours: usage.nodes.reduce((sum, { hours }) => sum + hours, 0),
     check:
       usage.chargedCU === undefined
         ? undefined

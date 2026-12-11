@@ -8,7 +8,7 @@ import {
 } from '../costState';
 import { poolsLoadLabel } from '../nodes/loadProfiles';
 import { effectiveScenarioAtom } from '../scenarioState';
-import { formatCU, formatCurrency, formatNumber } from '../../utils/format';
+import { formatCurrency, formatNumber } from '../../utils/format';
 
 export interface ScenarioOption {
   key: CostScenario;
@@ -16,7 +16,8 @@ export interface ScenarioOption {
   id: string;
   label: string;
   value: string;
-  detail: string;
+  // A third line, only where it tells something the hero does not.
+  detail?: string;
 }
 
 export interface CostRangeView {
@@ -44,21 +45,19 @@ export function buildScenarioOptions(range: CostRange): ScenarioOption[] {
       id: 'cost-range-min',
       label: 'Minimum',
       value: formatCurrency(min.CC),
-      detail: formatCU(min.CU),
     },
     {
       key: 'estimated',
       id: 'cost-range-estimated',
       label: 'Estimated',
       value: formatCurrency(estimated.CC),
-      detail: formatCU(estimated.CU),
     },
     {
       key: 'max',
       id: 'cost-range-max',
       label: 'Maximum',
       value: formatCurrency(max.CC),
-      detail: `${formatNumber(rangeFactor(range), 1)}× the minimum`,
+      detail: `${formatNumber(rangeFactor(range), 1)}× minimum`,
     },
   ];
 }

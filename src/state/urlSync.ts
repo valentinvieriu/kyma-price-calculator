@@ -7,6 +7,8 @@ import {
   isDefaultSnapshot,
 } from './configSnapshot';
 import {
+  CONFIG_UNREADABLE,
+  explainBillHasConfigAtom,
   explainUsageAtom,
   historyPushRequestsAtom,
   LinkProblem,
@@ -35,6 +37,9 @@ export function syncConfigWithUrl(store: Store) {
   let reading = false;
   // The usage statement as the link has it, so the hash keeps it byte for byte.
   let usageLink: string | null = null;
+  // Likewise the configuration that came with a bill: of it only the pools
+  // are used, and the link keeps all of it.
+  let billConfigLink: string | null = null;
   // What the page showed right after reading, to tell later edits from it.
   let readSnapshot = store.get(configSnapshotAtom);
   let readAnswers = store.get(guidedAnswersAtom);
@@ -46,6 +51,8 @@ export function syncConfigWithUrl(store: Store) {
     const answers = store.get(guidedAnswersAtom);
     const usage =
       mode === 'explain' && store.get(explainUsageAtom) ? usageLink : null;
+    const billConfig =
+      usage && store.get(explainBillHasConfigAtom) ? billConfigLink : null;
     const guide = mode === 'simple' && answers ? encodeAnswers(answers) : null;
     const view =
       guide && store.get(guidedViewAtom) === 'result' ? 'result' : null;
@@ -56,8 +63,9 @@ export function syncConfigWithUrl(store: Store) {
     return buildHash({
       mode,
       usage,
-      config:
-        usage || (impliesDefault && isDefaultSnapshot(snapshot))
+      config: usage
+        ? billConfig
+        : impliesDefault && isDefaultSnapshot(snapshot)
           ? null
           : encodeSnapshot(snapshot),
       guide,
@@ -81,14 +89,19 @@ export function syncConfigWithUrl(store: Store) {
     let statement: UsageStatementV1 | null = null;
     if (mode === 'explain' && usage) {
       const parsed = parseUsage(usage);
-      if (parsed.ok) statement = parsed.statement;
+      if (parsed.ok && config && !decoded) {
+        // A bill with a configuration that cannot be read is refused like
+        // any other unreadable configuration, not shown without it.
+        problem = 'invalid';
+        details = [CONFIG_UNREADABLE];
+      } else if (parsed.ok) statement = parsed.statement;
       else {
         problem = parsed.problem;
         details = parsed.details;
       }
     } else if (config && !decoded) {
       problem = 'invalid';
-      details = ['The configuration in the link could not be read.'];
+      details = [CONFIG_UNREADABLE];
     } else if (guide && mode === 'simple' && !answers) {
       problem = 'invalid';
       details = ['The answers in the link could not be read.'];
@@ -102,6 +115,8 @@ export function syncConfigWithUrl(store: Store) {
       store.set(linkProblemAtom, problem);
       store.set(linkProblemDetailsAtom, details);
       usageLink = statement ? usage : null;
+      billConfigLink = statement && decoded ? config : null;
+      store.set(explainBillHasConfigAtom, !!(statement && decoded));
       store.set(explainUsageAtom, statement);
       store.set(
         configSnapshotAtom,

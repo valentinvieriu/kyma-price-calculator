@@ -10,6 +10,7 @@ import {
   statementView,
   unitPrices,
 } from './explainView';
+import { formatCU, formatCurrency } from '../../utils/format';
 import { Statement, usageToStatement } from './statement';
 import { UsageStatementV1 } from './usageStatement';
 
@@ -93,7 +94,10 @@ describe('headlineFigures', () => {
 
 describe('calculationRows', () => {
   test('a bill starts from the metered usage', () => {
-    const { rows } = calculationRows(usageToStatement(bill));
+    const { totalCU } = usageToStatement(bill);
+    const { rows } = calculationRows(
+      usageToStatement({ ...bill, chargedCU: totalCU }),
+    );
     expect(rows.map(({ label }) => label)).toEqual([
       'Metered Usage',
       'Conversion Rate',
@@ -117,7 +121,7 @@ describe('chargeGroups', () => {
     expect(used.map(({ id }) => id)).toEqual(['nodes-cost', 'storage-cost']);
     expect(unused).toEqual(['additional services']);
     expect(used[0].heading).toMatch(
-      /^Worker Node Pools · .* · 75 % of the total$/,
+      /^Worker Node Pools · .* · 75\u00a0%\u00a0of\u00a0the\u00a0total$/,
     );
     expect(used[0].lines[0]).toMatchObject({
       key: 'nodes-cost-Base',
@@ -139,27 +143,52 @@ describe('statementStatus and mismatchText', () => {
     });
   });
 
-  test('a bill without a charge is priced with calculator rates', () => {
+  test('a bill without a charge has nothing to compare with', () => {
     const { chargedCU: _, ...unchecked } = bill;
-    expect(statementStatus(usageToStatement(unchecked)).text).toBe(
-      'Priced with calculator rates',
-    );
+    expect(statementStatus(usageToStatement(unchecked))).toEqual({
+      state: 'Information',
+      text: 'No charged amount to compare',
+    });
   });
 
-  test('a bill matches or differs from the charge', () => {
+  test('a bill matches or differs from the charge, and says by how much', () => {
     const statement = usageToStatement(bill);
     const matching = {
       ...statement,
       check: { chargedCU: statement.totalCU, difference: 0 },
     };
-    expect(statementStatus(matching).state).toBe('Positive');
-    const differing = {
+    expect(statementStatus(matching)).toEqual({
+      state: 'Positive',
+      text: 'Matches the amount charged',
+    });
+
+    // Charged 100 CU more than the prices add up to, at the bill's rate.
+    const lessThanCharged = {
       ...statement,
-      check: { chargedCU: 1000, difference: statement.totalCU - 1000 },
+      rate: 0.5,
+      check: {
+        chargedCU: statement.totalCU + 100,
+        difference: -100,
+      },
     };
-    expect(statementStatus(differing).state).toBe('Critical');
-    expect(mismatchText(differing.check)).toMatch(
-      /^The billing service charged .*; the prices in this calculator add up to .*\. The explanation below uses the calculator's prices\.$/,
+    expect(statementStatus(lessThanCharged)).toEqual({
+      state: 'Critical',
+      text: `${formatCurrency(50)} less than charged`,
+    });
+    expect(mismatchText(lessThanCharged.check)).toBe(
+      `The billing service charged ${formatCU(statement.totalCU + 100)}, ${formatCU(100)} more than this calculator's prices add up to. The charges below explain ${formatCU(statement.totalCU)}.`,
+    );
+
+    const moreThanCharged = {
+      ...statement,
+      rate: 0.5,
+      check: { chargedCU: statement.totalCU - 40, difference: 40 },
+    };
+    expect(statementStatus(moreThanCharged).text).toBe(
+      `${formatCurrency(20)} more than charged`,
+    );
+    expect(mismatchText(moreThanCharged.check)).toContain(
+      `${formatCU(40)} less than this calculator`,
     );
   });
 });
@@ -183,30 +212,62 @@ describe('unitPrices', () => {
 });
 
 describe('statementView', () => {
-  const range = { min: 80, max: 120 };
-
-  test('an estimate follows the billing period and can show its range', () => {
-    const view = statementView(estimate(), true, range);
+  test('an estimate follows the billing period', () => {
+    const view = statementView(estimate());
     expect(view).toMatchObject({
       billed: false,
       title: 'Cost Explanation',
-      perPeriod: ' per month',
+      subline: 'Estimate, not an invoice',
+      heroLabel: 'Estimated Cost',
       mismatch: false,
       lineCount: 3,
       hasScaleOut: true,
-      hasHeader: false,
     });
-    expect(view.rangeText).toMatch(/^ · .+ – .+ with autoscaling$/);
-    expect(statementView(estimate(), false, range).rangeText).toBe('');
+    expect(view.heroCaption).toMatch(/^per month · .+ CU$/);
   });
 
   test('a bill is named after its runtime and keeps its own period', () => {
     const statement = usageToStatement(bill);
-    const view = statementView(statement, true, range);
+    const view = statementView(statement);
     expect(view.billed).toBe(true);
     expect(view.title).toBe('Cost Statement · prod-eu10');
-    expect(view.perPeriod).toBe(` · ${statement.period}`);
-    expect(view.rangeText).toBe('');
-    expect(view.hasHeader).toBe(true);
+    expect(view.subline).toBe(statement.period);
+    expect(view.heroCaption).toMatch(
+      new RegExp(`^${statement.period} · .+ CU$`),
+    );
+  });
+
+  test('a bill is "billed" only when it matches the charge', () => {
+    const statement = usageToStatement(bill);
+    const { totalCU } = statement;
+    const label = (chargedCU?: number) =>
+      statementView(usageToStatement({ ...bill, chargedCU })).heroLabel;
+    expect(label(totalCU)).toBe('Amount Billed');
+    expect(label(totalCU * 2)).toBe('Cost at Calculator Prices');
+    expect(label(undefined)).toBe('Cost at Calculator Prices');
+  });
+
+  test('the calculation ends in the same words as the hero', () => {
+    const { totalCU } = usageToStatement(bill);
+    const result = (chargedCU?: number) =>
+      calculationRows(usageToStatement({ ...bill, chargedCU })).rows.at(-1)
+        ?.label;
+    expect(result(totalCU)).toBe('Amount Billed');
+    expect(result(totalCU * 2)).toBe('Cost at Calculator Prices');
+    expect(result(undefined)).toBe('Cost at Calculator Prices');
+  });
+
+  test('a bill that differs states what it was charged', () => {
+    const { totalCU, rate } = usageToStatement(bill);
+    const view = statementView(
+      usageToStatement({ ...bill, chargedCU: totalCU * 2 }),
+    );
+    expect(view.charged).toEqual({
+      cu: formatCU(totalCU * 2),
+      amount: formatCurrency(totalCU * 2 * rate),
+    });
+    expect(
+      statementView(usageToStatement({ ...bill, chargedCU: totalCU })).charged,
+    ).toBeNull();
   });
 });

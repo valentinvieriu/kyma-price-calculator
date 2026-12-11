@@ -149,6 +149,7 @@ export default function ClusterPicture({
       <div
         ref={pictureRef}
         className={`cluster cluster--${density}${size === 'compact' ? ' cluster--compact' : ''}`}
+        style={{ '--machines': drawn.length + drawnExtra } as CSSProperties}
         aria-hidden="true"
       >
         {drawn.map((machine, index) => (
@@ -217,7 +218,9 @@ export default function ClusterPicture({
           ))}
           <li>
             <span className="cluster-swatch cluster-swatch--modules" />
-            {MODULES_NAME}
+            {/* The strip is for a narrow card: a shorter name keeps the legend
+                to fewer lines. The tooltips carry the full one. */}
+            {size === 'compact' ? 'Kyma modules' : MODULES_NAME}
           </li>
           <li>
             <span className="cluster-swatch cluster-swatch--reserved" />

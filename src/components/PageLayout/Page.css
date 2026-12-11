@@ -27,6 +27,32 @@
   align-self: start;
 }
 
+/* A page's heading block: the H1 and one subline in the label colour. It
+   scrolls away with the page; Guided's result and Explain share it. */
+.page-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.page-heading-subline {
+  color: var(--sapContent_LabelColor);
+}
+
+/* The heading with an action at the end of its line (Copy Link): the text
+   keeps its block, the button sits on the card edge beside it. */
+.page-heading-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.page-heading-row > .page-heading {
+  flex: 1;
+  min-width: 0;
+}
+
 /* The cards of the advanced mode look like those of the other modes. */
 .section,
 .summary {

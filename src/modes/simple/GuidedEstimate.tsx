@@ -50,7 +50,9 @@ export default function GuidedEstimate({
   embedded = false,
 }: {
   answers: GuidedAnswers;
-  // The result view lists what is not included in a card of its own.
+  // The result view lists what is not included in a card of its own, and the
+  // card beside the questions is too short for it: only the estimate dialog of
+  // a narrow screen says it here.
   showUnpriced?: boolean;
   // Inside a dialog that has its own title and surface: no card of its own.
   embedded?: boolean;
@@ -81,6 +83,7 @@ export default function GuidedEstimate({
       aria-label="Your estimate"
     >
       <HeaderKpi
+        hero
         id="guided-total"
         label={isUntouched(answers) ? 'Example Cost' : 'Estimated Cost'}
         value={formatCurrency(total.CC)}
@@ -112,7 +115,7 @@ export default function GuidedEstimate({
                 every machine too.{' '}
                 {plan.nodes === config.nodeConfig.AutoScalerMin.Min &&
                   `${config.nodeConfig.AutoScalerMin.Min} machines is the minimum, for high availability. `}
-                <HelpLink docKey="module-sizing">Module sizing</HelpLink>
+                <HelpLink docKey="module-sizing">Module Sizing</HelpLink>
               </>
             ) : (
               <>

@@ -1,0 +1,139 @@
+/* The examples page: the heading and Section cards of the other modes, one
+   column, letterboxed on the shared inset. */
+
+.examples-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kpc-col-gap);
+  box-sizing: border-box;
+  padding: var(--kpc-stack-gap) var(--kpc-inset) 2rem;
+}
+
+/* ---- Scenarios ---- */
+
+.examples-what {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding-block: 0.25rem;
+}
+
+.examples-what strong {
+  font-family: var(--sapFontBoldFamily);
+  font-weight: normal;
+}
+
+.examples-what span {
+  color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+  line-height: 1.4;
+}
+
+.examples-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+/* ---- Link builder ---- */
+
+.examples-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* The quick controls: the scenario on its own row, then two columns. */
+.examples-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+  max-width: 64rem;
+}
+
+.examples-controls ui5-select {
+  width: min(100%, 36rem);
+}
+
+.examples-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.examples-pair ui5-date-picker {
+  width: 10rem;
+}
+
+.examples-editors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.examples-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.examples-json {
+  width: 100%;
+}
+
+.examples-json::part(textarea) {
+  font-family: var(--sapFontMonoFamily, monospace);
+  font-size: var(--sapFontSmallSize);
+  line-height: 1.45;
+}
+
+.examples-details {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.25rem;
+}
+
+/* ---- Result ---- */
+
+.examples-link {
+  width: 100%;
+}
+
+.examples-link::part(input) {
+  font-family: var(--sapFontMonoFamily, monospace);
+  font-size: var(--sapFontSmallSize);
+}
+
+/* Tall enough for the answer card and the first charges of the page. */
+.examples-preview {
+  display: block;
+  width: 100%;
+  height: 56rem;
+  border: 1px solid var(--sapGroup_ContentBorderColor);
+  border-radius: var(--kpc-inner-radius);
+  background: var(--sapBackgroundColor);
+}
+
+@media (max-width: 960px) {
+  .examples-editors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .examples-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .examples-preview {
+    height: 44rem;
+  }
+}
+
+/* Captions are paragraphs here, without the browser's margins. */
+.examples-layout p.caption {
+  margin: 0;
+}

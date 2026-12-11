@@ -18,35 +18,37 @@ function HoursField() {
   const [hours, setHours] = useAtom(timeConsumptionState);
   return (
     <Field label="Running Hours" htmlFor="hours-input">
-      <SegmentedButton
-        className="hours-presets"
-        accessibleName="Running time presets"
-        onSelectionChange={(event) => {
-          const selected = presetHours(
-            event.detail.selectedItems[0]?.dataset.hours,
-          );
-          if (selected) setHours(selected);
-        }}
-      >
-        {HOUR_PRESETS.map(({ label, hours: presetValue }) => (
-          <SegmentedButtonItem
-            key={label}
-            data-hours={presetValue}
-            selected={hours === presetValue}
-          >
-            {label}
-          </SegmentedButtonItem>
-        ))}
-      </SegmentedButton>
-      <NumberInput
-        id="hours-input"
-        value={hours}
-        setValue={setHours}
-        min={TimeConsumption.Min}
-        max={TimeConsumption.Max}
-        step={TimeConsumption.Step}
-        unit="h"
-      />
+      <div className="hours-controls">
+        <SegmentedButton
+          className="hours-presets"
+          accessibleName="Running time presets"
+          onSelectionChange={(event) => {
+            const selected = presetHours(
+              event.detail.selectedItems[0]?.dataset.hours,
+            );
+            if (selected) setHours(selected);
+          }}
+        >
+          {HOUR_PRESETS.map(({ label, hours: presetValue }) => (
+            <SegmentedButtonItem
+              key={label}
+              data-hours={presetValue}
+              selected={hours === presetValue}
+            >
+              {label}
+            </SegmentedButtonItem>
+          ))}
+        </SegmentedButton>
+        <NumberInput
+          id="hours-input"
+          value={hours}
+          setValue={setHours}
+          min={TimeConsumption.Min}
+          max={TimeConsumption.Max}
+          step={TimeConsumption.Step}
+          unit="h"
+        />
+      </div>
     </Field>
   );
 }

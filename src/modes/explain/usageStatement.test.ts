@@ -131,8 +131,8 @@ describe('usageToStatement', () => {
       expect.closeTo(357.12, 6),
     ]);
     expect(storage.lines.map(({ text, cu }) => [text, cu])).toEqual([
-      ['Persistent volumes', expect.closeTo(44.64, 6)],
-      ['Volume snapshots', expect.closeTo(29.76, 6)],
+      ['Persistent Volumes', expect.closeTo(44.64, 6)],
+      ['Volume Snapshots', expect.closeTo(29.76, 6)],
     ]);
     expect(services.lines).toEqual([]);
     expect(statement.totalCU).toBeCloseTo(1651.68, 6);

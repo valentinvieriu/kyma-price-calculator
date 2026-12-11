@@ -73,7 +73,10 @@
   color: var(--sapContent_LabelColor);
 }
 
+/* Layouts inside a section follow the card's width, not the viewport's: the
+   same card is 870px wide next to a summary and full width on a phone. */
 .section-content {
+  container: section / inline-size;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -100,6 +103,14 @@
     flex-direction: row;
     align-items: baseline;
     gap: 0.75rem;
+  }
+}
+
+/* A lone action (e.g. Copy in Provision This Cluster) sits right, as Add Pool
+   does where something else shares the row. */
+@media (max-width: 600px) {
+  .section-head-side > .section-toolbar:only-child {
+    margin-inline-start: auto;
   }
 }
 

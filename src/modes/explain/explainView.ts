@@ -30,6 +30,14 @@ export const PAYS_FOR: Record<CostLineGroup['id'], string> = {
   'additional-cost': 'the Redis cache',
 };
 
+// What the figure of a bill is called when the bill is not charged what
+// these prices add up to (or says no charge): the cost at this calculator's
+// prices, never an amount billed.
+export const COST_AT_CALCULATOR_PRICES = 'Cost at Calculator Prices';
+
+// Keeps a figure and its unit on one line when a heading wraps.
+const unbroken = (text: string) => text.replaceAll(' ', '\u00a0');
+
 export const groupCU = ({ lines }: CostLineGroup) =>
   lines.reduce((sum, { cu }) => sum + cu, 0);
 
@@ -79,7 +87,13 @@ export interface CalculationRow {
 
 // The total as a calculation. An estimate multiplies an hourly usage by the
 // hours; a bill starts from the metered usage.
-export function calculationRows({ source, hours, rate, totalCU }: Statement): {
+export function calculationRows({
+  source,
+  hours,
+  rate,
+  totalCU,
+  check,
+}: Statement): {
   lead: string;
   rows: CalculationRow[];
 } {
@@ -92,7 +106,15 @@ export function calculationRows({ source, hours, rate, totalCU }: Statement): {
       rows: [
         { label: 'Metered Usage', value: formatCU(totalCU) },
         { operator: '×', label: 'Conversion Rate', value: rateValue },
-        { operator: '=', label: 'Amount Billed', value: total, result: true },
+        {
+          operator: '=',
+          label:
+            check && !checkDiffers(check)
+              ? 'Amount Billed'
+              : COST_AT_CALCULATOR_PRICES,
+          value: total,
+          result: true,
+        },
       ],
     };
   }
@@ -154,7 +176,7 @@ export function chargeGroups({ groups, totalCU, rate }: Statement): {
     .map((group) => ({
       id: group.id,
       color: group.color,
-      heading: `${group.header} · ${formatCurrency(groupCU(group) * rate)} · ${formatCU(groupCU(group))} · ${formatPercent(share(groupCU(group)))} of the total`,
+      heading: `${group.header} · ${unbroken(formatCurrency(groupCU(group) * rate))} · ${unbroken(formatCU(groupCU(group)))} · ${unbroken(`${formatPercent(share(groupCU(group)))} of the total`)}`,
       lines: group.lines.map(
         ({ text, description, formula, note, cu }): ChargeLineView => ({
           key: `${group.id}-${text}`,
@@ -176,22 +198,30 @@ export function chargeGroups({ groups, totalCU, rate }: Statement): {
 }
 
 // Why the prices here do not add up to what the billing service charged.
-export function mismatchText(check: NonNullable<Statement['check']>) {
-  return `The billing service charged ${formatCU(check.chargedCU)}; the prices in this calculator add up to ${formatCU(check.chargedCU + check.difference)}. The explanation below uses the calculator's prices.`;
+export function mismatchText({
+  chargedCU,
+  difference,
+}: NonNullable<Statement['check']>) {
+  const ours = chargedCU + difference;
+  return `The billing service charged ${formatCU(chargedCU)}, ${formatCU(Math.abs(difference))} ${difference < 0 ? 'more' : 'less'} than this calculator's prices add up to. The charges below explain ${formatCU(ours)}.`;
 }
 
-// The state of the statement, for the header.
-export function statementStatus({ source, check }: Statement): {
+// The state of the statement, for the answer card.
+export function statementStatus({ source, check, rate }: Statement): {
   state: 'Information' | 'Critical' | 'Positive';
   text: string;
 } {
   if (source === 'estimate')
     return { state: 'Information', text: 'Estimate, not an invoice' };
   if (!check)
-    return { state: 'Information', text: 'Priced with calculator rates' };
-  return checkDiffers(check)
-    ? { state: 'Critical', text: 'Differs from the charge' }
-    : { state: 'Positive', text: 'Matches the charge' };
+    return { state: 'Information', text: 'No charged amount to compare' };
+  if (!checkDiffers(check))
+    return { state: 'Positive', text: 'Matches the amount charged' };
+  const { difference } = check;
+  return {
+    state: 'Critical',
+    text: `${formatCurrency(Math.abs(difference) * rate)} ${difference < 0 ? 'less' : 'more'} than charged`,
+  };
 }
 
 export interface UnitPrice {
@@ -217,12 +247,12 @@ export function unitPrices(
     })),
     {
       what: `${STORAGE_BLOCK_SIZE_GIB} GiB more on persistent volumes`,
-      detail: 'one block',
+      detail: 'One block',
       price: monthly(STORAGE_BLOCK_HOURLY_RATE),
     },
     {
       what: 'One hour of the whole cluster',
-      detail: 'as it is configured',
+      detail: 'As it is configured',
       price: formatCurrency(totalCC / hours),
     },
   ];
@@ -230,46 +260,55 @@ export function unitPrices(
 
 export interface StatementView {
   billed: boolean;
+  // The name of the page: a bill is named after its runtime.
   title: string;
+  // The line under the heading: the billing period of a bill, what an
+  // estimate is.
+  subline: string;
   amount: string;
-  // " · October 1 – 31, 2026" for a bill, " per month" for an estimate.
-  perPeriod: string;
+  // What the hero figure is called.
+  heroLabel: string;
+  // Under the hero: "October 1 – 31, 2026 · 1,651.68 CU" for a bill, "per
+  // month · 3,006.72 CU" for an estimate.
+  heroCaption: string;
+  // What the bill was charged, when that differs from the figure above.
+  charged: { cu: string; amount: string } | null;
   mismatch: boolean;
-  // " · A – B € with autoscaling" for an estimate that can scale, else empty.
-  rangeText: string;
   lineCount: number;
   hasScaleOut: boolean;
-  // A bill has a status and the runtime it belongs to; an estimate only says
-  // what it is, in the subtitle.
-  hasHeader: boolean;
 }
 
-export function statementView(
-  statement: Statement,
-  canScale: boolean,
-  range: { min: number; max: number },
-): StatementView {
+export function statementView(statement: Statement): StatementView {
   const billed = statement.source === 'usage';
   const hours = statement.hours ?? config.TimeConsumption.Default;
+  const mismatch = !!statement.check && checkDiffers(statement.check);
   // A bill keeps its own period; an estimate follows the billing duration.
   const period = billed
     ? statement.period
     : `per ${describeBillingPeriod(hours).unit}`;
-  const mismatch = !!statement.check && checkDiffers(statement.check);
   return {
     billed,
-    // A bill is named after its runtime.
     title: billed
       ? `Cost Statement${statement.title ? ` · ${statement.title}` : ''}`
       : 'Cost Explanation',
+    subline: billed ? (statement.period ?? '') : 'Estimate, not an invoice',
     amount: formatCurrency(statement.totalCU * statement.rate),
-    // The amount and its period stay in the title, also when it is snapped.
-    perPeriod: billed ? ` · ${period}` : ` ${period}`,
+    // A bill that is not charged what these prices add up to has no amount
+    // billed to show: the figure is the cost at the calculator's rates.
+    heroLabel: !billed
+      ? 'Estimated Cost'
+      : statement.check && !mismatch
+        ? 'Amount Billed'
+        : COST_AT_CALCULATOR_PRICES,
+    heroCaption: `${period} · ${formatCU(statement.totalCU)}`,
+    charged:
+      mismatch && statement.check
+        ? {
+            cu: formatCU(statement.check.chargedCU),
+            amount: formatCurrency(statement.check.chargedCU * statement.rate),
+          }
+        : null,
     mismatch,
-    rangeText:
-      !billed && canScale
-        ? ` · ${formatCost(range.min)} – ${formatCurrency(range.max)} with autoscaling`
-        : '',
     lineCount: statement.groups.reduce(
       (count, { lines }) => count + lines.length,
       0,
@@ -277,6 +316,5 @@ export function statementView(
     hasScaleOut: statement.groups.some(({ lines }) =>
       lines.some((line) => line.scaleOut),
     ),
-    hasHeader: billed || mismatch,
   };
 }

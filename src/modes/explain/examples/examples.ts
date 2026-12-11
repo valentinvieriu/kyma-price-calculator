@@ -1,0 +1,619 @@
+import type { LinkProblem } from '../../../state/modeState';
+import {
+  ConfigSnapshot,
+  DEFAULT_SNAPSHOT,
+} from '../../../state/configSnapshot';
+import { CONFIG_UNREADABLE } from '../../../state/modeState';
+import type { UsageStatementV1 } from '../usageStatement';
+
+// Ready-made links into Explain: what the examples page lists and opens, and
+// what examples.test.ts checks, so an example can never silently stop
+// showing what it says. Names are the ones in config.json; every charged
+// total is the sum the calculator computes, unless the example is about a
+// difference. To add one, see docs/explain-links.md.
+
+export type ExampleGroup = 'bill' | 'pair' | 'estimate' | 'refused';
+
+export const EXAMPLE_GROUPS: { id: ExampleGroup; title: string }[] = [
+  { id: 'bill', title: 'Bills' },
+  { id: 'pair', title: 'Bills with Configuration' },
+  { id: 'estimate', title: 'Estimates' },
+  { id: 'refused', title: 'Refused Links' },
+];
+
+// How the bill's charged total compares with the calculator's sum.
+export type ChargeCheck = 'matches' | 'differs' | 'none';
+
+// Where a bill falls against what its configuration costs over the same
+// period, between every pool at its minimum and every pool at its maximum.
+export type RangeCheck = 'at-minimum' | 'near-maximum' | 'below-minimum';
+
+interface ExampleBase {
+  id: string;
+  // Title case, as listed.
+  title: string;
+  // One sentence: what opening it shows or tests.
+  exercises: string;
+}
+
+export interface BillExample extends ExampleBase {
+  group: 'bill';
+  usage: UsageStatementV1;
+  charge: ChargeCheck;
+}
+
+// A bill with the configuration of its cluster, for the comparison of the
+// month with the pools' minimum and maximum.
+export interface PairExample extends ExampleBase {
+  group: 'pair';
+  usage: UsageStatementV1;
+  config: ConfigSnapshot;
+  charge: ChargeCheck;
+  range: RangeCheck;
+}
+
+export interface EstimateExample extends ExampleBase {
+  group: 'estimate';
+  config: ConfigSnapshot;
+}
+
+// A link the page must refuse, and exactly what it says about it.
+export interface RefusedExample extends ExampleBase {
+  group: 'refused';
+  // JSON that is sent encoded, whatever it holds.
+  usage?: unknown;
+  config?: unknown;
+  // Text that is not JSON, sent encoded as it is.
+  usageText?: string;
+  configText?: string;
+  problem: LinkProblem;
+  details: string[];
+}
+
+export type ExplainExample =
+  | BillExample
+  | PairExample
+  | EstimateExample
+  | RefusedExample;
+
+// What the page says when a configuration cannot be decoded (urlSync).
+export { CONFIG_UNREADABLE };
+
+const october = { start: '2026-10-01', end: '2026-10-31' };
+const november = { start: '2026-11-01', end: '2026-11-30' };
+
+// The example in docs/explain-links.md: October 2026 of prod-eu10.
+const prodEu10: UsageStatementV1 = {
+  v: 1,
+  runtime: {
+    name: 'prod-eu10',
+    id: 'b3c1f2a4-7d1e-4f0a-9a52-2f6f1c0e8d11',
+    subaccount: 'finance-prod',
+    region: 'eu10',
+  },
+  period: october,
+  rate: 0.95,
+  nodes: [
+    {
+      machineType: 'General Purpose',
+      vmSize: '4 CPU - 16GiB RAM',
+      hours: 2232,
+      pool: 'Base Pool',
+    },
+    {
+      machineType: 'General Purpose',
+      vmSize: '4 CPU - 16GiB RAM',
+      hours: 310,
+      pool: 'Base Pool, Autoscaled',
+    },
+    {
+      machineType: 'Memory Intensive',
+      vmSize: '4 CPU - 32GiB RAM',
+      hours: 744,
+      pool: 'hana-sidecar',
+    },
+  ],
+  storage: { standard: 2232, snapshot: 1488 },
+  chargedCU: 1651.68,
+};
+
+// A small development runtime for November, priced at different rates.
+const devUs10 = (rate: number): UsageStatementV1 => ({
+  v: 1,
+  runtime: { name: 'dev-us10', subaccount: 'team-dev', region: 'us10' },
+  period: november,
+  rate,
+  nodes: [
+    {
+      machineType: 'General Purpose',
+      vmSize: '2 CPU - 8GiB RAM',
+      hours: 2160,
+      pool: 'Base Pool',
+    },
+  ],
+  storage: { standard: 720 },
+  chargedCU: 792,
+});
+
+// The cluster behind the "Bills with Configuration" examples: two pools that
+// scale, persistent volumes and snapshots. Per hour it costs 2.00 CU with
+// every pool at its minimum and 4.40 CU at its maximum, so 1440 CU and
+// 3168 CU over November's 720 hours.
+const scalingCluster: ConfigSnapshot = {
+  pools: [
+    {
+      machineType: 'General Purpose',
+      vmSize: '4 CPU - 16GiB RAM',
+      autoscaling: true,
+      nodes: 3,
+      maxNodes: 6,
+      extraVolumeGib: 0,
+      loadPercent: 20,
+    },
+    {
+      machineType: 'Memory Intensive',
+      vmSize: '4 CPU - 32GiB RAM',
+      autoscaling: true,
+      nodes: 1,
+      maxNodes: 3,
+      extraVolumeGib: 0,
+      loadPercent: 10,
+    },
+  ],
+  // 3 blocks of volumes with 1 free, 2 blocks of snapshots.
+  storage: { standardGib: 96, nfsGib: 0, snapshotGib: 64 },
+  redisTier: 'None',
+  hoursPerMonth: 720,
+  conversionRate: 0.95,
+};
+
+// November of the scaling cluster: node-hours of each pool at its minimum
+// and the hours its autoscaler added, the storage as configured.
+const scalingBill = (
+  base: number,
+  baseAdded: number,
+  sidecar: number,
+  sidecarAdded: number,
+  storageHours: number,
+  chargedCU: number,
+): UsageStatementV1 => ({
+  v: 1,
+  runtime: { name: 'shop-eu20', subaccount: 'webshop', region: 'eu20' },
+  period: november,
+  rate: 0.95,
+  nodes: [
+    {
+      machineType: 'General Purpose',
+      vmSize: '4 CPU - 16GiB RAM',
+      hours: base,
+      pool: 'Base Pool',
+    },
+    ...(baseAdded > 0
+      ? [
+          {
+            machineType: 'General Purpose',
+            vmSize: '4 CPU - 16GiB RAM',
+            hours: baseAdded,
+            pool: 'Base Pool, Autoscaled',
+          },
+        ]
+      : []),
+    {
+      machineType: 'Memory Intensive',
+      vmSize: '4 CPU - 32GiB RAM',
+      hours: sidecar,
+      pool: 'Additional Pool 1',
+    },
+    ...(sidecarAdded > 0
+      ? [
+          {
+            machineType: 'Memory Intensive',
+            vmSize: '4 CPU - 32GiB RAM',
+            hours: sidecarAdded,
+            pool: 'Additional Pool 1, Autoscaled',
+          },
+        ]
+      : []),
+  ],
+  storage: { standard: 2 * storageHours, snapshot: 2 * storageHours },
+  chargedCU,
+});
+
+export const EXAMPLES: ExplainExample[] = [
+  // ---- Bills ----
+  {
+    id: 'bill-matches',
+    group: 'bill',
+    title: 'Bill That Matches Its Charge',
+    exercises:
+      'A month with an autoscaled pool, runtime labels and a discount, charged exactly what the calculator adds up to.',
+    usage: prodEu10,
+    charge: 'matches',
+  },
+  {
+    id: 'bill-differs',
+    group: 'bill',
+    title: 'Bill Charged More Than It Adds Up To',
+    exercises:
+      'The same month charged 1,700 CU: the warning strip, the charged amount and the cost at calculator rates.',
+    usage: { ...prodEu10, chargedCU: 1700 },
+    charge: 'differs',
+  },
+  {
+    id: 'bill-bare',
+    group: 'bill',
+    title: 'Bill Without Charge or Labels',
+    exercises:
+      'Only the metered quantities: no runtime name, no pool labels, no rate and no charged total to compare with.',
+    usage: {
+      v: 1,
+      period: october,
+      nodes: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '4 CPU - 16GiB RAM',
+          hours: 2232,
+        },
+      ],
+      storage: { standard: 744 },
+    },
+    charge: 'none',
+  },
+  {
+    id: 'bill-discount',
+    group: 'bill',
+    title: 'Bill with a Discount Rate',
+    exercises:
+      'A small runtime at 0.80 € per CU: the sentence on what the discount saves.',
+    usage: devUs10(0.8),
+    charge: 'matches',
+  },
+  {
+    id: 'bill-list-price',
+    group: 'bill',
+    title: 'Bill at List Price',
+    exercises:
+      'The same runtime at a rate of 1, stated in the statement: no discount sentence.',
+    usage: devUs10(1),
+    charge: 'matches',
+  },
+  {
+    id: 'bill-every-charge',
+    group: 'bill',
+    title: 'Bill with Every Kind of Charge',
+    exercises:
+      'Three pools, two of them autoscaled, volumes, NFS, snapshots, extra node disk and Redis: every group of charges and a busy cost flow.',
+    usage: {
+      v: 1,
+      runtime: {
+        name: 'analytics-eu10',
+        id: '5e0d7c2b-91a4-4c3e-8f6d-0b7a2e9c4f13',
+        subaccount: 'data-platform',
+        region: 'eu10',
+      },
+      period: october,
+      rate: 0.9,
+      nodes: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '8 CPU - 32GiB RAM',
+          hours: 2232,
+          pool: 'Base Pool',
+        },
+        {
+          machineType: 'General Purpose',
+          vmSize: '8 CPU - 32GiB RAM',
+          hours: 412,
+          pool: 'Base Pool, Autoscaled',
+        },
+        {
+          machineType: 'Compute Optimized',
+          vmSize: '16 CPU - 32GiB RAM',
+          hours: 1488,
+          pool: 'batch',
+        },
+        {
+          machineType: 'Compute Optimized',
+          vmSize: '16 CPU - 32GiB RAM',
+          hours: 96,
+          pool: 'batch, Autoscaled',
+        },
+        {
+          machineType: 'Memory Intensive',
+          vmSize: '8 CPU - 64GiB RAM',
+          hours: 744,
+          pool: 'hana-sidecar',
+        },
+      ],
+      storage: { standard: 2976, nfs: 744, snapshot: 1488, nodeDisk: 2644 },
+      redis: [{ tier: 'Standard2', hours: 744 }],
+      chargedCU: 6649.82,
+    },
+    charge: 'matches',
+  },
+  {
+    id: 'bill-tiny',
+    group: 'bill',
+    title: 'Tiny Bill',
+    exercises:
+      'One pool and nothing else, a single charge line: no cost flow, and storage and services named as not charged.',
+    usage: {
+      v: 1,
+      runtime: { name: 'sandbox' },
+      period: october,
+      nodes: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '2 CPU - 8GiB RAM',
+          hours: 2232,
+          pool: 'Base Pool',
+        },
+      ],
+      chargedCU: 803.52,
+    },
+    charge: 'matches',
+  },
+  {
+    id: 'bill-partial-month',
+    group: 'bill',
+    title: 'Partial Month',
+    exercises:
+      'A runtime created on 16 November: a 15-day period, 360 hours, and averages over those hours only.',
+    usage: {
+      v: 1,
+      runtime: { name: 'pilot-ap10', region: 'ap10' },
+      period: { start: '2026-11-16', end: '2026-11-30' },
+      nodes: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '4 CPU - 16GiB RAM',
+          hours: 1080,
+          pool: 'Base Pool',
+        },
+      ],
+      storage: { standard: 360 },
+      chargedCU: 525.6,
+    },
+    charge: 'matches',
+  },
+  {
+    id: 'bill-one-day',
+    group: 'bill',
+    title: 'One-Day Bill',
+    exercises:
+      'A period that starts and ends on the same day: the period as one date and 24 hours.',
+    usage: {
+      v: 1,
+      runtime: { name: 'load-test' },
+      period: { start: '2026-12-01', end: '2026-12-01' },
+      nodes: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '4 CPU - 16GiB RAM',
+          hours: 72,
+          pool: 'Base Pool',
+        },
+      ],
+      chargedCU: 34.56,
+    },
+    charge: 'matches',
+  },
+
+  // ---- Bills with Configuration ----
+  {
+    id: 'pair-at-minimum',
+    group: 'pair',
+    title: 'Bill at the Configured Minimum',
+    exercises:
+      'November with every pool at its minimum all month: the bill equals the lower end of the configuration’s range.',
+    usage: scalingBill(2160, 0, 720, 0, 720, 1440),
+    config: scalingCluster,
+    charge: 'matches',
+    range: 'at-minimum',
+  },
+  {
+    id: 'pair-near-maximum',
+    group: 'pair',
+    title: 'Bill Near the Configured Maximum',
+    exercises:
+      'A busy November: the autoscalers added most of what they may, and the bill comes to 94 % of the upper end.',
+    usage: scalingBill(2160, 1900, 720, 1300, 720, 2976),
+    config: scalingCluster,
+    charge: 'matches',
+    range: 'near-maximum',
+  },
+  {
+    id: 'pair-below-minimum',
+    group: 'pair',
+    title: 'Bill Below the Configured Minimum',
+    exercises:
+      'The cluster was created on 16 November, so the month’s bill is half the minimum: outside the range, and not an error.',
+    usage: scalingBill(1080, 0, 360, 0, 360, 720),
+    config: scalingCluster,
+    charge: 'matches',
+    range: 'below-minimum',
+  },
+
+  // ---- Estimates ----
+  {
+    id: 'estimate-default',
+    group: 'estimate',
+    title: 'Default Cluster',
+    exercises:
+      'The calculator’s starting point: one autoscaling base pool, a month, list price.',
+    config: DEFAULT_SNAPSHOT,
+  },
+  {
+    id: 'estimate-scaling',
+    group: 'estimate',
+    title: 'Two Scaling Pools with Storage and a Discount',
+    exercises:
+      'Both pools autoscale under load, with extra node disk, volumes, NFS, snapshots, Redis and 0.85 € per CU.',
+    config: {
+      pools: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '4 CPU - 16GiB RAM',
+          autoscaling: true,
+          nodes: 3,
+          maxNodes: 8,
+          extraVolumeGib: 32,
+          loadPercent: 25,
+        },
+        {
+          machineType: 'Compute Optimized',
+          vmSize: '8 CPU - 16GiB RAM',
+          autoscaling: true,
+          nodes: 2,
+          maxNodes: 6,
+          extraVolumeGib: 0,
+          loadPercent: 15,
+        },
+      ],
+      storage: { standardGib: 256, nfsGib: 64, snapshotGib: 128 },
+      redisTier: 'Standard1',
+      hoursPerMonth: 720,
+      conversionRate: 0.85,
+    },
+  },
+  {
+    id: 'estimate-fixed',
+    group: 'estimate',
+    title: 'Fixed-Size Cluster',
+    exercises:
+      'Four nodes that never scale: the note on a fixed size instead of a cost range.',
+    config: {
+      pools: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '8 CPU - 32GiB RAM',
+          autoscaling: false,
+          nodes: 4,
+          maxNodes: 4,
+          extraVolumeGib: 0,
+          loadPercent: 0,
+        },
+      ],
+      storage: { standardGib: 64, nfsGib: 0, snapshotGib: 0 },
+      redisTier: 'None',
+      hoursPerMonth: 720,
+      conversionRate: 1,
+    },
+  },
+  {
+    id: 'estimate-short-hours',
+    group: 'estimate',
+    title: 'Shortened Running Hours',
+    exercises:
+      'A cluster that runs 160 hours a month, office hours only: every figure is per 160 h instead of per month.',
+    config: { ...DEFAULT_SNAPSHOT, hoursPerMonth: 160 },
+  },
+
+  // ---- Refused Links ----
+  {
+    id: 'refused-cut-short',
+    group: 'refused',
+    title: 'Link Cut Short',
+    exercises:
+      'A statement that ends in the middle, as a mail client that wraps long links leaves it: it cannot be decoded.',
+    usageText:
+      '{"v":1,"runtime":{"name":"prod-eu10"},"period":{"start":"2026-10-01","end":"2026-10-31"},"nodes":[{"machineType":"General Purpose","vmSi',
+    problem: 'invalid',
+    details: ['The usage statement is not base64url-encoded JSON.'],
+  },
+  {
+    id: 'refused-vm-size',
+    group: 'refused',
+    title: 'Unknown VM Size',
+    exercises:
+      'A size this calculator does not price: refused, never replaced by a similar one.',
+    usage: {
+      ...prodEu10,
+      nodes: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '4 CPU - 12GiB RAM',
+          hours: 2232,
+          pool: 'Base Pool',
+        },
+      ],
+      chargedCU: undefined,
+    },
+    problem: 'invalid',
+    details: ['Unknown VM size "4 CPU - 12GiB RAM" for General Purpose.'],
+  },
+  {
+    id: 'refused-negative',
+    group: 'refused',
+    title: 'Negative Quantity',
+    exercises:
+      'A correction sent as negative node-hours: refused, never set to zero.',
+    usage: {
+      ...prodEu10,
+      nodes: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '4 CPU - 16GiB RAM',
+          hours: -48,
+          pool: 'Base Pool, Correction',
+        },
+      ],
+      chargedCU: undefined,
+    },
+    problem: 'invalid',
+    details: ['nodes[0].hours must be a number of hours, 0 or more.'],
+  },
+  {
+    id: 'refused-backwards',
+    group: 'refused',
+    title: 'Period That Ends Before It Starts',
+    exercises: 'Start and end swapped: refused, never swapped back.',
+    usage: { ...prodEu10, period: { start: '2026-10-31', end: '2026-10-01' } },
+    problem: 'invalid',
+    details: ['The period ends before it starts.'],
+  },
+  {
+    id: 'refused-rate',
+    group: 'refused',
+    title: 'Rate Out of Range',
+    exercises:
+      'A rate of 95, a percentage sent where € per CU belongs: refused, never divided by 100.',
+    usage: { ...prodEu10, rate: 95 },
+    problem: 'invalid',
+    details: ['The rate must be more than 0 and at most 10 per CU.'],
+  },
+  {
+    id: 'refused-version',
+    group: 'refused',
+    title: 'Newer Statement Version',
+    exercises:
+      'A statement of version 2: the page says the link was made for a newer version.',
+    usage: { ...prodEu10, v: 2 },
+    problem: 'unsupported',
+    details: [
+      'Statement version 2 is not supported; this page reads version 1.',
+    ],
+  },
+  {
+    id: 'refused-config',
+    group: 'refused',
+    title: 'Unreadable Configuration',
+    exercises:
+      'An estimate link whose configuration is not JSON: no default cluster is shown in its place.',
+    configText: 'pools=3x4CPU',
+    problem: 'invalid',
+    details: [CONFIG_UNREADABLE],
+  },
+  {
+    id: 'refused-missing',
+    group: 'refused',
+    title: 'Nothing to Explain',
+    exercises:
+      'An Explain link with neither a statement nor a configuration in it.',
+    problem: 'missing',
+    details: [],
+  },
+];
+
+export const exampleById = (id: string) =>
+  EXAMPLES.find((example) => example.id === id);

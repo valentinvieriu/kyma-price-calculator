@@ -4,9 +4,9 @@ const { TimeConsumption } = config;
 
 // Common durations for a quick "what does this cost for…" check.
 export const HOUR_PRESETS: readonly { label: string; hours: number }[] = [
-  { label: '1 day', hours: 24 },
-  { label: '1 week', hours: 7 * 24 },
-  { label: '1 month', hours: TimeConsumption.Default },
+  { label: '1 Day', hours: 24 },
+  { label: '1 Week', hours: 7 * 24 },
+  { label: '1 Month', hours: TimeConsumption.Default },
 ];
 
 // Reads the hours of a selected preset button; null when missing or invalid.

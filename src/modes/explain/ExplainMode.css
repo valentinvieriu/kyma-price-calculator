@@ -1,10 +1,51 @@
-/* The explanation is an object page: facts in the header, then sections. This
-   styles only what the UI5 components do not. */
+/* The explanation shares the other modes' template: a heading, cards on the
+   left, one answer card on the right. This styles only what the shared
+   classes (page-heading, page-grid, Section, summary) do not. */
 
-.statement-section {
+/* Sticky needs the content as tall as what it holds: the stock box is as
+   tall as the viewport, which would end the stickiness after one screen. */
+.explain-page::part(fit-content) {
+  position: static;
+}
+
+.explain-layout {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  /* The rhythm of the other modes: 16 between cards, the heading 24 above
+     the first (its margin below). */
+  gap: var(--kpc-stack-gap);
+  box-sizing: border-box;
+  /* Letterboxed on the shared inset, like the shell bar above it. */
+  padding: var(--kpc-stack-gap) var(--kpc-inset) 2rem;
+}
+
+/* Under the heading, with the room Guided's result gives it. */
+.explain-layout > .page-heading-row {
+  margin-bottom: 0.5rem;
+}
+
+/* The answer card stays in view beside the charges, below the shell bar,
+   but only while it fits there (ExplainMode measures it and sets the
+   class): a taller card scrolls with the page, whole, and never inside
+   itself. */
+@media (min-width: 961px) {
+  .page-summary.explain-side {
+    position: static;
+    /* Also while static: the measurement reads it. */
+    top: var(--kpc-stack-gap);
+  }
+
+  .page-summary.explain-side--sticky {
+    position: sticky;
+  }
+}
+
+/* One column: the answer leads the details. (The heading and the strip are
+   before the columns in the page, the cost flow after.) */
+@media (max-width: 960px) {
+  .explain-side {
+    order: -1;
+  }
 }
 
 .statement-note {
@@ -13,77 +54,97 @@
   line-height: 1.5;
 }
 
-/* Title, header, tabs, section titles and section content all sit on the
-   shared inset, so they line up with each other and with the other modes and
-   are letterboxed together on wide screens. The ObjectPage sets its own
-   padding per container width inside a CSS layer; these unlayered rules win. */
-.floorplan [data-component-name='ObjectPageTopHeader'],
-.floorplan [data-component-name='ObjectPageHeaderContainer'],
-.floorplan [data-component-name='ObjectPageSection'] {
-  padding-inline: var(--kpc-inset);
+/* ---- The answer card ---- */
+
+.explain-answer {
+  display: block;
+  width: 100%;
 }
 
-.floorplan [data-component-name='ObjectPageTabContainer'],
-.floorplan [data-component-name='ObjectPageTabContainerPlaceholder'] {
-  --_ui5wcr_ObjectPage_tab_bar_inline_padding: var(--kpc-inset);
-}
-
-.statement-page {
-  min-width: 0;
-}
-
-/* The calculation next to what one more costs; one column when narrow. */
-.statement-pair {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-  align-items: start;
-}
-
-@media (min-width: 960px) {
-  .statement-pair:has(> :nth-child(2)) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.statement-card-title {
-  margin: 0;
-  font-size: var(--sapFontHeader5Size);
-  font-weight: normal;
-  font-family: var(--sapFontBoldFamily);
-  color: var(--sapGroup_TitleTextColor);
-}
-
-/* ---- Header: the status and the attributes, the status, the attributes ---- */
-
-.statement-header {
+/* The status, and what the bill was charged under it. */
+.explain-status {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
-.statement-header-row {
+.explain-charged {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 1rem 3rem;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.statement-fact {
+.explain-charged-value {
+  text-align: end;
+}
+
+.explain-charged-value strong {
+  font-family: var(--sapFontBoldFamily);
+  font-weight: normal;
+}
+
+/* Captions are paragraphs here, without the browser's margins. */
+.explain-layout p.caption,
+.statement-problem p.caption {
+  margin: 0;
+}
+
+/* The documentation link closes the calculation. */
+.explain-help {
+  font-size: var(--sapFontSmallSize);
+}
+
+/* The range's caption and its bar read as one block. */
+.summary-body > section[aria-label='Range'] {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  min-width: 0;
+  gap: 0.75rem;
 }
 
-/* ---- Calculation ---- */
-
-.statement-calculation {
-  max-width: 40rem;
+/* A titled block of the card: Calculation, Runtime. */
+.explain-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
-.statement-calculation .summary-calc-lead {
+.explain-block .summary-calc-lead {
   margin: 0;
+}
+
+/* The status icon and its text: the component's 0.25rem gap sits inside a
+   1rem box (our border-box reset), so the icon filled it and touched the
+   text. Content-box gives the gap back. */
+.summary-body :has(> [data-component-name='ObjectStatusDefaultIcon']) {
+  box-sizing: content-box;
+}
+
+/* The runtime's attributes as label and value. */
+.statement-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin: 0;
+}
+
+.statement-facts > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.statement-facts dt {
+  color: var(--sapContent_LabelColor);
+}
+
+.statement-facts dd {
+  margin: 0;
+  text-align: end;
+  /* The runtime ID is one long word. */
+  overflow-wrap: anywhere;
 }
 
 /* ---- Charges ---- */
@@ -172,16 +233,11 @@
   border-radius: 0.125rem;
 }
 
-.statement-foot {
-  margin: 0.75rem 0 0;
-}
-
 /* ---- What would move it ---- */
 
 .unit-prices {
   display: flex;
   flex-direction: column;
-  max-width: 40rem;
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -212,6 +268,29 @@
   white-space: nowrap;
 }
 
+/* On a card wide enough, the four figures side by side: the price first, so
+   the prices share a line when the labels wrap. */
+@container section (min-width: 40rem) {
+  .unit-prices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 1rem 1.5rem;
+  }
+
+  .unit-prices > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 0;
+    border-top: 0;
+  }
+
+  .unit-prices dd {
+    order: -1;
+    font-size: var(--sapFontHeader5Size);
+  }
+}
+
 .statement-flow-narrow {
   display: none;
 }
@@ -230,16 +309,18 @@
   flex-direction: column;
   align-items: center;
   gap: 1rem;
-  padding: 2rem var(--kpc-gutter);
+  padding: 2rem var(--kpc-inset);
 }
 
 .statement-problem-details {
   max-width: 40rem;
+  text-align: center;
 }
 
 .statement-problem-details ul {
   margin: 0.25rem 0 0;
-  padding-left: 1.25rem;
+  padding: 0;
+  list-style: none;
 }
 
 @media (max-width: 600px) {
@@ -249,9 +330,5 @@
 
   .statement-flow-narrow {
     display: block;
-  }
-
-  .statement-header-row {
-    gap: 0.75rem 2rem;
   }
 }

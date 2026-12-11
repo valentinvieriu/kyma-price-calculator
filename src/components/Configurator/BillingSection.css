@@ -7,3 +7,31 @@
 .hours-presets {
   width: 100%;
 }
+
+.hours-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+/* Wide enough: the hours go right after the presets, and the conversion rate
+   follows on the same row if it fits (fields keep their natural width and
+   wrap otherwise). */
+@container section (min-width: 40rem) {
+  .billing-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .hours-controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+  }
+
+  .hours-presets {
+    width: auto;
+  }
+}

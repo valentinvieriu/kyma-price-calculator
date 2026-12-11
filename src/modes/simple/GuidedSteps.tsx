@@ -197,7 +197,7 @@ export function AppsStep({ answers, answer }: StepProps) {
                     Total
                   </TableHeaderCell>
                   <TableHeaderCell width="3rem" popinHidden>
-                    <span className="guided-visually-hidden">Remove</span>
+                    <span className="visually-hidden">Remove</span>
                   </TableHeaderCell>
                 </TableHeaderRow>
               }
@@ -338,6 +338,7 @@ export function PeakStep({ answers, answer }: StepProps) {
       <List
         className="guided-list-choice"
         selectionMode="Single"
+        separators="Inner"
         accessibleName="Load"
         onSelectionChange={(event) => {
           const changes = loadChange(

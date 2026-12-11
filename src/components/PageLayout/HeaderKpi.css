@@ -18,3 +18,16 @@
   gap: 1rem 3rem;
   padding-block-end: 1rem;
 }
+
+/* The answer of a card: the value is the largest thing in it. The object
+   status sets its size in a layered rule, so this unlayered one wins. */
+.header-kpi--hero .header-kpi-value {
+  font-size: 2rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The inner text sizes itself from the root; its line box follows. */
+.header-kpi--hero .header-kpi-value > * {
+  line-height: 1.2;
+}

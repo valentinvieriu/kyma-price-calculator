@@ -23,6 +23,17 @@
   gap: 0.25rem 1rem;
 }
 
+/* The hero and the range read as one answer: no rule between them. */
+.summary-body > .summary-hero {
+  padding: 1rem 0 1rem;
+}
+
+.summary-body > .summary-hero + .cost-range,
+.summary-body > .summary-hero + section {
+  border-top: 0;
+  padding-top: 0;
+}
+
 /* The heading row: the card's title, as in the guided estimate, with the
    action that opens the cost flow. */
 .summary-head {
@@ -30,9 +41,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  /* The button's own padding would push the title off the card's edge. */
-  margin-inline-end: -0.5rem;
   padding-block: 0.75rem 0.25rem;
+}
+
+/* The button's own padding would push its text off the card's edge. (On the
+   button, not the row, whose top rule must end with the card's content.) */
+.summary-head .cost-flow-action {
+  margin-inline-end: -0.5rem;
 }
 
 /* Where the cost goes, as rows: dot, category, amount and share (the same
@@ -80,26 +95,6 @@
 
 .cost-split-row--empty .cost-split-amount {
   font-family: var(--sapFontFamily);
-}
-
-.cost-split-total {
-  margin-top: 0.25rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--sapList_BorderColor);
-}
-
-.cost-split-total > .cost-split-name {
-  grid-column: 1 / 3;
-  font-family: var(--sapFontBoldFamily);
-}
-
-.cost-split-total > .cost-split-name .cost-split-caption {
-  font-family: var(--sapFontFamily);
-}
-
-.cost-split-total > .cost-split-amount {
-  grid-column: 3 / 5;
-  text-align: right;
 }
 
 .cost-split-dot {
@@ -327,6 +322,31 @@
   color: var(--sapContent_LabelColor);
 }
 
+/* Read only: the marked figure is only emphasised (bold label, the marker on
+   the track), without the frame of a choice that cannot be made. The first
+   and last figures also line up with the ends of the track. */
+.cost-range-input:disabled:checked + .cost-range-card,
+.cost-range-option:hover .cost-range-input:disabled:checked + .cost-range-card {
+  background: transparent;
+  border-color: transparent;
+}
+
+.cost-range-input:disabled:checked + .cost-range-card .cost-range-label {
+  color: var(--sapTextColor);
+}
+
+.cost-range-option:has(.cost-range-input:disabled):first-of-type
+  .cost-range-card,
+.cost-range-option:has(.cost-range-input:disabled):last-of-type
+  .cost-range-card {
+  padding-inline: 0;
+}
+
+/* "6.7× minimum" stays on one line, whatever the card's width. */
+.cost-range-detail {
+  white-space: nowrap;
+}
+
 .cost-range-input:checked + .cost-range-card .cost-range-label {
   color: var(--sapHighlightColor, #0070f2);
   font-family: var(--sapFontBoldFamily);
@@ -350,4 +370,11 @@
 
 .summary--embedded .summary-body > :first-child {
   border-top: 0;
+}
+
+/* The heading row opens the breakdown and the rows belong to it: one rule
+   above the pair, none between. */
+.summary-body > .summary-head + .summary-composition {
+  border-top: 0;
+  padding-top: 0.5rem;
 }

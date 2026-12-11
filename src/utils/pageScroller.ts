@@ -3,8 +3,8 @@
 export function pageScroller(): HTMLElement | null {
   const frame = document.querySelector('[data-floorplan]');
   if (!frame) return null;
-  // A floorplan scrolls in the first descendant that can scroll (ObjectPage:
-  // its root; the section container in IconTabBar mode).
+  // A floorplan scrolls in the first descendant that can scroll (the dynamic
+  // page's scroll container, inside its shadow root).
   const stack: Element[] = [...frame.children];
   // (Shadow roots are searched too.)
   while (stack.length) {

@@ -24,28 +24,26 @@ describe('buildScenarioOptions', () => {
         id: 'cost-range-min',
         label: 'Minimum',
         value: '100,00 €',
-        detail: '100,00 CU',
       },
       {
         key: 'estimated',
         id: 'cost-range-estimated',
         label: 'Estimated',
         value: '150,00 €',
-        detail: '150,00 CU',
       },
       {
         key: 'max',
         id: 'cost-range-max',
         label: 'Maximum',
         value: '400,00 €',
-        detail: '4× the minimum',
+        detail: '4× minimum',
       },
     ]);
   });
 
   test('uses a factor of 1 without a minimum cost', () => {
     const free = { ...range, min: totals(0) };
-    expect(buildScenarioOptions(free)[2].detail).toBe('1× the minimum');
+    expect(buildScenarioOptions(free)[2].detail).toBe('1× minimum');
   });
 });
 
@@ -105,7 +103,7 @@ describe('scenario range atoms', () => {
       'estimated',
       'max',
     ]);
-    expect(estimated.options[0].detail).toBe('777,60 CU');
+    expect(estimated.options[0].detail).toBeUndefined();
     expect(estimated.canScale).toBe(true);
     expect(estimated.scenario).toBe('estimated');
     expect(estimated.minWidth).toBeCloseTo(777.6 / 5184, 9);

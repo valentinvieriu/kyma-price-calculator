@@ -1,22 +1,17 @@
 import { ClusterPlan } from '../../calculatorFunctions/sizing/planCluster';
-import {
-  formatCost,
-  formatCurrency,
-  formatNumber,
-  plural,
-} from '../../utils/format';
+import { formatCurrency, formatNumber, plural } from '../../utils/format';
 import { GuidedAnswers, guidedPeakNodes, isUntouched } from './guidedState';
 
-// The page's key figures as text. The price is kept apart so that it can be
-// shown in bold.
+// The page's key figures as text: the price, for the footer of a narrow
+// screen, and the size of the cluster, for the result's heading.
 export interface FigureParts {
   // "Example: " while the figures are those of an example, else empty.
   lead: string;
   price: string;
   // " per month"
   per: string;
-  // Range and size, starting with " · "; empty on the compact title.
-  detail: string;
+  // The cluster: "3 machines of 2 vCPU · 8 GiB RAM", with the busy-time peak.
+  size: string;
 }
 
 export interface FigureInput {
@@ -26,8 +21,6 @@ export interface FigureInput {
   plan: ClusterPlan | null;
   inSync: boolean;
   total: number;
-  range: { min: number; max: number };
-  canScale: boolean;
   // The cluster as configured, for when the answers no longer describe it.
   resources: { nodes: number; vcpus: number; memoryGib: number };
   periodUnit: string;
@@ -36,15 +29,13 @@ export interface FigureInput {
 }
 
 const planSize = ({ nodes, vmSize }: ClusterPlan) =>
-  `${plural(nodes, 'machine')} of ${vmSize.vcpus} vCPU · ${vmSize.memoryGib} GiB`;
+  `${plural(nodes, 'machine')} of ${vmSize.vcpus} vCPU · ${vmSize.memoryGib} GiB RAM`;
 
 export function figureParts({
   answers,
   plan,
   inSync,
   total,
-  range,
-  canScale,
   resources,
   periodUnit,
   example,
@@ -54,7 +45,7 @@ export function figureParts({
       lead: 'Example: ',
       price: formatCurrency(example.price),
       per: ' per month',
-      detail: ` · ${planSize(example.plan)}`,
+      size: planSize(example.plan),
     };
   }
 
@@ -65,17 +56,13 @@ export function figureParts({
   const size =
     plan && inSync
       ? planSize(plan)
-      : `${plural(resources.nodes, 'machine')} · ${formatNumber(resources.vcpus)} vCPU · ${formatNumber(resources.memoryGib)} GiB`;
+      : `${plural(resources.nodes, 'machine')} · ${formatNumber(resources.vcpus)} vCPU · ${formatNumber(resources.memoryGib)} GiB RAM`;
 
   return {
     lead: isUntouched(answers) ? 'Example: ' : '',
     price: formatCurrency(total),
     per: ` per ${periodUnit}`,
-    detail:
-      (canScale
-        ? ` · ${formatCost(range.min)} – ${formatCurrency(range.max)} with autoscaling`
-        : '') +
-      ` · ${size}` +
-      (scales ? `, up to ${plural(peak, 'machine')} at busy times` : ''),
+    size:
+      size + (scales ? `, up to ${plural(peak, 'machine')} at busy times` : ''),
   };
 }

@@ -6,7 +6,16 @@
 // explain   Read-only: where the cost of one configuration, or a bill, comes
 //           from. Only reached through a link from another service, such as
 //           billing; nothing in the app leads to it.
-export const MODES = ['simple', 'advanced', 'explain'] as const;
+// explain-examples
+//           Ready-made Explain links and a builder for them, for whoever
+//           makes or tests such links. Only reached by typing its address;
+//           it lives in the explain folder, as a tool of that mode.
+export const MODES = [
+  'simple',
+  'advanced',
+  'explain',
+  'explain-examples',
+] as const;
 
 export type Mode = (typeof MODES)[number];
 
@@ -29,6 +38,7 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   simple: { label: 'Guided', switchable: true },
   advanced: { label: 'Advanced', switchable: true },
   explain: { label: 'Explanation', switchable: false },
+  'explain-examples': { label: 'Explain Examples', switchable: false },
 };
 
 export const SWITCHABLE_MODES = MODES.filter(

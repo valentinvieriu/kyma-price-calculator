@@ -85,6 +85,7 @@ export function StartingPointStep({
       <List
         className="guided-list-choice"
         selectionMode="Single"
+        separators="Inner"
         accessibleName="Starting point"
         onSelectionChange={(event) => {
           const value = (event.detail.selectedItems[0] as HTMLElement)?.dataset

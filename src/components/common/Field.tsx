@@ -10,6 +10,8 @@ interface Props {
   // Short, value-dependent remark, always visible.
   note?: ReactNode;
   wide?: boolean;
+  // Lets a form lay out its fields (e.g. span columns) without a wrapper.
+  className?: string;
   children: ReactNode;
 }
 
@@ -21,13 +23,16 @@ export default function Field({
   hint,
   note,
   wide,
+  className,
   children,
 }: Props) {
   const [open, setOpen] = useState(false);
   const hintId = useId();
 
   return (
-    <div className={`field${wide ? ' field--wide' : ''}`}>
+    <div
+      className={`field${wide ? ' field--wide' : ''}${className ? ` ${className}` : ''}`}
+    >
       <div className="field-label">
         <Label for={htmlFor} wrappingType="Normal">
           {label}

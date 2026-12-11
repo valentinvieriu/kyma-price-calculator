@@ -16,39 +16,52 @@ const views: Record<Mode, ComponentType> = {
   simple: lazy(() => import('./modes/simple/SimpleMode')),
   advanced: lazy(() => import('./modes/advanced/AdvancedMode')),
   explain: lazy(() => import('./modes/explain/ExplainMode')),
+  'explain-examples': lazy(
+    () => import('./modes/explain/examples/ExamplesPage'),
+  ),
 };
 
 // What shows while a mode's view loads: the shape of that mode's floorplan,
-// in the same frame, so nothing jumps when the page arrives.
+// in the same frame, so nothing jumps when the page arrives. Guided shows its
+// steps and then the cards, Advanced its strip of tabs, Explain its heading
+// and the columns of its cards.
 function PageSkeleton({ mode }: { mode: Mode }) {
   return (
     <FloorplanFrame>
       <div className="skeleton" aria-hidden="true">
-        <div className="skeleton-title">
-          <div className="skeleton-bar skeleton-bar--title" />
-          <div className="skeleton-bar skeleton-bar--subtitle" />
-        </div>
-        {/* No mode has a header band: the figures sit in the title line,
-            then come the wizard's steps or the section tabs. */}
-        {mode !== 'simple' && <div className="skeleton-tabs" />}
-        <div
-          className={`skeleton-content ${mode === 'explain' ? '' : 'page-grid'}`}
-        >
-          {/* Guided: the wizard bar sits in the first column, above the card. */}
-          {mode === 'simple' ? (
-            <div className="skeleton-column">
-              <div className="skeleton-steps">
-                {[0, 1, 2, 3].map((step) => (
-                  <span key={step} className="skeleton-step" />
-                ))}
+        {mode === 'advanced' && <div className="skeleton-tabs" />}
+        {mode === 'explain' ? (
+          <div className="skeleton-content">
+            <div className="skeleton-heading">
+              <div className="skeleton-bar skeleton-bar--title" />
+              <div className="skeleton-bar skeleton-bar--subtitle" />
+            </div>
+            <div className="page-grid">
+              <div className="skeleton-column">
+                <div className="skeleton-card skeleton-card--tall" />
+                <div className="skeleton-card" />
               </div>
               <div className="skeleton-card skeleton-card--tall" />
             </div>
-          ) : (
-            <div className="skeleton-card skeleton-card--tall" />
-          )}
-          {mode !== 'explain' && <div className="skeleton-card" />}
-        </div>
+          </div>
+        ) : (
+          <div className="skeleton-content page-grid">
+            {/* Guided: the wizard bar sits in the first column, above the card. */}
+            {mode === 'simple' ? (
+              <div className="skeleton-column">
+                <div className="skeleton-steps">
+                  {[0, 1, 2, 3].map((step) => (
+                    <span key={step} className="skeleton-step" />
+                  ))}
+                </div>
+                <div className="skeleton-card skeleton-card--tall" />
+              </div>
+            ) : (
+              <div className="skeleton-card skeleton-card--tall" />
+            )}
+            <div className="skeleton-card" />
+          </div>
+        )}
       </div>
     </FloorplanFrame>
   );

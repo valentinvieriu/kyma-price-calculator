@@ -23,6 +23,8 @@ import {
   encodeSnapshot,
 } from './configSnapshot';
 import {
+  CONFIG_UNREADABLE,
+  explainBillHasConfigAtom,
   explainUsageAtom,
   linkProblemAtom,
   linkProblemDetailsAtom,
@@ -125,6 +127,40 @@ describe('opening a link', () => {
     expect(store.get(modeAtom)).toBe('explain');
     expect(store.get(explainUsageAtom)).toBeNull();
     expect(store.get(linkProblemAtom)).toBe('invalid');
+  });
+
+  test('a bill with a configuration loads both, and the address keeps both', () => {
+    const usage = encodeJson(bill);
+    const config = encodeSnapshot(customSnapshot);
+    // The configuration first: the address is rewritten, not dropped.
+    const store = visit(`#mode=explain&config=${config}&usage=${usage}`);
+    expect(store.get(explainUsageAtom)).toEqual(bill);
+    expect(store.get(explainBillHasConfigAtom)).toBe(true);
+    expect(store.get(configSnapshotAtom)).toEqual(customSnapshot);
+    expect(store.get(linkProblemAtom)).toBeNull();
+
+    // Anything that makes the page sync again must not lose a parameter.
+    store.set(configSnapshotAtom, store.get(configSnapshotAtom));
+    expect(window.location.hash).toBe(
+      `#mode=explain&usage=${usage}&config=${config}`,
+    );
+  });
+
+  test('a bill without a configuration has none, and gets none in its address', () => {
+    const usage = encodeJson(bill);
+    const store = visit(`#mode=explain&usage=${usage}`);
+    expect(store.get(explainBillHasConfigAtom)).toBe(false);
+    store.set(configSnapshotAtom, store.get(configSnapshotAtom));
+    expect(window.location.hash).toBe(`#mode=explain&usage=${usage}`);
+  });
+
+  test('a bill whose configuration cannot be read is refused, and keeps its address', () => {
+    const hash = `#mode=explain&usage=${encodeJson(bill)}&config=garbage`;
+    const store = visit(hash);
+    expect(store.get(linkProblemAtom)).toBe('invalid');
+    expect(store.get(linkProblemDetailsAtom)).toEqual([CONFIG_UNREADABLE]);
+    expect(store.get(explainUsageAtom)).toBeNull();
+    expect(window.location.hash).toBe(hash);
   });
 
   test('an explanation with nothing to explain is said to be missing', () => {

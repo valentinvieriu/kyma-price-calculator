@@ -32,6 +32,11 @@
   color: var(--sapContent_LabelColor);
 }
 
+/* The figure and its unit never part, whatever wraps around them. */
+.formula-result {
+  white-space: nowrap;
+}
+
 .formula-note {
   color: var(--sapContent_LabelColor);
   font-style: italic;

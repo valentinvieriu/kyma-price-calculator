@@ -36,29 +36,29 @@ const sam: CostFlowInput = {
       color: 'orange',
       lines: [
         {
-          text: 'Persistent volumes',
+          text: 'Persistent Volumes',
           description: '96 GiB',
           formula: '',
           cu: 28.8,
           color: 'blue',
         },
         {
-          text: 'Shared file storage (NFS)',
-          shortText: 'Shared files (NFS)',
+          text: 'Shared File Storage (NFS)',
+          shortText: 'Shared Files (NFS)',
           description: '40 GiB',
           formula: '',
           cu: 86.4,
           color: 'blue',
         },
         {
-          text: 'Volume snapshots',
+          text: 'Volume Snapshots',
           description: '33 GiB',
           formula: '',
           cu: 28.8,
           color: 'blue',
         },
         {
-          text: 'Extra node disk',
+          text: 'Extra Node Disk',
           description: 'pools',
           formula: '',
           cu: 43.2,
@@ -97,7 +97,7 @@ describe('buildCostFlow', () => {
     expect(flowInto(graph, 'storage-cost')).toBeCloseTo(187.2);
     expect(
       graph.nodes.find(({ id }) => id === 'storage-cost/1')?.caption,
-    ).toEqual(['Shared files (NFS)', '69,12 €']);
+    ).toEqual(['Shared Files (NFS)', '69,12 €']);
     expect(
       graph.nodes.find(({ id }) => id === 'storage-cost')?.caption,
     ).toEqual(['Storage', '149,76 € · 18 %']);
@@ -107,7 +107,7 @@ describe('buildCostFlow', () => {
     const graph = buildCostFlow({ ...sam, conversionRate: 1 }, 'compact');
     expect(
       graph.nodes.find(({ id }) => id === 'storage-cost/1')?.caption,
-    ).toEqual(['Shared files (NFS)', '86,40 CU']);
+    ).toEqual(['Shared Files (NFS)', '86,40 CU']);
   });
 
   test('full: categories add up to the CU total', () => {

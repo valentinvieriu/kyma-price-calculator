@@ -139,8 +139,8 @@ function poolLines(
       const formattedExtra = formatNumber(extraNodes, decimals);
       const when = scenario === 'max' ? 'at maximum' : 'on average';
       lines.push({
-        text: `${poolName(index)} scale-out`,
-        shortText: `${poolName(index)} scale-out`,
+        text: `${poolName(index)} Scale-Out`,
+        shortText: `${poolName(index)} Scale-Out`,
         description: `+${formattedExtra} nodes ${when}`,
         formula: `${formattedExtra} nodes ${when} × ${rate}`,
         cu: active.compute - min.compute,
@@ -197,8 +197,8 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
       linkColor: linkShade('storage', BASE_STEP),
       lines: [
         {
-          text: 'Persistent volumes',
-          description: `${standardGib} GiB`,
+          text: 'Persistent Volumes',
+          description: `${formatNumber(standardGib)} GiB`,
           formula: `(${blocks(standardGib)} of ${STORAGE_BLOCK_SIZE_GIB} GiB − ${FREE_BLOCKS} free) × ${blockRate}`,
           cu: storage.standard,
           note: NOTES.free,
@@ -206,9 +206,9 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
           linkColor: storageLink(storageStep(0)),
         },
         {
-          text: 'Shared file storage (NFS)',
-          shortText: 'Shared files (NFS)',
-          description: `${nfsGib} GiB`,
+          text: 'Shared File Storage (NFS)',
+          shortText: 'Shared Files (NFS)',
+          description: `${formatNumber(nfsGib)} GiB`,
           formula: `${blocks(nfsGib)} of ${STORAGE_BLOCK_SIZE_GIB} GiB${config.NFSStorage.multiplier === 1 ? '' : ` × ${config.NFSStorage.multiplier}`} × ${blockRate}`,
           cu: storage.nfs,
           note: NOTES.nfs,
@@ -216,15 +216,15 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
           linkColor: storageLink(storageStep(1)),
         },
         {
-          text: 'Volume snapshots',
-          description: `${snapshotGib} GiB`,
+          text: 'Volume Snapshots',
+          description: `${formatNumber(snapshotGib)} GiB`,
           formula: `${blocks(snapshotGib)} of ${STORAGE_BLOCK_SIZE_GIB} GiB × ${blockRate}`,
           cu: storage.snapshot,
           color: storageShade(storageStep(2)),
           linkColor: storageLink(storageStep(2)),
         },
         {
-          text: 'Extra node disk',
+          text: 'Extra Node Disk',
           description: 'From worker node pools',
           formula: `${plural(diskBlocks('min'), 'block')} of ${STORAGE_BLOCK_SIZE_GIB} GiB × ${diskRate}`,
           cu: nodeVolume('min'),
@@ -232,8 +232,8 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
           linkColor: storageLink(storageStep(3)),
         },
         {
-          text: 'Extra node disk scale-out',
-          shortText: 'Extra disk scale-out',
+          text: 'Extra Node Disk Scale-Out',
+          shortText: 'Extra Disk Scale-Out',
           description: 'Disks of the added nodes',
           formula: `${formatNumber(diskBlocks(scenario) - diskBlocks('min'), 2)} blocks ${scenario === 'max' ? 'at maximum' : 'on average'} × ${diskRate}`,
           cu: nodeVolume(scenario) - nodeVolume('min'),

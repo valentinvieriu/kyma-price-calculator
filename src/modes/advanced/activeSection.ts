@@ -1,21 +1,30 @@
 // Four tabs for the six sections, to jump to them: the page is long. A tab
 // also stays marked while a section it covers is being read: the Cluster
 // picture shows the pools, and Storage and Services are read together.
+// `phoneText` is the short text for phones, where all four tabs must fit.
 export const TABS = [
   {
     id: 'node-pools-section',
     text: 'Node Pools',
+    phoneText: 'Pools',
     covers: ['node-pools-section', 'cluster-section'],
   },
   {
     id: 'storage-section',
     text: 'Storage and Services',
+    phoneText: 'Storage',
     covers: ['storage-section', 'services-section'],
   },
-  { id: 'billing-section', text: 'Billing', covers: ['billing-section'] },
+  {
+    id: 'billing-section',
+    text: 'Billing',
+    phoneText: 'Billing',
+    covers: ['billing-section'],
+  },
   {
     id: 'provision-section',
     text: 'Provisioning',
+    phoneText: 'Provision',
     covers: ['provision-section'],
   },
 ];
@@ -39,14 +48,14 @@ export interface ActiveTabInput {
   line: number;
   // The page is scrolled to its very end.
   atEnd: boolean;
-  // The part of the scroller not covered by the sticky title and tabs.
+  // The part of the scroller not covered by the sticky tab strip.
   visibleTop: number;
   visibleBottom: number;
   // The tab of the first section, before any has reached the line.
   firstTab: string;
 }
 
-// The section whose top has passed just below the sticky title and tabs; the
+// The section whose top has passed just below the sticky tab strip; the
 // first one before any has. At the very end the last sections can never reach
 // the line, so the tab with most of the visible page wins instead.
 export function activeTab({

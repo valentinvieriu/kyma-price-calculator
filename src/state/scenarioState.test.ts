@@ -49,7 +49,7 @@ describe('scenario state', () => {
     );
     const maxNodeLines = store.get(costLineGroupsAtom)[0].lines;
     expect(maxNodeLines).toHaveLength(2);
-    expect(maxNodeLines[1].shortText).toBe('Base Pool scale-out');
+    expect(maxNodeLines[1].shortText).toBe('Base Pool Scale-Out');
   });
 
   test('falls back to estimated when all pools are switched to fixed size', () => {

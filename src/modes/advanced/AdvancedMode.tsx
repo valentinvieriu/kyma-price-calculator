@@ -5,19 +5,17 @@ import {
   Button,
   Dialog,
   DynamicPage,
-  DynamicPageTitle,
   Tab,
   TabContainer,
+  Toolbar,
+  ToolbarButton,
 } from '@ui5/webcomponents-react';
 import Configurator from '../../components/Configurator/Configurator';
 import ExportButtons from '../../components/Summary/ExportButtons';
 import Summary from '../../components/Summary/Summary';
 import AssumptionsPanel from '../../components/PageLayout/AssumptionsPanel';
 import FloorplanFrame from '../../components/PageLayout/FloorplanFrame';
-import {
-  LinkProblemStrip,
-  usePageTitle,
-} from '../../components/PageLayout/PageTitle';
+import { LinkProblemStrip } from '../../components/PageLayout/PageTitle';
 import Snackbar from '../../components/common/Snackbar';
 import {
   configSnapshotAtom,
@@ -37,13 +35,7 @@ import {
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
 import { historyPushAtom } from '../../state/modeState';
 import scrollToElement from '../../utils/scrollTo';
-import { clusterResources } from '../../calculatorFunctions/resources/calculateResources';
-import {
-  canScaleAtom,
-  costRangeAtom,
-  machineSetupsAtom,
-} from '../../state/costState';
-import { formatCost, formatCurrency, formatNumber } from '../../utils/format';
+import { formatCurrency } from '../../utils/format';
 import useMediaQuery from '../../components/common/useMediaQuery';
 import { useDocumentTitle } from '../../utils/documentTitle';
 import { TABS } from './activeSection';
@@ -69,60 +61,23 @@ const SCENARIO_LABELS = {
   max: 'Maximum',
 };
 
-// The page's key figures for the title: the total of the inspected scenario
-// with its range, and the size of the cluster. (The Capacity Units are in the
-// breakdown card.)
-function TitleFigures() {
-  const machines = useAtomValue(machineSetupsAtom);
-  const range = useAtomValue(costRangeAtom);
-  const canScale = useAtomValue(canScaleAtom);
-  const { prefix, total, per } = useTotalFigure();
-  const min = clusterResources(machines);
-  const max = clusterResources(machines, 'max');
-  const nodes =
-    max.nodes > min.nodes
-      ? `${formatNumber(min.nodes)}–${formatNumber(max.nodes)}`
-      : formatNumber(min.nodes);
-  return (
-    <>
-      {prefix}
-      <strong id="total-in-currency">{total}</strong>
-      {per}
-      {canScale &&
-        ` · ${formatCost(range.min.CC)} – ${formatCurrency(range.max.CC)} with autoscaling`}
-      {` · ${nodes} ${nodes === '1' ? 'node' : 'nodes'}`}
-    </>
-  );
-}
-
-// One line for a phone: the range is in the Cost Breakdown dialog.
-function CompactFigures() {
-  const { prefix, total, per } = useTotalFigure();
-  return (
-    <>
-      {prefix}
-      <strong id="total-in-currency">{total}</strong>
-      {per}
-    </>
-  );
-}
-
-// The phone footer's total.
+// The footer's total on narrow screens, where the breakdown card is not beside
+// the inputs. Wide screens show it in the card, which carries the id instead.
 function FooterTotal() {
   const { prefix, total, per } = useTotalFigure();
   return (
     <span className="advanced-footer-price">
       {prefix}
-      {total}
+      <span id="total-in-currency">{total}</span>
       {per}
     </span>
   );
 }
 
 // Every option of the cluster next to a live estimate, for experimenting.
-// A dynamic page without a header band: the figures stay in the title, the
-// inputs scroll below, and the breakdown stays beside them (below them on a
-// phone).
+// A dynamic page without a title or header band: a strip of section tabs and
+// actions sticks right under the shell bar, the inputs scroll below, and the
+// breakdown stays beside them (a footer total and a dialog on narrow screens).
 export default function AdvancedMode() {
   const snapshot = useAtomValue(configSnapshotAtom);
   const [scenario, setScenario] = useAtom(selectedScenarioAtom);
@@ -172,14 +127,6 @@ export default function AdvancedMode() {
   };
 
   useDocumentTitle('Cluster Configuration');
-  const { header, snappedHeading, subHeader, actionsBar } = usePageTitle({
-    title: 'Cluster Configuration',
-    figures: <TitleFigures />,
-    compactFigures: <CompactFigures />,
-    actions: <ExportButtons />,
-    onReset: reset,
-    resetDisabled: isDefaultSnapshot(snapshot) && scenario === 'estimated',
-  });
 
   return (
     <FloorplanFrame>
@@ -188,45 +135,61 @@ export default function AdvancedMode() {
         hidePinButton
         showFooter={compact}
         footerArea={
-          <Bar
-            design="FloatingFooter"
-            startContent={<FooterTotal />}
-            endContent={
-              <Button
-                design="Emphasized"
-                onClick={() => setBreakdownOpen(true)}
-              >
-                Cost Breakdown
-              </Button>
-            }
-          />
-        }
-        titleArea={
-          <DynamicPageTitle
-            heading={header}
-            subheading={subHeader}
-            snappedHeading={snappedHeading}
-            actionsBar={actionsBar}
-          />
+          compact ? (
+            <Bar
+              design="FloatingFooter"
+              startContent={<FooterTotal />}
+              endContent={
+                <Button
+                  design="Emphasized"
+                  onClick={() => setBreakdownOpen(true)}
+                >
+                  Cost Breakdown
+                </Button>
+              }
+            />
+          ) : undefined
         }
       >
-        <TabContainer
-          className="advanced-tabs"
-          collapsed
-          onTabSelect={(event) => {
-            const id = event.detail.tab.dataset.target;
-            if (id) goToSection(id);
-          }}
-        >
-          {TABS.map(({ id, text }) => (
-            <Tab
-              key={id}
-              data-target={id}
-              text={text}
-              selected={activeSection === id}
+        <h1 className="visually-hidden">Cluster Configuration</h1>
+        <div className="advanced-strip">
+          <TabContainer
+            className="advanced-tabs"
+            collapsed
+            onTabSelect={(event) => {
+              const id = event.detail.tab.dataset.target;
+              if (id) goToSection(id);
+            }}
+          >
+            {TABS.map(({ id, text, phoneText }) => (
+              <Tab
+                key={id}
+                data-target={id}
+                text={phone ? phoneText : text}
+                selected={activeSection === id}
+              />
+            ))}
+          </TabContainer>
+          {/* On a phone the tabs keep the room: Share and Reset move into
+              the toolbar's overflow menu. */}
+          <Toolbar
+            className="advanced-actions"
+            accessibleName="Page actions"
+            design="Transparent"
+          >
+            <ExportButtons
+              overflowPriority={phone ? 'AlwaysOverflow' : undefined}
             />
-          ))}
-        </TabContainer>
+            <ToolbarButton
+              icon="reset"
+              design="Transparent"
+              text="Reset"
+              overflowPriority={phone ? 'AlwaysOverflow' : undefined}
+              disabled={isDefaultSnapshot(snapshot) && scenario === 'estimated'}
+              onClick={reset}
+            />
+          </Toolbar>
+        </div>
         <div className="advanced-content">
           <LinkProblemStrip />
           <div className="page-grid">

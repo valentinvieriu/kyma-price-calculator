@@ -1,4 +1,4 @@
-import { plural } from '../../utils/format';
+import { formatNumber, plural } from '../../utils/format';
 import { STORAGE_BLOCK_SIZE_GIB, toBillableBlocks } from './storageBlocks';
 
 // Explains block rounding for a requested size, e.g. "Billed as 64 GiB
@@ -6,5 +6,5 @@ import { STORAGE_BLOCK_SIZE_GIB, toBillableBlocks } from './storageBlocks';
 export default function billedSizeNote(gib: number): string | null {
   const blocks = toBillableBlocks(gib);
   if (blocks * STORAGE_BLOCK_SIZE_GIB === gib) return null;
-  return `Billed as ${blocks * STORAGE_BLOCK_SIZE_GIB} GiB (${plural(blocks, 'block')})`;
+  return `Billed as ${formatNumber(blocks * STORAGE_BLOCK_SIZE_GIB)} GiB (${plural(blocks, 'block')})`;
 }

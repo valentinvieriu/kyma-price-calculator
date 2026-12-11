@@ -71,6 +71,44 @@
   gap: 1rem 1.5rem;
 }
 
+/* The pool follows its card's width (see Section.css). Segmented controls
+   stay on their own rows until two columns fit, so VM Size and Scaling can
+   share one. */
+@container section (min-width: 30rem) {
+  .pool-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pool-fields > .pool-field-scaling {
+    grid-column: auto;
+  }
+}
+
+/* Wide: four columns. An additional pool starts with its machine type on a
+   row of its own (three full names need the width); then every pool reads
+   size | scaling, and nodes (| max | load) | disk. 48rem leaves each column
+   about 11rem, enough for a node count with its unit. */
+@container section (min-width: 48rem) {
+  .pool-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .pool-fields > .pool-field-type {
+    grid-column: 1 / -1;
+  }
+
+  .pool-fields > .pool-field-size,
+  .pool-fields > .pool-field-scaling {
+    grid-column: span 2;
+  }
+
+  /* Four narrow columns: the step input takes its own minimum (8rem) instead
+     of the default width; any narrower and it spills over its unit. */
+  .pool-fields .number-input ui5-step-input {
+    width: 8rem;
+  }
+}
+
 .pool-machine-type,
 .pool-scaling-mode {
   width: 100%;
@@ -82,6 +120,7 @@
 }
 
 .load-profile-description {
+  overflow-wrap: anywhere;
   font-family: var(--sapFontFamily);
   font-size: var(--sapFontSmallSize);
   color: var(--sapContent_LabelColor);

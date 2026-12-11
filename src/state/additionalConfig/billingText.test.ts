@@ -4,9 +4,9 @@ import { HOUR_PRESETS, presetHours } from './billingText';
 describe('billing editor data', () => {
   test('offers a day, a week and a full month', () => {
     expect(HOUR_PRESETS).toEqual([
-      { label: '1 day', hours: 24 },
-      { label: '1 week', hours: 168 },
-      { label: '1 month', hours: 720 },
+      { label: '1 Day', hours: 24 },
+      { label: '1 Week', hours: 168 },
+      { label: '1 Month', hours: 720 },
     ]);
   });
 

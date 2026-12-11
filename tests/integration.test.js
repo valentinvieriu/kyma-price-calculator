@@ -113,7 +113,7 @@ context('Running hours', () => {
   it('can be set from the total with a preset', () => {
     cy.visit('/#mode=advanced');
 
-    cy.get('.hours-presets').contains('1 week').click();
+    cy.get('.hours-presets').contains('1 Week').click();
 
     // 5.04 nodes on average (daily peaks) × 0.36 CU/h × 168 h
     cy.get('#total-cost .value').contains('304,82');

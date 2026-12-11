@@ -42,13 +42,11 @@ interface AboutProps {
   label: string;
   // How applications can use this storage, e.g. "Shared across nodes".
   usage: string;
-  // A short line that is always shown...
-  summary?: ReactNode;
-  // ...or an explanation behind an info button.
+  // An explanation behind an info button, so the three inputs share a baseline.
   description?: ReactNode;
 }
 
-function StorageAbout({ id, label, usage, summary, description }: AboutProps) {
+function StorageAbout({ id, label, usage, description }: AboutProps) {
   const [open, setOpen] = useState(false);
   const descriptionId = useId();
 
@@ -68,7 +66,6 @@ function StorageAbout({ id, label, usage, summary, description }: AboutProps) {
         )}
         <span className="storage-row-usage">{usage}</span>
       </div>
-      {summary && <div className="storage-row-summary">{summary}</div>}
       {description && open && (
         <div className="storage-row-description" id={descriptionId}>
           {description}
@@ -163,69 +160,71 @@ export default function StorageSection() {
       subtotal={groups.total}
       optional
     >
-      <StorageRow
-        id="gib-quantity-input"
-        label="Persistent Volumes"
-        usage="Attached to one node at a time"
-        description={
-          <>
-            Disk volumes your applications request with a persistent volume
-            claim (PVC). Pods on the same node can share one. The first{' '}
-            {FREE_GIB} GiB are free and used by the cluster for its own
-            operational data.{' '}
-            <HelpLink docKey="persistent-volumes">
-              Persistent volumes (Kubernetes)
-            </HelpLink>
-          </>
-        }
-        quantityLabel="Your application data"
-        includedGib={FREE_GIB}
-        quantityAtom={GiBQuantityState}
-        settings={config.Storage}
-        multiplier={1}
-        freeBlocks={FREE_BLOCKS}
-        cost={breakdown.standard}
-      />
-      <StorageRow
-        id="nfs-gib-quantity-input"
-        label="Shared File Storage (NFS)"
-        usage="Shared across nodes"
-        description={
-          <>
-            One volume that applications on any node can mount at the same time;
-            count each shared volume once. Needs the Cloud Manager module and is
-            available on AWS and Google Cloud. Billed at{' '}
-            {config.NFSStorage.multiplier}× the block price.{' '}
-            <HelpLink docKey="nfs">Create shared NFS storage</HelpLink>
-          </>
-        }
-        quantityLabel="Total shared capacity"
-        quantityAtom={nfsGiBQuantityState}
-        settings={config.NFSStorage}
-        multiplier={config.NFSStorage.multiplier}
-        freeBlocks={0}
-        cost={breakdown.nfs}
-      />
-      <StorageRow
-        id="snapshot-gib-quantity-input"
-        label="Volume Snapshots"
-        usage="Copies, not live capacity"
-        summary={
-          <>
-            Point-in-time copies of persistent volumes on AWS, Azure and Google
-            Cloud; NFS storage isn&apos;t covered.{' '}
-            <HelpLink docKey="volume-snapshots">
-              Create a volume snapshot
-            </HelpLink>
-          </>
-        }
-        quantityLabel="Retained snapshot storage"
-        quantityAtom={snapshotGiBQuantityState}
-        settings={config.SnapshotStorage}
-        multiplier={config.SnapshotStorage.multiplier}
-        freeBlocks={0}
-        cost={breakdown.snapshot}
-      />
+      <div className="storage-rows">
+        <StorageRow
+          id="gib-quantity-input"
+          label="Persistent Volumes"
+          usage="Attached to one node at a time"
+          description={
+            <>
+              Disk volumes your applications request with a persistent volume
+              claim (PVC). Pods on the same node can share one. The first{' '}
+              {FREE_GIB} GiB are free and used by the cluster for its own
+              operational data.{' '}
+              <HelpLink docKey="persistent-volumes">
+                Persistent volumes (Kubernetes)
+              </HelpLink>
+            </>
+          }
+          quantityLabel="Your application data"
+          includedGib={FREE_GIB}
+          quantityAtom={GiBQuantityState}
+          settings={config.Storage}
+          multiplier={1}
+          freeBlocks={FREE_BLOCKS}
+          cost={breakdown.standard}
+        />
+        <StorageRow
+          id="nfs-gib-quantity-input"
+          label="Shared File Storage (NFS)"
+          usage="Shared across nodes"
+          description={
+            <>
+              One volume that applications on any node can mount at the same
+              time; count each shared volume once. Needs the Cloud Manager
+              module and is available on AWS and Google Cloud. Billed at{' '}
+              {config.NFSStorage.multiplier}× the block price.{' '}
+              <HelpLink docKey="nfs">Create shared NFS storage</HelpLink>
+            </>
+          }
+          quantityLabel="Total shared capacity"
+          quantityAtom={nfsGiBQuantityState}
+          settings={config.NFSStorage}
+          multiplier={config.NFSStorage.multiplier}
+          freeBlocks={0}
+          cost={breakdown.nfs}
+        />
+        <StorageRow
+          id="snapshot-gib-quantity-input"
+          label="Volume Snapshots"
+          usage="Copies, not live capacity"
+          description={
+            <>
+              Point-in-time copies of persistent volumes on AWS, Azure and
+              Google Cloud; NFS storage isn&apos;t covered.{' '}
+              <HelpLink docKey="volume-snapshots">
+                Create a volume snapshot
+              </HelpLink>
+            </>
+          }
+          quantityLabel="Retained snapshot storage"
+          quantityAtom={snapshotGiBQuantityState}
+          settings={config.SnapshotStorage}
+          multiplier={config.SnapshotStorage.multiplier}
+          freeBlocks={0}
+          cost={breakdown.snapshot}
+        />
+      </div>
     </Section>
   );
 }

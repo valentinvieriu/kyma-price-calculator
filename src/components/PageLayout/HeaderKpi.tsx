@@ -12,6 +12,7 @@ export default function HeaderKpi({
   caption,
   state,
   showDefaultIcon,
+  hero,
 }: {
   // On the element that holds the value, for tests and links.
   id?: string;
@@ -20,12 +21,15 @@ export default function HeaderKpi({
   caption?: ReactNode;
   state?: ComponentProps<typeof ObjectStatus>['state'];
   showDefaultIcon?: boolean;
+  // The answer of a card: the value at 2rem instead of the page header's size.
+  hero?: boolean;
 }) {
   return (
-    <div className="header-kpi">
+    <div className={hero ? 'header-kpi header-kpi--hero' : 'header-kpi'}>
       <Label>{label}</Label>
       <ObjectStatus
         id={id}
+        className="header-kpi-value"
         large
         state={state}
         showDefaultIcon={showDefaultIcon}

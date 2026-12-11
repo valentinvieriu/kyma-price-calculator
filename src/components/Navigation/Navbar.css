@@ -1,10 +1,22 @@
 /* block, not the default inline-block whose line box adds phantom space below the fixed bar. */
 ui5-shellbar {
   display: block;
+  /* The shell bar draws a divider after its content area, before actions it
+     does not have here: a line with nothing behind it. */
+  --_ui5-shellbar_separator-color: transparent;
 }
 
 ui5-shellbar::part(root) {
-  padding-left: 1rem;
+  /* Border-box, so the bar is as wide as the viewport and not 1rem more:
+     the padding was added to its 100% width and clipped the right edge. */
+  box-sizing: border-box;
+  /* The logo and the mode switch (the last content item, when there is one)
+     line up with the page's content inset: the logo's own margin, border and
+     padding are 7px, taken off the start; the hidden divider and its gap,
+     which the bar draws after the content area whatever it holds, are 9px,
+     taken off the end. Without a switch the end padding is just empty room. */
+  padding-inline: calc(var(--kpc-inset) - 0.4375rem)
+    calc(var(--kpc-inset) - 0.5625rem);
   min-height: var(--shell-height);
   /* Fixed, so it needs its own background over the scrolling page. */
   background: var(--sapShellColor);
@@ -14,4 +26,18 @@ ui5-shellbar::part(root) {
   left: 0;
   width: 100%;
   z-index: 999;
+}
+
+/* The tool's name after the product's, in the shell bar's own label style:
+   normal weight, the sub-brand colour, a hairline between the two. */
+.shell-product-title {
+  margin-inline-start: 0.5rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 1px solid var(--sapShell_BorderColor);
+  color: var(--sapShell_SubBrand_TextColor, var(--sapShell_TextColor));
+  font-family: var(--sapFontFamily);
+  font-size: var(--sapFontSize);
+  font-weight: normal;
+  line-height: 1.5rem;
+  white-space: nowrap;
 }

@@ -135,7 +135,7 @@ export default function PoolPanel({
         <div className="pool-fields">
           {/* The base pool's type is fixed; its header tag shows it. */}
           {!isBase && (
-            <Field label="Machine Type" wide>
+            <Field label="Machine Type" wide className="pool-field-type">
               <SegmentedButton
                 id={`${id}-machine-type`}
                 className="pool-machine-type"
@@ -168,7 +168,11 @@ export default function PoolPanel({
             </Field>
           )}
 
-          <Field label="VM Size" htmlFor={`${id}-vm-size`}>
+          <Field
+            label="VM Size"
+            htmlFor={`${id}-vm-size`}
+            className="pool-field-size"
+          >
             <Select
               id={`${id}-vm-size`}
               className="vm-size-select"
@@ -193,7 +197,7 @@ export default function PoolPanel({
             </Select>
           </Field>
 
-          <Field label="Scaling" wide>
+          <Field label="Scaling" wide className="pool-field-scaling">
             <SegmentedButton
               id={`${id}-scaling-mode`}
               className="pool-scaling-mode"
@@ -206,7 +210,7 @@ export default function PoolPanel({
               }}
             >
               <SegmentedButtonItem data-mode="fixed" selected={!autoscaling}>
-                Fixed size
+                Fixed Size
               </SegmentedButtonItem>
               <SegmentedButtonItem
                 data-mode="autoscaling"
@@ -246,6 +250,18 @@ export default function PoolPanel({
             </Field>
           )}
 
+          {/* A fixed-size pool has no load to estimate. Load follows the node
+              counts it scales between, ahead of the disk, for tab order and
+              for the wide grid. */}
+          {autoscaling && (
+            <LoadProfileField
+              id={id}
+              percent={percent}
+              hours={hours}
+              setPercent={(loadPercent) => update({ loadPercent })}
+            />
+          )}
+
           <Field
             label="Extra Disk per Node"
             htmlFor={`${id}-volume`}
@@ -274,16 +290,6 @@ export default function PoolPanel({
               unit="GiB"
             />
           </Field>
-
-          {/* A fixed-size pool has no load to estimate. */}
-          {autoscaling && (
-            <LoadProfileField
-              id={id}
-              percent={percent}
-              hours={hours}
-              setPercent={(loadPercent) => update({ loadPercent })}
-            />
-          )}
         </div>
         <Panel
           collapsed={formulaCollapsed}

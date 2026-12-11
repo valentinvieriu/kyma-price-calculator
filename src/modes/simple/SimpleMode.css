@@ -142,8 +142,8 @@
 .guided-estimate {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  padding: var(--kpc-card-pad-answer);
+  gap: 1rem;
+  padding: var(--kpc-card-pad);
   border-radius: var(--kpc-card-radius);
   background: var(--sapTile_Background, #fff);
   box-shadow: var(--kpc-card-shadow);
@@ -170,7 +170,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  padding-top: 1.25rem;
+  padding-top: 1rem;
   border-top: 1px solid var(--sapList_BorderColor);
 }
 
@@ -234,6 +234,12 @@
   box-sizing: border-box;
 }
 
+/* With the wizard, the step strip is attached under the shell bar (like
+   Advanced's) and the cards start below it. */
+.guided-layout:not(.guided-layout--result) {
+  padding-top: 0;
+}
+
 .guided-main,
 .guided-aside {
   min-height: 0;
@@ -248,6 +254,16 @@
 
 .guided-aside {
   overflow-y: auto;
+  /* Room for the card's shadow, which the scrolling box would clip. */
+  padding: 0.5rem;
+  margin: -0.5rem;
+}
+
+/* Beside the wizard, below its step strip (4rem) and the gap under it; the
+   shadow allowance above is taken off, so the card lines up with the first
+   step card. */
+.guided-layout:not(.guided-layout--result) .guided-aside {
+  margin-top: calc(4rem + var(--kpc-stack-gap) - 0.5rem);
 }
 
 /* The result is a page to read, not a form: the page scrolls it as a whole,
@@ -259,29 +275,54 @@
 
 .guided-layout--result .guided-aside {
   position: sticky;
-  /* Below the sticky title, and short enough to clear the floating footer. */
-  top: calc(var(--kpc-title-height) + var(--kpc-stack-gap));
+  /* There is no sticky title: it sticks at the top of the page, and is short
+     enough to clear the floating footer. */
+  top: var(--kpc-stack-gap);
   max-height: calc(
-    100dvh - var(--shell-height) - var(--kpc-title-height) - 2 *
-      var(--kpc-stack-gap) - 3.75rem
+    100dvh - var(--shell-height) - 2 * var(--kpc-stack-gap) - 3.75rem
   );
   overflow-y: auto;
-  /* Room for the card's shadow, which the scrolling box would clip. */
-  padding: 0.5rem;
-  margin: -0.5rem;
+}
+
+/* The result's heading row (.page-heading-row) spans both columns, so the
+   Copy Link button at its end sits on the estimate card's edge, as it does
+   on Explain. */
+.guided-layout > .page-heading-row {
+  grid-column: 1 / -1;
+}
+
+/* Jumps clear nothing sticky: just a gap. */
+.guided-page [id] {
+  scroll-margin-top: var(--kpc-stack-gap);
 }
 
 .guided-wizard {
   flex: 1;
   min-height: 0;
-  /* The step's card takes the shared card padding. */
-  --_ui5_wiz_content_item_wrapper_padding: var(--kpc-card-pad);
+  /* The wizard's own wrapper around a step is neutral: the step's content is
+     in a .guided-card, the same card as everywhere else. */
+  --_ui5_wiz_content_item_wrapper_padding: 0;
+  --_ui5_wiz_content_item_wrapper_bg: transparent;
+  /* The strip spans the window, so the host must not clip it. */
+  overflow: visible;
+  /* Room for the cards' shadows, which the scrolling content would clip. */
+  margin-inline: -0.5rem;
+  width: calc(100% + 1rem);
+}
+
+/* The step strip: full width of the window, attached under the shell bar, its
+   first circle on the cards' left edge. */
+.guided-wizard::part(navigator) {
+  box-sizing: border-box;
+  width: 100vw;
+  margin-inline-start: calc(0.5rem - var(--kpc-inset));
+  padding-inline: calc(var(--kpc-inset) - 0.1875rem);
 }
 
 /* The wizard insets its steps by 2rem from its progress bar, which the page
    gutter already provides: line the card up with the bar instead. */
 .guided-wizard::part(step-content) {
-  padding-inline: 0;
+  padding-inline: 0.5rem;
 }
 
 .guided-step {
@@ -289,7 +330,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 1rem;
-  padding-block: 0.5rem 1rem;
 }
 
 .guided-field {
@@ -328,14 +368,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.guided-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 .guided-select {
   width: min(100%, 24rem);
 }
@@ -348,8 +380,25 @@
 /* The price is only needed where the estimate card is out of sight. */
 .guided-footer-price {
   display: none;
-  font-family: var(--sapFontBoldFamily);
   font-variant-numeric: tabular-nums;
+}
+
+.guided-footer-price strong {
+  font-family: var(--sapFontBoldFamily);
+  font-weight: normal;
+}
+
+/* Beside "Previous" and "Next Step" on the narrowest phones the period goes
+   under the price instead of being cut off. */
+@media (max-width: 400px) {
+  .guided-footer-price {
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  .guided-footer-price strong {
+    display: block;
+  }
 }
 
 @media (max-width: 960px) {

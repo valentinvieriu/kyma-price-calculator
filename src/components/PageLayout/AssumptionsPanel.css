@@ -10,9 +10,15 @@
 }
 
 .assumptions-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  gap: 1.25rem 2rem;
+  /* Columns, not a grid: five blocks pack into as many columns as fit
+     instead of leaving one alone on a second row. */
+  columns: 18rem;
+  column-gap: 2rem;
+}
+
+.assumptions-group {
+  break-inside: avoid;
+  margin-bottom: 1.25rem;
 }
 
 .assumptions-group-title {

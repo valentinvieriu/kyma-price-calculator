@@ -1,13 +1,12 @@
-import { ReactNode, useMemo } from 'react';
+import { ReactNode, useLayoutEffect, useMemo, useState } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import {
   Button,
+  Card,
+  DynamicPage,
   IllustratedMessage,
   Label,
   MessageStrip,
-  ObjectPage,
-  ObjectPageHeader,
-  ObjectPageSection,
   ObjectStatus,
   Table,
   TableCell,
@@ -15,15 +14,15 @@ import {
   TableHeaderCell,
   TableHeaderRow,
   TableRow,
-  Text,
+  Title,
 } from '@ui5/webcomponents-react';
 import '@ui5/webcomponents-fiori/dist/illustrations/UnableToLoad.js';
 import { describeBillingPeriod } from '../../utils/billingPeriod';
-import useMediaQuery from '../../components/common/useMediaQuery';
 import { useDocumentTitle } from '../../utils/documentTitle';
+import CopyLinkButton from '../../components/PageLayout/CopyLinkButton';
 import HeaderKpi from '../../components/PageLayout/HeaderKpi';
 import FloorplanFrame from '../../components/PageLayout/FloorplanFrame';
-import { ObjectPageTitleBar } from '../../components/PageLayout/PageTitle';
+import Section from '../../components/common/Section';
 import { AssumptionsContent } from '../../components/PageLayout/AssumptionsPanel';
 import CostRange from '../../components/Summary/CostRange';
 import CostSankey from '../../components/Summary/CostSankey';
@@ -32,17 +31,20 @@ import { applyConversionRateState } from '../../state/additionalConfig/applyConv
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import {
   canScaleAtom,
-  costRangeAtom,
   machineSetupsAtom,
   totalCostsAtom,
 } from '../../state/costState';
+import type { CostFlowInput } from '../../state/breakdown/costFlow';
+import { configSnapshotAtom } from '../../state/configSnapshot';
 import {
+  explainBillHasConfigAtom,
   explainUsageAtom,
   linkProblemAtom,
   linkProblemDetailsAtom,
   modeAtom,
 } from '../../state/modeState';
-import { formatCU, formatCurrency } from '../../utils/format';
+import BillRange from './BillRangeCard';
+import { billPools, billRange, billRangeView } from './billRange';
 import {
   estimateStatementAtom,
   Statement,
@@ -156,25 +158,26 @@ function Charges({ statement }: { statement: Statement }) {
         overflowMode="Popin"
         headerRow={
           <TableHeaderRow sticky>
-            <TableHeaderCell width="30%" minWidth="11rem" popinText="Charge">
+            <TableHeaderCell minWidth="11rem" popinText="Charge">
               Charge
             </TableHeaderCell>
             <TableHeaderCell
+              width="45%"
               minWidth="14rem"
-              importance={-1}
+              importance={-2}
               popinText="Calculation"
             >
               Calculation
             </TableHeaderCell>
             <TableHeaderCell
-              width="9rem"
+              width="8rem"
               minWidth="7rem"
               horizontalAlign="End"
               popinText="Amount"
             >
               Amount
             </TableHeaderCell>
-            <TableHeaderCell width="10rem" importance={-1} popinText="Share">
+            <TableHeaderCell width="7rem" importance={-1} popinText="Share">
               Share
             </TableHeaderCell>
           </TableHeaderRow>
@@ -209,9 +212,7 @@ function Charges({ statement }: { statement: Statement }) {
         ])}
       </Table>
       {unused.length > 0 && (
-        <p className="caption statement-foot">
-          Nothing charged for: {unused.join(', ')}.
-        </p>
+        <p className="caption">Nothing charged for: {unused.join(', ')}.</p>
       )}
     </>
   );
@@ -236,11 +237,17 @@ function StatementStatus({ statement }: { statement: Statement }) {
   );
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+// What the bill was charged, when that is not what these prices add up to:
+// one row under the status, the Capacity Units beside the amount.
+function ChargedRow({ charged }: { charged: { cu: string; amount: string } }) {
   return (
-    <div className="statement-fact">
-      <Label>{label}</Label>
-      {children}
+    <div className="explain-charged">
+      <span>Charged</span>
+      <span className="explain-charged-value">
+        <span className="charge-cu">{charged.cu}</span>
+        {' · '}
+        <strong>{charged.amount}</strong>
+      </span>
     </div>
   );
 }
@@ -269,241 +276,284 @@ function UnitPrices() {
   );
 }
 
+// The runtime a bill belongs to, as label and value rows. The runtime ID is
+// long: it wraps inside the card, and the full text is its tooltip.
+function RuntimeFacts({ facts }: { facts: Statement['meta'] }) {
+  return (
+    <dl className="statement-facts">
+      {facts.map(({ label, value }) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd title={value}>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+// Sticky while the card fits under the shell bar, a plain block when it does
+// not: a taller card scrolls with the page, so it is never cut and never
+// scrolls inside itself. Measured against the floorplan's own height.
+function useStickyWhenFits() {
+  // A state, not a ref object: the aside is not there on a refused link.
+  const [side, setSide] = useState<HTMLElement | null>(null);
+  const [fits, setFits] = useState(false);
+
+  useLayoutEffect(() => {
+    const card = side?.firstElementChild;
+    const frame = side?.closest('[data-floorplan]');
+    if (!side || !card || !frame) return;
+    const measure = () => {
+      const top = parseFloat(getComputedStyle(side).top) || 0;
+      // The card keeps the same gap below as above.
+      setFits(
+        card.getBoundingClientRect().height <= frame.clientHeight - 2 * top,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, [side]);
+
+  return { setSide, className: fits ? ' explain-side--sticky' : '' };
+}
+
+// The answer, beside the charges: the total as the hero, what it is and how
+// it adds up. Same card as the other modes' answers.
+function AnswerCard({
+  statement,
+  canScale,
+  cluster,
+}: {
+  statement: Statement;
+  canScale: boolean;
+  // The configuration that came with a bill: its pools, as a bill uses them.
+  cluster: ReturnType<typeof billPools> | null;
+}) {
+  const view = statementView(statement);
+  const { billed, charged, heroLabel, heroCaption, amount } = view;
+  const facts = statement.meta;
+  const range = useMemo(
+    () =>
+      billed && cluster
+        ? billRangeView(billRange(statement, cluster), statement.rate)
+        : null,
+    [billed, cluster, statement],
+  );
+
+  return (
+    <Card className="summary explain-answer" accessibleName="Cost answer">
+      <div className="summary-body">
+        <section className="summary-hero" aria-label={heroLabel}>
+          <HeaderKpi
+            hero
+            label={heroLabel}
+            value={amount}
+            caption={heroCaption}
+          />
+        </section>
+        {billed && (
+          <section className="explain-status" aria-label="Status">
+            <StatementStatus statement={statement} />
+            {charged && <ChargedRow charged={charged} />}
+          </section>
+        )}
+        {range && <BillRange view={range} />}
+        {!billed && (
+          <section aria-label="Range">
+            <p className="statement-note">
+              {canScale
+                ? 'The cluster grows and shrinks with load. The cost follows, between these two ends.'
+                : 'This cluster has a fixed size. As long as it runs, the cost per hour stays the same; only the hours change the total.'}
+            </p>
+            <CostRange readOnly />
+          </section>
+        )}
+        <section className="explain-block" aria-labelledby="explain-calc-title">
+          <Title id="explain-calc-title" level="H2" size="H5">
+            Calculation
+          </Title>
+          <StatementCalculation statement={statement} />
+          {billed && (
+            <p className="caption">
+              Explained with this calculator&apos;s prices for each metered
+              quantity. Your invoice remains the reference.
+            </p>
+          )}
+          <div className="explain-help">
+            <HelpLink docKey="metering">
+              How Capacity Units are calculated
+            </HelpLink>
+          </div>
+        </section>
+        {facts.length > 0 && (
+          <section
+            className="explain-block"
+            aria-labelledby="explain-runtime-title"
+          >
+            <Title id="explain-runtime-title" level="H2" size="H5">
+              Runtime
+            </Title>
+            <RuntimeFacts facts={facts} />
+          </section>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 // Read-only: where the cost of one configuration, or of one bill, comes
 // from. Opened through a link, for example from a billing service, so
 // nothing here can be edited; the way to change an estimate is to open its
-// configuration in the calculator. An object page in display mode.
+// configuration in the calculator. The template of the other modes: a
+// heading, cards of detail on the left, the answer card on the right (above
+// the cards on narrow screens), the cost flow and assumptions below.
 export default function ExplainMode() {
-  // On a phone the header's collapse arrow lands on the link in the title, so
-  // the link moves into the Calculation section, which it explains anyway.
-  const phone = useMediaQuery('(max-width: 600px)');
   const setMode = useSetAtom(modeAtom);
   const problem = useAtomValue(linkProblemAtom);
   const details = useAtomValue(linkProblemDetailsAtom);
   const usage = useAtomValue(explainUsageAtom);
   const estimate = useAtomValue(estimateStatementAtom);
   const canScale = useAtomValue(canScaleAtom);
-  const range = useAtomValue(costRangeAtom);
+  const billHasConfig = useAtomValue(explainBillHasConfigAtom);
+  const snapshot = useAtomValue(configSnapshotAtom);
+  const cluster = useMemo(
+    () => (usage && billHasConfig ? billPools(snapshot) : null),
+    [usage, billHasConfig, snapshot],
+  );
+  const { setSide, className: sideClass } = useStickyWhenFits();
   const statement = useMemo(
     () => (usage ? usageToStatement(usage) : estimate),
     [usage, estimate],
   );
-
-  const view = statementView(statement, canScale, {
-    min: range.min.CC,
-    max: range.max.CC,
-  });
-  const { billed, title } = view;
   const unitPeriod = describeBillingPeriod(
     useAtomValue(timeConsumptionState),
   ).unit;
+  const view = statementView(statement);
+  const { billed, title, subline, mismatch, lineCount, hasScaleOut } = view;
   useDocumentTitle(problem ? 'Cost Explanation' : title);
+
+  // The cost flow of what is explained: a bill has no estimate behind it.
+  const flowInput = useMemo<CostFlowInput>(
+    () => ({
+      groups: statement.groups,
+      totalCosts: {
+        CU: statement.totalCU,
+        CC: statement.totalCU * statement.rate,
+      },
+      conversionRate: statement.rate,
+    }),
+    [statement],
+  );
 
   // Without a readable link there is nothing to explain; showing the
   // default cluster instead would pass for the reader's own cost.
   if (problem) {
     return (
       <FloorplanFrame>
-        <ObjectPage
-          titleArea={
-            <ObjectPageTitleBar title="Cost Explanation" modeSwitch={false} />
-          }
-          placeholder={
-            <div className="statement-problem">
-              <IllustratedMessage
-                name="UnableToLoad"
-                titleText="This Link Cannot Be Opened"
-                subtitleText={`${PROBLEMS[problem]} Open the link again from where you got it, or build an estimate in the calculator.`}
-              >
-                <Button design="Emphasized" onClick={() => setMode('simple')}>
-                  Open the Calculator
-                </Button>
-              </IllustratedMessage>
-              {details.length > 0 && (
-                <div className="statement-problem-details">
-                  <Label>Details for whoever created the link</Label>
-                  <ul className="caption">
-                    {details.map((detail) => (
-                      <li key={detail}>{detail}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          }
-        />
+        <DynamicPage className="explain-page" hidePinButton>
+          <h1 className="visually-hidden">Cost Explanation</h1>
+          <div className="statement-problem">
+            <IllustratedMessage
+              name="UnableToLoad"
+              titleText="This Link Cannot Be Opened"
+              subtitleText={`${PROBLEMS[problem]} Open the link again from where you got it, or build an estimate in the calculator.`}
+            >
+              <Button design="Emphasized" onClick={() => setMode('simple')}>
+                Open the Calculator
+              </Button>
+            </IllustratedMessage>
+            {details.length > 0 && (
+              <div className="statement-problem-details">
+                <Label>Details for whoever created the link</Label>
+                <ul className="caption">
+                  {details.map((detail) => (
+                    <li key={detail}>{detail}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </DynamicPage>
       </FloorplanFrame>
     );
   }
 
-  const {
-    amount,
-    perPeriod,
-    mismatch,
-    rangeText,
-    lineCount,
-    hasScaleOut,
-    hasHeader,
-  } = view;
-  const facts = statement.meta;
-  // "X € · October 1 – 31, 2026" for a bill, "X € per month · A – B € with
-  // autoscaling" for an estimate, like the other modes.
-  const figures = (
-    <>
-      <strong>{amount}</strong>
-      {perPeriod}
-      {mismatch && ' · by calculator prices'}
-      {rangeText}
-    </>
-  );
-  const compactFigures = (
-    <>
-      <strong>{amount}</strong>
-      {perPeriod}
-    </>
-  );
-
-  const meteringLink = (
-    <HelpLink docKey="metering">How Capacity Units are calculated</HelpLink>
-  );
-
   return (
     <FloorplanFrame>
-      <ObjectPage
-        hidePinButton
-        titleArea={
-          <ObjectPageTitleBar
-            title={title}
-            figures={figures}
-            compactFigures={compactFigures}
-            subtitle={billed ? undefined : 'Estimate, not an invoice'}
-            links={phone ? undefined : meteringLink}
-            modeSwitch={false}
-          />
-        }
-        headerArea={
-          hasHeader ? (
-            <ObjectPageHeader>
-              <div className="statement-header">
-                {statement.check && mismatch && (
-                  <ChargeMismatch check={statement.check} />
-                )}
-                <div className="statement-header-row">
-                  {mismatch && statement.check && (
-                    <HeaderKpi
-                      label="Charged"
-                      value={formatCurrency(
-                        statement.check.chargedCU * statement.rate,
-                      )}
-                      caption={formatCU(statement.check.chargedCU)}
-                    />
-                  )}
-                  <Fact label="Status">
-                    <StatementStatus statement={statement} />
-                  </Fact>
-                  {facts.map(({ label, value }) => (
-                    <Fact key={label} label={label}>
-                      <Text>{value}</Text>
-                    </Fact>
-                  ))}
-                </div>
-              </div>
-            </ObjectPageHeader>
-          ) : undefined
-        }
-      >
-        <ObjectPageSection id="charges" titleText="Charges" hideTitleText>
-          <div className="kpc-surface statement-page">
-            <div className="statement-section">
-              <Headline statement={statement} />
-              <Charges statement={statement} />
-            </div>
+      <DynamicPage className="explain-page" hidePinButton>
+        <div className="explain-layout">
+          <div className="page-heading-row">
+            <header className="page-heading">
+              <Title level="H1" size="H4">
+                {title}
+              </Title>
+              <span className="page-heading-subline">{subline}</span>
+            </header>
+            <CopyLinkButton />
           </div>
-        </ObjectPageSection>
-
-        <ObjectPageSection id="calculation" titleText="Calculation">
-          {phone && <p className="statement-note">{meteringLink}</p>}
-          <div className="statement-page statement-pair">
-            <div className="kpc-surface">
-              <div className="statement-section statement-calculation">
-                <StatementCalculation statement={statement} />
-                {billed && (
-                  <p className="caption">
-                    Explained with this calculator&apos;s prices for each
-                    metered quantity. Your invoice remains the reference.
-                  </p>
-                )}
-              </div>
-            </div>
-            {!billed && (
-              <div className="kpc-surface">
-                <div className="statement-section">
-                  <h3 className="statement-card-title">What One More Costs</h3>
-                  <p className="statement-note">
-                    Per {unitPeriod}, at this cluster&apos;s hours and price per
-                    unit.
-                  </p>
+          {mismatch && statement.check && (
+            <ChargeMismatch check={statement.check} />
+          )}
+          <div className="page-grid">
+            <div className="page-config">
+              <Section id="charges" title="Charges">
+                <Headline statement={statement} />
+                <Charges statement={statement} />
+              </Section>
+              {!billed && (
+                <Section
+                  id="one-more"
+                  title="What One More Costs"
+                  description={`Per ${unitPeriod}, at this cluster's hours and price per unit.`}
+                >
                   <UnitPrices />
-                </div>
-              </div>
-            )}
-          </div>
-        </ObjectPageSection>
-
-        {!billed && (
-          <ObjectPageSection id="range" titleText="How Far It Can Move">
-            <div className="kpc-surface statement-page">
-              <div className="statement-section">
-                {canScale ? (
-                  <>
-                    <p className="statement-note">
-                      The cluster grows and shrinks with load. The cost follows,
-                      between these two ends.
-                    </p>
-                    <CostRange readOnly />
-                  </>
-                ) : (
-                  <p className="statement-note">
-                    This cluster has a fixed size. As long as it runs, the cost
-                    per hour stays the same; only the hours change the total.
-                  </p>
-                )}
-              </div>
+                </Section>
+              )}
             </div>
-          </ObjectPageSection>
-        )}
-
-        {/* One or two rectangles say nothing the charges above do not. */}
-        {!billed && lineCount >= 3 && (
-          <ObjectPageSection id="cost-flow" titleText="Cost Flow">
-            <div className="kpc-surface statement-page">
-              <div className="statement-section">
-                <p className="statement-note">
-                  Each charge flows into its group, the groups into the total.
-                  {hasScaleOut &&
-                    ' Striped bands are nodes added at busy times.'}
-                </p>
+            <aside
+              ref={setSide}
+              className={`page-summary explain-side${sideClass}`}
+            >
+              <AnswerCard
+                statement={statement}
+                canScale={canScale}
+                cluster={cluster}
+              />
+            </aside>
+          </div>
+          <div className="page-config">
+            {/* One or two rectangles say nothing the charges above do not. */}
+            {lineCount >= 3 && (
+              <Section
+                id="cost-flow"
+                title="Cost Flow"
+                description={`Each charge flows into its group, the groups into the total.${
+                  hasScaleOut
+                    ? ' Striped bands are nodes added at busy times.'
+                    : ''
+                }`}
+              >
                 {/* The full flow needs width for its captions; phones get the
-                  compact one. */}
+                    compact one. */}
                 <div className="statement-flow-wide">
-                  <CostSankey detail="full" />
+                  <CostSankey detail="full" input={flowInput} />
                 </div>
                 <div className="statement-flow-narrow">
-                  <CostSankey detail="compact" />
+                  <CostSankey detail="compact" input={flowInput} />
                 </div>
-              </div>
-            </div>
-          </ObjectPageSection>
-        )}
-
-        {!billed && (
-          <ObjectPageSection id="assumptions" titleText="Assumptions">
-            <div className="kpc-surface statement-page">
-              <AssumptionsContent />
-            </div>
-          </ObjectPageSection>
-        )}
-      </ObjectPage>
+              </Section>
+            )}
+            {!billed && (
+              <Section id="assumptions" title="Assumptions">
+                <AssumptionsContent />
+              </Section>
+            )}
+          </div>
+        </div>
+      </DynamicPage>
     </FloorplanFrame>
   );
 }

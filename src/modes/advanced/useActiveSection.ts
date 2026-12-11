@@ -1,19 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { activeTab, SECTIONS, TABS } from './activeSection';
 
-// The tab strip (45px) that stays below the title at the top of the page.
-const TABS_HEIGHT = 45;
-
-// The title's height is measured at runtime into a variable on the floorplan.
-function stickyHeight() {
-  const floorplan = document.querySelector('.floorplan');
-  const title = floorplan
-    ? parseFloat(
-        getComputedStyle(floorplan).getPropertyValue('--kpc-title-height'),
-      )
-    : NaN;
-  return (Number.isFinite(title) ? title : 76) + TABS_HEIGHT;
-}
+// The strip of tabs and actions (45px) that sticks to the top of the page.
+const STRIP_HEIGHT = 45;
 
 // The tab of the section being read follows the scroll.
 export default function useActiveSection() {
@@ -37,8 +26,8 @@ export default function useActiveSection() {
           atEnd:
             scroller.scrollTop + scroller.clientHeight >=
             scroller.scrollHeight - 4,
-          // The sticky title and tabs cover the top of the scroller.
-          visibleTop: bounds.top + stickyHeight(),
+          // The sticky strip covers the top of the scroller.
+          visibleTop: bounds.top + STRIP_HEIGHT,
           visibleBottom: bounds.bottom,
           firstTab: SECTIONS[0].tab,
         }),

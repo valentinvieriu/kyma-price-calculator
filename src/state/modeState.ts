@@ -7,6 +7,10 @@ import type { UsageStatementV1 } from '../modes/explain/usageStatement';
 // unsupported: a statement of a newer version than this page understands.
 export type LinkProblem = 'missing' | 'invalid' | 'unsupported';
 
+// What the page says when a configuration cannot be decoded.
+export const CONFIG_UNREADABLE =
+  'The configuration in the link could not be read.';
+
 const currentModeAtom = atom<Mode>(LANDING_MODE);
 
 // Set after a link has been read; see urlSync.
@@ -23,6 +27,12 @@ linkProblemDetailsAtom.debugLabel = 'linkProblemDetailsAtom';
 export const explainUsageAtom = atom<UsageStatementV1 | null>(null);
 explainUsageAtom.debugLabel = 'explainUsageAtom';
 
+// Whether that bill came with the configuration of its cluster (the page
+// then compares the bill with the cluster's range). The configuration itself
+// is the page's configuration, see configSnapshotAtom.
+export const explainBillHasConfigAtom = atom(false);
+explainBillHasConfigAtom.debugLabel = 'explainBillHasConfigAtom';
+
 // Setting the mode is navigating inside the app, which leaves any problem
 // with the link that opened the page, and a bill being explained, behind.
 export const modeAtom = atom(
@@ -30,7 +40,10 @@ export const modeAtom = atom(
   (_get, set, mode: Mode) => {
     set(linkProblemAtom, null);
     set(linkProblemDetailsAtom, []);
-    if (mode !== 'explain') set(explainUsageAtom, null);
+    if (mode !== 'explain') {
+      set(explainUsageAtom, null);
+      set(explainBillHasConfigAtom, false);
+    }
     set(currentModeAtom, mode);
   },
 );

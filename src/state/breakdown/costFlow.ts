@@ -210,12 +210,16 @@ export const denseCostFlowAtom = atom<SankeyGraph>((get) =>
 );
 denseCostFlowAtom.debugLabel = 'denseCostFlowAtom';
 
-export const costFlowTotalsAtom = atom<CostFlowTotals>((get) => {
-  const { totalCosts, conversionRate } = get(costFlowInputAtom);
-  return {
-    totalCU: totalCosts.CU,
-    totalCC: totalCosts.CC,
-    showPaid: conversionRate !== 1,
-  };
+export const costFlowTotals = ({
+  totalCosts,
+  conversionRate,
+}: CostFlowInput): CostFlowTotals => ({
+  totalCU: totalCosts.CU,
+  totalCC: totalCosts.CC,
+  showPaid: conversionRate !== 1,
 });
+
+export const costFlowTotalsAtom = atom<CostFlowTotals>((get) =>
+  costFlowTotals(get(costFlowInputAtom)),
+);
 costFlowTotalsAtom.debugLabel = 'costFlowTotalsAtom';

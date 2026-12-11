@@ -3,28 +3,15 @@
   margin-top: var(--shell-height);
 }
 
-/* While a mode's view loads: the title bar, the progress bar or tabs, and
-   the content of the floorplan it will become. */
+/* While a mode's view loads: Explain's heading, Guided's steps or Advanced's
+   tab strip, and the content of the floorplan it will become. */
 .skeleton {
   background: var(--sapBackgroundColor);
 }
 
-.skeleton-title,
 .skeleton-steps {
+  display: flex;
   background: var(--sapObjectHeader_Background);
-}
-
-.skeleton-title {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  box-sizing: border-box;
-  height: var(--kpc-title-height);
-  padding: 1rem var(--kpc-inset) 0.75rem;
-}
-
-.skeleton-steps {
-  display: flex;
   align-items: center;
   justify-content: space-around;
   height: 4rem;
@@ -47,6 +34,13 @@
 
 .skeleton-content {
   padding: var(--kpc-stack-gap) var(--kpc-inset);
+}
+
+.skeleton-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: var(--kpc-col-gap);
 }
 
 .skeleton-card {

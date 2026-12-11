@@ -1,6 +1,13 @@
 import { useAtomValue } from 'jotai';
 import { Card, Link, Title } from '@ui5/webcomponents-react';
 import { canScaleAtom } from '../../state/costState';
+import {
+  activeScenarioCategoriesAtom,
+  effectiveScenarioAtom,
+} from '../../state/scenarioState';
+import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
+import { formatCost, formatCurrency } from '../../utils/format';
+import HeaderKpi from '../PageLayout/HeaderKpi';
 import HelpLink from '../common/HelpLink';
 import CostBar, { CostFlowAction } from './CostBar';
 import CalculationPanel from './CalculationPanel';
@@ -14,24 +21,40 @@ interface Props {
   embedded?: boolean;
 }
 
-// The make-up of the total, beside the inputs: the range with autoscaling,
-// the calculation and where the cost goes. The total itself is in the
-// page title, which stays in view.
+// The answer, beside the inputs: the total of the inspected scenario as the
+// hero, the range with autoscaling, then the math (where the cost goes and
+// how it is calculated). The card sticks beside the inputs; narrow screens
+// show the total in the footer, which carries the currency total's id there.
+const HERO_LABELS = {
+  min: 'Minimum Cost',
+  estimated: 'Estimated Cost',
+  max: 'Maximum Cost',
+};
+
 export default function Summary({ onShowAssumptions, embedded }: Props) {
   const canScale = useAtomValue(canScaleAtom);
+  const scenario = useAtomValue(effectiveScenarioAtom);
+  const { totalCosts } = useAtomValue(activeScenarioCategoriesAtom);
+  const period = useAtomValue(billingPeriodAtom);
 
   const body = (
     <div className="summary-body">
-      {/* The same heading as the guided estimate, so the side cards of both
-          modes look alike. */}
-      {!embedded && (
-        <div className="summary-head">
-          <Title level="H2" size="H5">
-            Cost Breakdown
-          </Title>
-          <CostFlowAction />
-        </div>
-      )}
+      <section className="summary-hero" aria-label="Estimated cost">
+        <HeaderKpi
+          hero
+          id={embedded ? undefined : 'total-in-currency'}
+          label={HERO_LABELS[scenario]}
+          value={formatCurrency(totalCosts.CC)}
+          caption={
+            <>
+              per {period.unit} ·{' '}
+              <span id="total-cost">
+                <span className="value">{formatCost(totalCosts.CU)} CU</span>
+              </span>
+            </>
+          }
+        />
+      </section>
       {!canScale && (
         <section aria-label="Fixed size">
           <span className="caption">
@@ -40,6 +63,17 @@ export default function Summary({ onShowAssumptions, embedded }: Props) {
         </section>
       )}
       <CostRange />
+      {/* The same heading as the guided estimate, so the side cards of both
+          modes look alike; a dialog has its own title. */}
+      {!embedded && (
+        <div className="summary-head">
+          <Title level="H2" size="H5">
+            Cost Breakdown
+          </Title>
+          <CostFlowAction />
+        </div>
+      )}
+      <CostBar />
       <CalculationPanel />
       <div className="summary-help">
         <HelpLink docKey="metering">How Capacity Units are calculated</HelpLink>
@@ -49,7 +83,6 @@ export default function Summary({ onShowAssumptions, embedded }: Props) {
           </Link>
         )}
       </div>
-      <CostBar />
     </div>
   );
 

@@ -65,7 +65,7 @@ Cypress.Commands.add('costShouldBe', (step) => {
       formatCost(expectedPrice.TotalCost.CapacityUnits),
     );
   });
-  // The total in currency is in the page title, above the breakdown card.
+  // The total in currency is the hero of the breakdown card (the footer's total on narrow screens).
   cy.get('#total-in-currency').contains(
     formatCost(expectedPrice.TotalCost.Currency),
   );

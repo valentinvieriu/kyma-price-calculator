@@ -3,7 +3,10 @@ import { useAtomValue } from 'jotai';
 import { formatCU, formatCurrency } from '../../utils/format';
 import useWidth from '../common/useWidth';
 import {
+  buildCostFlow,
+  CostFlowInput,
   compactCostFlowAtom,
+  costFlowTotals,
   costFlowTotalsAtom,
   describeCostFlow,
   denseCostFlowAtom,
@@ -194,19 +197,27 @@ function TotalLine({
 export default function CostSankey({
   detail,
   dense = false,
+  input,
 }: {
   detail: Detail;
+  // Draw this flow instead of the estimate's, e.g. a bill's.
+  input?: CostFlowInput;
   // Fit a dialog by layout (two caption lines, tighter rows), not by scaling.
   dense?: boolean;
 }) {
-  const graph = useAtomValue(
+  const estimateGraph = useAtomValue(
     detail === 'compact'
       ? compactCostFlowAtom
       : dense
         ? denseCostFlowAtom
         : fullCostFlowAtom,
   );
-  const totals = useAtomValue(costFlowTotalsAtom);
+  const estimateTotals = useAtomValue(costFlowTotalsAtom);
+  const graph = useMemo(
+    () => (input ? buildCostFlow(input, detail, dense) : estimateGraph),
+    [input, detail, dense, estimateGraph],
+  );
+  const totals = input ? costFlowTotals(input) : estimateTotals;
   const hatchId = `cost-sankey-hatch${useId().replace(/:/g, '')}`;
   const [ref, width] = useWidth(detail === 'compact' ? 360 : 900);
   const [active, setActive] = useState<string | null>(null);

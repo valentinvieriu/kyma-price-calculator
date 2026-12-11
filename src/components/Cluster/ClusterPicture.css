@@ -202,4 +202,8 @@
 
 .cluster--compact.cluster--large {
   --machine-width: minmax(2.5rem, 7rem);
+  /* Up to four machines share one row, each as wide as the room allows:
+     `auto-fit` counts the columns by their maximum, so a narrow card would
+     wrap them. */
+  grid-template-columns: repeat(var(--machines), var(--machine-width));
 }

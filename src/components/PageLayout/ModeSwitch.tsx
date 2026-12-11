@@ -2,20 +2,21 @@ import { useAtom } from 'jotai';
 import {
   SegmentedButton,
   SegmentedButtonItem,
-  ToolbarSelect,
-  ToolbarSelectOption,
+  Select,
+  Option,
 } from '@ui5/webcomponents-react';
 import { isMode, MODE_INFO, SWITCHABLE_MODES } from '../../modes/modes';
 import { modeAtom } from '../../state/modeState';
 
 // Moves between the modes on the same configuration. Modes that are only
 // reached through a link, like the explanation, are never listed.
-export default function ModeSwitch() {
+export default function ModeSwitch({ slot }: { slot?: string }) {
   const [mode, setMode] = useAtom(modeAtom);
 
   return (
     <SegmentedButton
       id="mode-switch"
+      slot={slot}
       accessibleName="Calculator mode"
       onSelectionChange={(event) => {
         const selected = event.detail.selectedItems[0]?.dataset.mode;
@@ -35,34 +36,28 @@ export default function ModeSwitch() {
   );
 }
 
-// The same switch for phones, where a segmented button does not fit next to
-// the title and Fiori uses a select instead. It lives directly in the title's
-// toolbar, so it is a toolbar item rather than a wrapped control.
-export function ModeSelect() {
+// The same switch for phones, where a segmented button does not fit beside
+// the logo and Fiori uses a select instead.
+export function ModeSelect({ slot }: { slot?: string }) {
   const [mode, setMode] = useAtom(modeAtom);
 
   return (
-    <ToolbarSelect
+    <Select
+      id="mode-switch"
+      slot={slot}
       accessibleName="Calculator mode"
-      overflowPriority="NeverOverflow"
-      // Wide enough for "Advanced"; narrow enough to leave the heading room
-      // beside it on a 390px phone.
-      width="7.25rem"
-      value={mode}
+      // Wide enough for "Advanced".
+      style={{ width: '7.25rem' }}
       onChange={(event) => {
-        const selected = event.detail.selectedOption?.value;
+        const selected = event.detail.selectedOption?.dataset.mode;
         if (isMode(selected)) setMode(selected);
       }}
     >
       {SWITCHABLE_MODES.map((option) => (
-        <ToolbarSelectOption
-          key={option}
-          value={option}
-          selected={option === mode}
-        >
+        <Option key={option} data-mode={option} selected={option === mode}>
           {MODE_INFO[option].label}
-        </ToolbarSelectOption>
+        </Option>
       ))}
-    </ToolbarSelect>
+    </Select>
   );
 }

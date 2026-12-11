@@ -1,11 +1,13 @@
 .number-input {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem 0.5rem;
 }
 
 .number-input ui5-step-input {
   width: 10rem;
+  max-width: 100%;
 }
 
 .number-input-unit {

@@ -22,24 +22,11 @@
   color: var(--sapTextColor);
 }
 
+/* Always on its own line: inline after the title it would wrap unpredictably,
+   leaving a separator or the info button dangling at a line start. */
 .storage-row-usage {
+  flex-basis: 100%;
   color: var(--sapContent_LabelColor);
-}
-
-.storage-row-usage::before {
-  content: '·';
-  margin-right: 0.375rem;
-}
-
-/* Phones: on its own line, where a leading separator would dangle. */
-@media (max-width: 600px) {
-  .storage-row-usage {
-    flex-basis: 100%;
-  }
-
-  .storage-row-usage::before {
-    content: none;
-  }
 }
 
 .storage-row-description {
@@ -70,17 +57,47 @@
   }
 }
 
+/* Wide: the three kinds sit side by side, each stacked, with a rule between
+   them instead of above. */
+@container section (min-width: 46rem) {
+  .storage-rows {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 3rem;
+  }
+
+  .storage-row {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    position: relative;
+  }
+
+  .storage-row + .storage-row {
+    border-top: 0;
+  }
+
+  /* Centred in the gap. */
+  .storage-row + .storage-row::before {
+    content: '';
+    position: absolute;
+    inset-block: 0.75rem;
+    inset-inline-start: -1.5rem;
+    border-inline-start: 1px solid var(--sapList_BorderColor, #e5e5e5);
+  }
+}
+
+.storage-row-amount,
+.storage-row-about {
+  min-width: 0;
+}
+
+/* Long expressions wrap inside the column instead of widening it. */
+.storage-row-amount .formula {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .storage-included {
   color: var(--sapContent_LabelColor);
-  font-size: var(--sapFontSmallSize);
-}
-
-.storage-row-summary {
-  font-size: var(--sapFontSmallSize);
-  color: var(--sapContent_LabelColor);
-  line-height: 1.5;
-}
-
-.storage-row-summary ui5-link {
   font-size: var(--sapFontSmallSize);
 }
