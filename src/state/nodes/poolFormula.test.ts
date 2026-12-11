@@ -67,6 +67,12 @@ describe('poolFormula', () => {
     });
   });
 
+  test('an average that is a whole number is singular at one', () => {
+    const pool = costs({ ...createMachineSetup('base', 1, 2), loadPercent: 0 });
+    const estimated = poolFormula(pool, 730, 'estimated').at(-1);
+    expect(estimated?.expression).toMatch(/^1 node on average ×/);
+  });
+
   test('a custom load share is described by its percentage', () => {
     const machine = { ...createMachineSetup('base', 1, 4), loadPercent: 20 };
     const lines = poolFormula(costs(machine), 730, 'estimated');

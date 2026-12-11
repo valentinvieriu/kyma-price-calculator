@@ -16,17 +16,18 @@ An AI assistant should produce exactly this object: one JSON value with the fiel
 
 All fields are optional in practice (see [What happens to wrong values](#what-happens-to-wrong-values)), but a tool should send all of them so the link says what it means.
 
-| Field         | Type                         | Meaning                                                                       |
-| ------------- | ---------------------------- | ----------------------------------------------------------------------------- |
-| `origin`      | `"cloud-foundry"` or `"new"` | Where the estimate starts from. Only changes how the questions are worded     |
-| `sizing`      | `"apps"` or `"total"`        | Sized from the list `apps`, or from the single number `memoryGib`             |
-| `apps`        | `GuidedApp[]`                | The applications. Used when `sizing` is `"apps"`                              |
-| `memoryGib`   | number                       | Total application memory in GiB. Used when `sizing` is `"total"`              |
-| `peakFactor`  | number                       | Capacity needed at busy times, relative to normal. `1` means a fixed size     |
-| `loadPercent` | number                       | Share of the running hours spent at the peak. Only used when `peakFactor` > 1 |
-| `dataGib`     | number                       | Data the applications keep on persistent volumes, without the cluster's own   |
-| `services`    | string[]                     | Backing services in use. Billed separately, so they only appear in the recap  |
-| `redisTier`   | string                       | The Redis cache provisioned through Kyma, the one service on this bill        |
+| Field         | Type                         | Meaning                                                                            |
+| ------------- | ---------------------------- | ---------------------------------------------------------------------------------- |
+| `origin`      | `"cloud-foundry"` or `"new"` | Where the estimate starts from. Only changes how the questions are worded          |
+| `sizing`      | `"apps"` or `"total"`        | Sized from the list `apps`, or from the single number `memoryGib`                  |
+| `apps`        | `GuidedApp[]`                | The applications. Used when `sizing` is `"apps"`                                   |
+| `memoryGib`   | number                       | Total application memory in GiB. Used when `sizing` is `"total"`                   |
+| `peakFactor`  | number                       | Capacity needed at busy times, relative to normal. `1` means a fixed size          |
+| `loadPercent` | number                       | Share of the running hours spent at the peak. Only used when `peakFactor` > 1      |
+| `dataGib`     | number                       | Data the applications keep on persistent volumes, without the cluster's own        |
+| `modules`     | `"default"` or `"minimal"`   | The Kyma modules the cluster runs. Default `"default"`, see below                  |
+| `services`    | string[]                     | Backing services the applications bind to. Not asked in the UI any more, see below |
+| `redisTier`   | string                       | The Redis cache provisioned through Kyma, the one service on this bill             |
 
 ### GuidedApp
 
@@ -40,15 +41,19 @@ All fields are optional in practice (see [What happens to wrong values](#what-ha
 
 - `memoryMb`: one of `128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536` (`MEMORY_OPTIONS_MB`). A manifest value such as `750M` has to be rounded up to the next option by the sender; the in-app importer does this.
 - `peakFactor`: `1` (steady) or one of `1.5, 2, 3` (`PEAK_FACTORS`).
-- `loadPercent`: one of the load profiles in [loadProfiles.ts](../src/state/nodes/loadProfiles.ts).
+- `loadPercent`: one of the load profiles in [loadProfiles.ts](../src/state/nodes/loadProfiles.ts). Guided asks "Busy Times" as one choice: Steady, or one of the three peak profiles below plus a peak factor.
 
-  | `loadPercent` | Profile        | Meaning                                     |
-  | ------------- | -------------- | ------------------------------------------- |
-  | `12`          | Daily peaks    | About 4 hours a day at maximum on weekdays  |
-  | `30`          | Business hours | About 10 hours a day at maximum on weekdays |
-  | `60`          | Heavy use      | About 14 hours a day at maximum, every day  |
+  | `loadPercent` | Profile        | Meaning                                                                         |
+  | ------------- | -------------- | ------------------------------------------------------------------------------- |
+  | `0`           | Steady         | At the minimum all the time. In Guided this is `peakFactor` `1`, one fixed size |
+  | `12`          | Daily peaks    | About 4 hours a day at maximum on weekdays                                      |
+  | `30`          | Business hours | About 10 hours a day at maximum on weekdays                                     |
+  | `60`          | Heavy use      | About 14 hours a day at maximum, every day                                      |
 
-- `services`: any of `postgresql`, `hana`, `object-store`, `messaging`, `other` (`BACKING_SERVICES`). They do not change the price; they are listed in the result as billed on their own.
+  `loadPercent` `0` is a valid profile in Advanced links, but Guided has no peak at zero load: a `peakFactor` above 1 together with `loadPercent` `0` is read as steady (`peakFactor` becomes `1`). In Guided, `12`, `30` and `60` only matter when `peakFactor` is above 1.
+
+- `modules`: `default` or `minimal`. `default` is what SAP provisions without a module list: Istio, API Gateway and the SAP BTP Operator. `minimal` runs the SAP BTP Operator alone. It lowers the memory kept on every machine (no Istio CNI) and on the cluster (no Istio or API Gateway pods), so the same applications can fit on a smaller cluster. The provisioning parameters the page shows for the estimate then carry `"modules": {"list": [{"name": "btp-operator"}]}`; with `default` the `modules` object is left out ([provision.ts](../src/modes/simple/provision.ts)). Links without the field mean `default`.
+- `services`: any of `postgresql`, `hana`, `object-store`, `messaging`, `other` (`BACKING_SERVICES`). Guided no longer asks about services. The field is still read, so older links and the Cloud Foundry import keep working, and it only changes the wording of the "billed separately" note: with services it says "Your applications bind to PostgreSQL and Event Mesh or messaging. SAP BTP bills these services separately.", without them it names the usual ones. Services never change the price.
 - `redisTier`: a tier key from [config.json](../src/config.json), `None` for no Kyma Redis, or `Standard1` to `Standard8`, `Premium1` to `Premium6`. Leave it at `None` for anything new: Kyma's own Redis cache is a legacy offering, and Guided says so.
 
 ### Limits (`GUIDED_LIMITS`)
@@ -64,13 +69,16 @@ All fields are optional in practice (see [What happens to wrong values](#what-ha
 
 ## What the answers become
 
-Guided turns the answers into one pool of General Purpose machines and a storage size. The rule is memory-based, like Cloud Foundry, and is in [planCluster.ts](../src/modes/simple/planCluster.ts):
+Guided turns the answers into one pool of General Purpose machines and a storage size. The rule is memory-based, like Cloud Foundry, and is in [planCluster.ts](../src/calculatorFunctions/sizing/planCluster.ts). It starts from what Kubernetes and Kyma keep for themselves and packs the applications onto what is left:
 
-- Each machine gives part of its memory to Kubernetes and the system: a share of every slice (25 % up to 4 GiB, 20 % up to 8 GiB, 10 % up to 16 GiB, 6 % up to 128 GiB, 2 % above), plus 0.1 GiB eviction threshold and 0.5 GiB for system daemons. Applications are packed onto what is left.
-- The Kyma modules take 2 GiB once per cluster, wherever they fit.
+- Per machine, on every machine of every pool: 1 GiB `kubeReserved` and 0.1 GiB eviction threshold (the Gardener kubelet defaults), 0.5 GiB for Gardener's node daemons (an estimate), and, with the default modules, 0.5 GiB for the Istio CNI that runs on every node.
+- Per cluster, spread evenly over the machines of the base pool: the Kyma modules (istiod 2 replicas of 0.5 GiB, the Istio ingress gateway 3 replicas of 0.125 GiB, the module controllers and the SAP BTP Operator) plus 1.5 GiB of cluster services such as DNS and metrics (an estimate). With `modules` set to `minimal` only the SAP BTP Operator remains.
+- These figures are calibrated so that the smallest cluster, 3 machines of 2 vCPU and 8 GiB, keeps roughly 40 % of its memory for the infrastructure, as SAP documents: 9.5 of 24 GiB, 39.7 %.
 - An instance must fit on one machine whole. Replicas are spread across machines when that works.
 - At least 3 machines. The cheapest size that holds everything wins; at the same price, the one with more memory.
-- With `peakFactor` above 1, the cluster may grow to the machines that `peakFactor` times as many instances need, for `loadPercent` of the running hours.
+- With `peakFactor` above 1, the cluster may grow to the machines that `peakFactor` times as many instances need, for `loadPercent` of the running hours. The machines the autoscaler adds run applications only, so they carry the per-machine reserve but none of the per-cluster modules.
+
+Sources: [SAP Help, Sizing](https://help.sap.com/docs/btp/comparison-btp-runtimes/sizing), [Gardener API reference](https://gardener.cloud/docs/gardener/api-reference/core/) and [Kyma Istio default configuration](https://kyma-project.io/external-content/istio/docs/user/00-15-overview-istio-setup).
 
 ## What happens to wrong values
 
@@ -92,9 +100,11 @@ What `sanitizeAnswers` does:
 | `memoryGib`        | not a number                                   | 8                                                  |
 | `memoryGib`        | out of range or fractional                     | rounded and clamped to 1 to 76800                  |
 | `peakFactor`       | not 1.5, 2 or 3                                | 1 (fixed size)                                     |
-| `loadPercent`      | not 12, 30 or 60                               | 12                                                 |
+| `peakFactor`       | any value, with `loadPercent` 0                | 1 (steady)                                         |
+| `loadPercent`      | not 0, 12, 30 or 60                            | 12                                                 |
 | `dataGib`          | not a number                                   | 0                                                  |
 | `dataGib`          | out of range or fractional                     | rounded and clamped to 0 to 3168                   |
+| `modules`          | missing, or anything but `"minimal"`           | `"default"`                                        |
 | `services`         | not a list                                     | none                                               |
 | `services`         | unknown ids                                    | dropped; known ids come out in the app's own order |
 | `redisTier`        | not a tier key                                 | `"None"`                                           |
@@ -145,7 +155,9 @@ The link:
 https://<host>/#mode=simple&guide=eyJvcmlnaW4iOiJjbG91ZC1mb3VuZHJ5Iiwic2l6aW5nIjoiYXBwcyIsImFwcHMiOlt7Im5hbWUiOiJvcmRlcnMiLCJpbnN0YW5jZXMiOjIsIm1lbW9yeU1iIjo1MTJ9LHsibmFtZSI6ImJpbGxpbmciLCJpbnN0YW5jZXMiOjIsIm1lbW9yeU1iIjoxMDI0fSx7Im5hbWUiOiJyZXBvcnQtd29ya2VyIiwiaW5zdGFuY2VzIjoxLCJtZW1vcnlNYiI6MjA0OH1dLCJtZW1vcnlHaWIiOjgsInBlYWtGYWN0b3IiOjIsImxvYWRQZXJjZW50IjoxMiwiZGF0YUdpYiI6NjQsInNlcnZpY2VzIjpbInBvc3RncmVzcWwiLCJtZXNzYWdpbmciXSwicmVkaXNUaWVyIjoiTm9uZSJ9
 ```
 
-Working it through by hand with the rules above: the instances add up to 5 GiB, 7 GiB with the Kyma modules. A 2 CPU - 8GiB machine keeps 2.4 GiB for the system and leaves 5.6 GiB for pods, so three of them hold everything and are the cheapest cluster. At peak, twice the instances (12 GiB with the modules) still fit on three machines of 16.8 GiB, so the cluster does not need to grow. This has not been compared with what the page shows; open the link to see the real result.
+The planning functions of `planCluster.ts`, run on these answers, give three machines of 2 CPU - 8GiB RAM. Each machine keeps 2.1 GiB (1 + 0.1 + 0.5 + 0.5) and leaves 5.9 GiB, 17.7 GiB for the cluster. The applications take 5 GiB and the Kyma modules with the cluster services 3.22 GiB, so about 8.2 GiB of 17.7 are used. At the peak, twice the instances (10 GiB with the modules and services 13.2 GiB) still fit on the same three machines, so the autoscaler maximum stays at 3 and the cluster keeps one size (Guided says so on the result page). The configuration is one pool of three 2 CPU - 8GiB RAM machines, 96 GiB on persistent volumes (64 GiB plus the cluster's own 32 GiB block) and no Redis.
+
+At the default 720 hours and one euro per Capacity Unit that costs 806.40 CU: 777.60 for the machines (3 × 3 × 0.12 × 720) and 28.80 for the volumes (3 blocks, 1 free, 2 × 0.02 × 720). With `"modules": "minimal"` the same applications also give three machines of that size, because 5 GiB still fits in 19.2 GiB, so the price is the same here.
 
 ## Versioning
 

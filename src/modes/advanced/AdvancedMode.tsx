@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import {
   Bar,
@@ -46,122 +46,9 @@ import {
 import { formatCost, formatCurrency, formatNumber } from '../../utils/format';
 import useMediaQuery from '../../components/common/useMediaQuery';
 import { useDocumentTitle } from '../../utils/documentTitle';
+import { TABS } from './activeSection';
+import useActiveSection from './useActiveSection';
 import './AdvancedMode.css';
-
-// Four tabs for the six sections, to jump to them: the page is long. A tab
-// also stays marked while a section it covers is being read: the Cluster
-// picture shows the pools, and Storage and Services are read together.
-const TABS = [
-  {
-    id: 'node-pools-section',
-    text: 'Node Pools',
-    covers: ['node-pools-section', 'cluster-section'],
-  },
-  {
-    id: 'storage-section',
-    text: 'Storage and Services',
-    covers: ['storage-section', 'services-section'],
-  },
-  { id: 'billing-section', text: 'Billing', covers: ['billing-section'] },
-  {
-    id: 'provision-section',
-    text: 'Provisioning',
-    covers: ['provision-section'],
-  },
-];
-
-// The sections in the order of the page, each with the tab that covers it.
-const SECTIONS = TABS.flatMap(({ id, covers }) =>
-  covers.map((section) => ({ id: section, tab: id })),
-);
-
-// The tab strip (45px) that stays below the title at the top of the page.
-const TABS_HEIGHT = 45;
-
-// The title's height is measured at runtime into a variable on the floorplan.
-function stickyHeight() {
-  const floorplan = document.querySelector('.floorplan');
-  const title = floorplan
-    ? parseFloat(
-        getComputedStyle(floorplan).getPropertyValue('--kpc-title-height'),
-      )
-    : NaN;
-  return (Number.isFinite(title) ? title : 76) + TABS_HEIGHT;
-}
-
-// The tab of the section being read follows the scroll.
-function useActiveSection() {
-  const [active, setActive] = useState(TABS[0].id);
-  const holdUntil = useRef(0);
-  useEffect(() => {
-    let scroller: HTMLElement | null = null;
-    let frame = 0;
-    // The section whose top has passed just below the sticky title and tabs;
-    // the first one before any has.
-    const update = () => {
-      // A tab that was just clicked keeps its mark while the page scrolls to
-      // it, even when the page ends before the section reaches the top.
-      if (Date.now() < holdUntil.current || !scroller) return;
-      const line = scroller.getBoundingClientRect().top + 190;
-      let current = SECTIONS[0].tab;
-      for (const { id, tab } of SECTIONS) {
-        const element = document.getElementById(id);
-        if (element && element.getBoundingClientRect().top <= line) {
-          current = tab;
-        }
-      }
-      // At the very end the last sections can never reach the line, so the
-      // tab with most of the visible page wins instead of the last one.
-      if (
-        scroller.scrollTop + scroller.clientHeight >=
-        scroller.scrollHeight - 4
-      ) {
-        const bounds = scroller.getBoundingClientRect();
-        // The sticky title and tabs cover the top of the scroller.
-        const top = bounds.top + stickyHeight();
-        const area = new Map<string, number>();
-        for (const { id, tab } of SECTIONS) {
-          const rect = document.getElementById(id)?.getBoundingClientRect();
-          if (!rect) continue;
-          const visible =
-            Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, top);
-          if (visible > 0) area.set(tab, (area.get(tab) ?? 0) + visible);
-        }
-        let best = 0;
-        for (const [tab, visible] of area) {
-          if (visible > best) {
-            best = visible;
-            current = tab;
-          }
-        }
-      }
-      setActive(current);
-    };
-    // The page's scroller lives in the dynamic page's shadow root, which
-    // exists a moment after this component mounts.
-    const attach = () => {
-      scroller =
-        document
-          .querySelector('.advanced-page')
-          ?.shadowRoot?.querySelector<HTMLElement>(
-            '.ui5-dynamic-page-scroll-container',
-          ) ?? null;
-      if (scroller)
-        scroller.addEventListener('scroll', update, { passive: true });
-      else frame = requestAnimationFrame(attach);
-    };
-    attach();
-    return () => {
-      cancelAnimationFrame(frame);
-      scroller?.removeEventListener('scroll', update);
-    };
-  }, []);
-  const choose = (id: string) => {
-    holdUntil.current = Date.now() + 1200;
-    setActive(id);
-  };
-  return [active, choose] as const;
-}
 
 // The total of the inspected autoscaling scenario with its billing period,
 // named when it is not the estimate: "Maximum: 5.184,00 € per month".

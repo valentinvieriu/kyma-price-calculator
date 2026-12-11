@@ -7,7 +7,7 @@ import {
   clusterBandGib,
   KymaModules,
   clusterReservedGib,
-} from '../../components/Cluster/planCluster';
+} from '../../calculatorFunctions/sizing/planCluster';
 import '../../components/common/Disclosure.css';
 
 const MIN_MACHINES = config.nodeConfig.AutoScalerMin.Min;

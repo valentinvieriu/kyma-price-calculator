@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAtomValue } from 'jotai';
+import { copyText } from '../../utils/clipboard';
 import { Toast, ToolbarButton } from '@ui5/webcomponents-react';
 import { poolCostsAtom } from '../../state/costState';
 import ProvisionRows from '../common/ProvisionRows';
@@ -29,12 +30,11 @@ export default function ProvisionSection() {
     .join('\n\n');
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setToast('Parameters copied');
-    } catch {
-      setToast('Select the parameters and copy them from the page');
-    }
+    setToast(
+      (await copyText(text))
+        ? 'Parameters copied'
+        : 'Select the parameters and copy them from the page',
+    );
   };
 
   return (

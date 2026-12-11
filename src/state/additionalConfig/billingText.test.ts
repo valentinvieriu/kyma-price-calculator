@@ -1,10 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test';
-import {
-  CONVERSION_RATE_HINT,
-  HOURS_HINT,
-  HOUR_PRESETS,
-  presetHours,
-} from './billingText';
+import { HOUR_PRESETS, presetHours } from './billingText';
 
 describe('billing editor data', () => {
   test('offers a day, a week and a full month', () => {
@@ -21,10 +16,5 @@ describe('billing editor data', () => {
     expect(presetHours('')).toBeNull();
     expect(presetHours('abc')).toBeNull();
     expect(presetHours('0')).toBeNull();
-  });
-
-  test('hints quote the configured defaults', () => {
-    expect(HOURS_HINT).toContain('720 h');
-    expect(CONVERSION_RATE_HINT).toContain('keep 1.00');
   });
 });

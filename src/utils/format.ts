@@ -8,8 +8,6 @@ const FALLBACK_LOCALE = 'en-US';
 let locale =
   (typeof navigator !== 'undefined' && navigator.language) || FALLBACK_LOCALE;
 
-export const getLocale = () => locale;
-
 // The character this locale writes between whole and fractional part.
 export const decimalSeparator = () =>
   new Intl.NumberFormat(locale)
@@ -32,21 +30,6 @@ export function formatCost(num: number): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-}
-
-// An amount in two parts, "1.234" and ",56", for headlines that set the whole
-// part larger. Splits where the locale puts its decimal separator.
-export function formatCostParts(num: number): { whole: string; rest: string } {
-  const parts = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).formatToParts(num);
-  const at = parts.findIndex(({ type }) => type === 'decimal');
-  const join = (list: Intl.NumberFormatPart[]) =>
-    list.map(({ value }) => value).join('');
-  return at === -1
-    ? { whole: join(parts), rest: '' }
-    : { whole: join(parts.slice(0, at)), rest: join(parts.slice(at)) };
 }
 
 // Whole counts stay whole; averages (estimated node counts) get two decimals.

@@ -2,16 +2,27 @@
 
 Explain is a read-only page that shows where a cost comes from. It is opened by a link, and the whole input is in the URL hash, so nothing is sent to a server. There are two kinds of input.
 
-| Link                                    | Explains                                                           |
-| --------------------------------------- | ------------------------------------------------------------------ |
-| `#mode=explain&config=<configuration>`  | An **estimate**: one configuration, priced for a typical month     |
-| `#mode=explain&usage=<usage statement>` | A **bill**: the quantities that were metered over a billing period |
+| Link                                    | Explains                                                            |
+| --------------------------------------- | ------------------------------------------------------------------- |
+| `#mode=explain&config=<configuration>`  | An **estimate**: one configuration, priced for its billing duration |
+| `#mode=explain&usage=<usage statement>` | A **bill**: the quantities that were metered over a billing period  |
 
 A bill is not an estimate. It is node-hours, block-hours and Redis hours that were actually metered, so it is sent as a usage statement and priced as it is, never rounded into a configuration.
 
 Both payloads are JSON encoded as URL-safe Base64 (`+` as `-`, `/` as `_`, no `=` padding), UTF-8 before encoding. In JavaScript: `Buffer.from(JSON.stringify(value)).toString('base64url')`.
 
 The configuration (`ConfigSnapshot`) is described in [configSnapshot.ts](../src/state/configSnapshot.ts). The rest of this page is the usage statement.
+
+## What the page shows
+
+The title carries the figures: an estimate reads "X € per month" (or per week, per day, per N h, following the running hours), followed by "A – B € with autoscaling" when a pool can scale; a bill reads "X € · 1 – 31 October 2026". Underneath, the sections are:
+
+- **Charges**: every charge with its arithmetic, grouped as worker node pools, storage and additional services, largest first. A short sentence above says what most of the cost pays for and, when there is scale-out, what the nodes added at busy times account for.
+- **Calculation**: the total as a sum, from the hourly usage and the running hours (an estimate) or from the metered usage (a bill), times the conversion rate. For a bill, a caption says that each metered quantity is explained with this calculator's prices and that the invoice remains the reference. An estimate also gets "What One More Costs", the prices of one more node or storage block.
+- **How Far It Can Move** (estimate only): the cost range between minimum and maximum, or a note that the cluster has a fixed size.
+- **Cost Flow** and **Assumptions** (estimate only).
+
+Pool names in the charges are "Base Pool" and "Additional Pool N" for an estimate. A bill uses the `pool` labels it sends.
 
 ## Usage statement, version 1
 

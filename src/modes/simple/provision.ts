@@ -1,6 +1,6 @@
 import config from '../../config.json';
 import { GuidedAnswers, guidedPeakNodes } from './guidedState';
-import { ClusterPlan } from '../../components/Cluster/planCluster';
+import { ClusterPlan } from '../../calculatorFunctions/sizing/planCluster';
 
 // What someone enters when creating the Kyma runtime, under the names its
 // provisioning parameters use.

@@ -63,7 +63,7 @@ export function poolFormula(
       {
         label: 'Estimated',
         expression: nodesLine(
-          `${formatCount(scenarios.estimated.nodes)} nodes on average`,
+          `${nodesAt(scenarios.estimated.nodes)} on average`,
         ),
         result: scenarios.estimated.compute,
         note: loadProfile(percent)

@@ -30,12 +30,9 @@ import useMediaQuery from '../../components/common/useMediaQuery';
 import calculateAdditionalCosts from '../../calculatorFunctions/additionalConfig/calculateAdditionalCosts';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import { LOAD_PROFILES } from '../../state/nodes/loadProfiles';
-import { formatCU, formatNumber, plural } from '../../utils/format';
+import { formatCU, formatNumber } from '../../utils/format';
 import { appColor } from '../../components/Cluster/ClusterPicture';
-import {
-  clusterReservedGib,
-  KymaModules,
-} from '../../components/Cluster/planCluster';
+import { clusterReservedGib } from '../../calculatorFunctions/sizing/planCluster';
 import {
   appMemoryGib,
   BACKING_SERVICES,
@@ -49,36 +46,24 @@ import {
   isExample,
   MEMORY_OPTIONS_MB,
   PEAK_FACTORS,
-  totalMemoryGib,
 } from './guidedState';
+import {
+  dataChange,
+  loadChange,
+  memoryLabel,
+  MODULE_CHOICES,
+  modulesChange,
+  sizingChange,
+} from './guidedRecap';
 import ImportDialog from './ImportDialog';
 
 const tiers = config.RedisCosts.Tiers;
-const NO_REDIS = tiers[0].key;
 const DATA_CHOICES_GIB = [0, 50, 100, 250, 500];
-const MODULE_CHOICES: { value: KymaModules; label: string }[] = [
-  { value: 'default', label: 'Default' },
-  { value: 'minimal', label: 'SAP BTP Operator Only' },
-];
-
-// One unit everywhere: Cloud Foundry's "1G" is a GiB.
-const memoryLabel = (mb: number) =>
-  mb < 1024 ? `${mb} MiB` : `${formatNumber(mb / 1024)} GiB`;
-
-// Listed memory in whole GiB, to carry over to the total.
-const wholeGib = (answers: GuidedAnswers) =>
-  Math.min(
-    GUIDED_LIMITS.memoryGib.max,
-    Math.max(GUIDED_LIMITS.memoryGib.min, Math.ceil(totalMemoryGib(answers))),
-  );
 
 interface StepProps {
   answers: GuidedAnswers;
   answer: (changes: Partial<GuidedAnswers>) => void;
 }
-
-// Which wizard step answers what, for "Edit" in the summary.
-export const STEP = { start: 0, apps: 1, peaks: 2, extras: 3 } as const;
 
 // The value of the segment or list item a selection event reports.
 const chosen = (items: HTMLElement[]) => items[0]?.dataset.value;
@@ -109,12 +94,11 @@ export function AppsStep({ answers, answer }: StepProps) {
       <SegmentedButton
         accessibleName="How to size the applications"
         onSelectionChange={(event) => {
-          const sizing = chosen(event.detail.selectedItems);
-          if (sizing === 'total' && answers.sizing !== 'total') {
-            answer({ sizing: 'total', memoryGib: wholeGib(answers) });
-          } else if (sizing === 'apps' && answers.sizing !== 'apps') {
-            answer({ sizing: 'apps' });
-          }
+          const changes = sizingChange(
+            answers,
+            chosen(event.detail.selectedItems),
+          );
+          if (changes) answer(changes);
         }}
       >
         <SegmentedButtonItem
@@ -356,16 +340,11 @@ export function PeakStep({ answers, answer }: StepProps) {
         selectionMode="Single"
         accessibleName="Load"
         onSelectionChange={(event) => {
-          const value = chosen(event.detail.selectedItems);
-          if (value === undefined) return;
-          if (value === 'steady') {
-            answer({ peakFactor: 1 });
-          } else {
-            answer({
-              loadPercent: Number(value),
-              peakFactor: steady ? 2 : answers.peakFactor,
-            });
-          }
+          const changes = loadChange(
+            answers,
+            chosen(event.detail.selectedItems),
+          );
+          if (changes) answer(changes);
         }}
       >
         <ListItemStandard
@@ -445,14 +424,12 @@ export function ExtrasStep({ answers, answer }: StepProps) {
     clusterReservedGib(nodes, 'default') - clusterReservedGib(nodes, 'minimal');
 
   const selectData = (value: string | undefined) => {
-    if (value === 'other') {
-      if (!customData) answer({ dataGib: 1000 });
-    } else if (value !== undefined) {
-      answer({ dataGib: Number(value) });
-    }
+    const changes = dataChange(customData, value);
+    if (changes) answer(changes);
   };
   const selectModules = (value: string | undefined) => {
-    if (value === 'default' || value === 'minimal') answer({ modules: value });
+    const changes = modulesChange(value);
+    if (changes) answer(changes);
   };
 
   return (
@@ -597,69 +574,6 @@ export function ExtrasStep({ answers, answer }: StepProps) {
       </div>
     </div>
   );
-}
-
-export interface RecapLine {
-  // Which wizard step answers it, to go back to.
-  section: number;
-  label: string;
-  value: string;
-  // The answer is "nothing": shown quietly.
-  none?: boolean;
-}
-
-// What each section was answered with, for the result.
-export function recap(answers: GuidedAnswers): RecapLine[] {
-  const instances = answers.apps.reduce((sum, app) => sum + app.instances, 0);
-  const profile = LOAD_PROFILES.find(
-    ({ percent }) => percent === answers.loadPercent,
-  );
-  return [
-    {
-      section: STEP.apps,
-      label: 'What You Run',
-      value:
-        answers.sizing === 'total'
-          ? `${formatNumber(answers.memoryGib)} GiB of memory in total`
-          : `${plural(answers.apps.length, 'application')} · ${plural(instances, 'instance')} · ${formatNumber(totalMemoryGib(answers), 2)} GiB`,
-    },
-    {
-      section: STEP.peaks,
-      label: 'Busy Times',
-      value:
-        answers.peakFactor === 1
-          ? 'Steady load, one cluster size'
-          : `${profile?.label ?? 'Peaks'} · up to ${formatNumber(answers.peakFactor, 1)}× capacity${fitsWithoutScaling(answers) ? ' · fits without scaling' : ''}`,
-    },
-    {
-      section: STEP.extras,
-      label: 'Data',
-      value:
-        answers.dataGib > 0
-          ? `${formatNumber(answers.dataGib)} GiB on disk`
-          : 'No data on disk',
-      none: answers.dataGib <= 0,
-    },
-    {
-      section: STEP.extras,
-      label: 'Kyma Modules',
-      value:
-        answers.modules === 'minimal'
-          ? 'SAP BTP Operator Only'
-          : 'Istio, API Gateway and SAP BTP Operator',
-      none: answers.modules === 'default',
-    },
-    // Bound services are in the Not Included card; only the tier is an answer.
-    ...(answers.redisTier !== NO_REDIS
-      ? [
-          {
-            section: STEP.extras,
-            label: 'Kyma Redis (Legacy)',
-            value: answers.redisTier,
-          },
-        ]
-      : []),
-  ];
 }
 
 export interface StepDefinition {

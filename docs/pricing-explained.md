@@ -12,7 +12,7 @@ Think of Kyma like **renting a small workshop**:
 - You rent **storage lockers** to keep your stuff.
 - Optionally, you hire a **ready-made service** (a managed Redis cache) instead of building it yourself.
 
-Everything runs on a **meter**, like electricity: you pay **per hour** for whatever you have switched on. At the end of the month the meter total is multiplied by how many hours you ran, and converted into euros.
+Everything runs on a **meter**, like electricity: you pay **per hour** for whatever you have switched on. At the end of the billing period (a month by default) the meter total is multiplied by how many hours you ran, and converted into euros.
 
 ```mermaid
 flowchart LR
@@ -21,7 +21,7 @@ flowchart LR
     C["☁️ Ready-made service<br/>(Redis)"] --> SUM
     SUM["Add up<br/>cost per hour"] --> H["× hours you run<br/>(default 720)"]
     H --> R["× price of one token<br/>(default €1)"]
-    R --> BILL["💶 Your monthly estimate"]
+    R --> BILL["💶 Your estimate for the period"]
 ```
 
 > **Estimated cost = (compute + storage + services per hour) × hours × price per token**
@@ -32,7 +32,7 @@ Every resource is priced in **tokens called Capacity Units (CU)**. A CU is not a
 
 The last step converts tokens to euros. The **price per token** defaults to **€1.00**; lower it (e.g. €0.80) to reflect a discount. It's _your_ token price, **not** a currency exchange rate.
 
-**Starting point:** the default cluster (3 small machines scaling up to 20) starts at **777.60 CU = €777.60 a month** at its minimum, or **1,306.37 CU = €1,306.37** with the default _Daily peaks_ load profile (12 % of the time at maximum).
+**Starting point:** the default cluster (3 small machines of 2 vCPU · 8 GiB, autoscaling up to 20) is **777.60 CU = €777.60 a month** with the default _Steady_ load profile (0 % of the time at maximum). The range runs up to **5,184.00 CU** if every pool sat at its maximum all month.
 
 ---
 
@@ -68,7 +68,7 @@ flowchart TD
 
 ## 3. Compute — the workstations
 
-A **worker node** is one machine. A **pool** is a group of identical machines. You always have a **base pool** (3 machines by default); you can add more pools with different machine types.
+A **worker node** is one machine. A **pool** is a group of identical machines. You always have a **Base Pool** (3 machines by default); you can add more pools (**Additional Pool 1**, **Additional Pool 2** and so on) with different machine types. Each pool is either **Fixed size** (always the same number of machines) or **Autoscaling** (between a minimum and a maximum).
 
 Every machine size carries a **size tag in points**. Bigger machine → more points. Each point costs **0.12 CU per hour**.
 
@@ -100,9 +100,9 @@ Today all three types use the same points-per-vCPU, so the type changes _what yo
 
 **Good to know**
 
-- Each pool has a **minimum** and a **maximum** number of machines. You always pay for the minimum; every machine the autoscaler adds on busy days is billed for the hours it runs.
-- Each pool that can scale also has an **estimated load**: how much of the month it spends at its maximum. Pick a profile — _Daily peaks_ (12 %, the default), _Business hours_ (30 %) or _Heavy use_ (60 %) — or enter your own share.
-- The calculator shows three numbers: **minimum** (pools never grow), **estimated** (each pool at its estimated load — the headline total and the charts, with the scale-out striped) and **maximum** (every pool at its maximum all month).
+- A **Fixed size** pool always runs its set number of machines. An **Autoscaling** pool has a **minimum** and a **maximum** number of machines. You always pay for the minimum; every machine the autoscaler adds on busy days is billed for the hours it runs.
+- Each autoscaling pool also has an **estimated load**: how much of the billing period it spends at its maximum. Pick a profile — _Steady_ (0 %, the default), _Daily peaks_ (12 %), _Business hours_ (30 %) or _Heavy use_ (60 %) — or enter your own share.
+- The calculator shows three numbers: **minimum** (pools never grow), **estimated** (each pool at its estimated load — the headline total and the charts, with the scale-out striped) and **maximum** (every pool at its maximum for the whole period). With the default _Steady_ profile the estimate equals the minimum. The Cost Breakdown card lets you inspect any of the three: choose **Minimum**, **Estimated** or **Maximum**. Without an autoscaling pool there is only one number.
 - Every machine **already includes a local disk** (80 GiB for small machines, up to 250 GiB for the largest). It's part of the machine price — **free**, no line on your bill.
 
 ---
@@ -192,10 +192,10 @@ Standard vs Premium adds **no extra multiplier**; only the tier's size differs.
 
 ## 6. Time and money
 
-| Setting                      | Default         | What it does                                                                                                |
-| ---------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------- |
-| **Running hours**            | 720 (= 30 days) | Multiplies every charge. Use 24 for one day, 168 for one week, or fewer hours if you switch the cluster off |
-| **Price per token (CU → €)** | €1.00           | Multiplies the final CU total. Use your discounted rate. Range €0.01–€1.20                                  |
+| Setting                      | Default         | What it does                                                                                                                                                             |
+| ---------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Running hours**            | 720 (= 30 days) | Multiplies every charge. Use 24 for one day, 168 for one week, or fewer hours if you switch the cluster off. Labels follow it: "monthly", "weekly", "daily" or "per N h" |
+| **Price per token (CU → €)** | €1.00           | Multiplies the final CU total. Use your discounted rate. Range €0.01–€1.20                                                                                               |
 
 Changing the hours changes **every** charge proportionally. Changing the token price changes the **euros only** — never the CU.
 
@@ -205,7 +205,7 @@ Changing the hours changes **every** charge proportionally. Changing the token p
 
 **Meet Sam's team.** They run for a full month (720 h) at **€0.80 per token**:
 
-- 3 default machines (2 vCPU, base pool)
+- 3 default machines (2 vCPU, Base Pool)
 - 10 GiB extra disk on every machine
 - 96 GiB persistent volumes (64 GiB of their own + the 32 GiB housekeeping)
 - 40 GiB shared files (NFS)
@@ -229,7 +229,7 @@ Read left to right: each charge → its category → total tokens → what you p
 ```mermaid
 sankey-beta
 
-Base pool 3 nodes,Compute,777.60
+Base Pool 3 nodes,Compute,777.60
 Persistent volumes,Storage,28.80
 NFS,Storage,86.40
 Snapshots,Storage,28.80
@@ -247,7 +247,7 @@ Total usage CU,Discount,209.34
 
 ```text
 // Charges -> categories
-Base pool (3 nodes) [777.60] Compute
+Base Pool (3 nodes) [777.60] Compute
 Persistent volumes [28.80] Storage
 NFS [86.40] Storage
 Snapshots [28.80] Storage
@@ -265,7 +265,7 @@ Total usage (CU) [209.34] Discount vs 1.00 per CU
 
 // Optional colours
 :Compute #4c78a8
-:Base pool (3 nodes) #4c78a8
+:Base Pool (3 nodes) #4c78a8
 :Storage #f58518
 :Persistent volumes #f58518
 :NFS #f58518

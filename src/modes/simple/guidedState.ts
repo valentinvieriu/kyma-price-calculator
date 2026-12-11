@@ -18,7 +18,7 @@ import {
   peakMachinesForTotal,
   planForInstances,
   planForTotal,
-} from '../../components/Cluster/planCluster';
+} from '../../calculatorFunctions/sizing/planCluster';
 
 // What the guided mode asks. The answers say what someone runs; the
 // configuration they produce says what Kyma runs for it. Only the

@@ -1,6 +1,9 @@
 import { CSSProperties, useLayoutEffect, useRef, useState } from 'react';
 import { formatNumber, plural } from '../../utils/format';
-import { ClusterPlan, KYMA_APP } from './planCluster';
+import {
+  ClusterPlan,
+  KYMA_APP,
+} from '../../calculatorFunctions/sizing/planCluster';
 import './ClusterPicture.css';
 
 // One colour per application, in the order of the list: the SAP Blue palette

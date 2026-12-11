@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, test } from 'vite-plus/test';
 import {
   formatCost,
-  formatCostParts,
   formatCurrency,
   formatNumber,
   formatPercent,
@@ -21,12 +20,6 @@ describe('format follows the locale', () => {
     expect(formatCost(1234.5)).toBe('1,234.50');
     expect(formatNumber(0.0225)).toBe('0.0225');
     expect(formatNumber(3)).toBe('3');
-  });
-
-  test('a headline amount splits at the decimal separator', () => {
-    expect(formatCostParts(1234.5)).toEqual({ whole: '1.234', rest: ',50' });
-    setLocale('en-US');
-    expect(formatCostParts(1234.5)).toEqual({ whole: '1,234', rest: '.50' });
   });
 
   test('the currency stays the one of the price list', () => {

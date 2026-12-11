@@ -11,7 +11,7 @@ import {
   guidedPlanAtom,
 } from './guidedState';
 import { provisionParameters } from './provision';
-import { recap } from './GuidedSteps';
+import { recap } from './guidedRecap';
 
 interface Props {
   answers: GuidedAnswers;

@@ -1,7 +1,7 @@
 import { useAtomValue } from 'jotai';
 import { poolCostsAtom } from '../../state/costState';
 import ClusterPicture, { densityFor } from '../Cluster/ClusterPicture';
-import { planForPool } from '../Cluster/planPools';
+import { planForPool } from '../../calculatorFunctions/sizing/planPools';
 import Section from '../common/Section';
 import ClusterResources from './ClusterResources';
 import './ClusterSection.css';

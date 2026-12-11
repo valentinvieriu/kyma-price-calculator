@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAtomValue } from 'jotai';
+import { copyText } from '../../utils/clipboard';
 import { Bar, Button, Link, Toast } from '@ui5/webcomponents-react';
 import { GuidedAnswers, guidedInSyncAtom, guidedPlanAtom } from './guidedState';
 import { provisionParameters, provisionText } from './provision';
@@ -47,12 +48,11 @@ export default function useGuidedFooter({
     answers && plan && inSync ? provisionParameters(answers, plan) : null;
   const copyParameters = async () => {
     if (!provision || !answers) return;
-    try {
-      await navigator.clipboard.writeText(provisionText(answers, provision));
-      setToast('Parameters copied');
-    } catch {
-      setToast('Select the parameters on the page to copy them');
-    }
+    setToast(
+      (await copyText(provisionText(answers, provision)))
+        ? 'Parameters copied'
+        : 'Select the parameters on the page to copy them',
+    );
   };
 
   const footer = (

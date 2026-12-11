@@ -21,12 +21,13 @@ import Snackbar from '../../components/common/Snackbar';
 import useMediaQuery from '../../components/common/useMediaQuery';
 import { useDocumentTitle } from '../../utils/documentTitle';
 import { scrollPageToTop } from '../../utils/pageScroller';
-import useGuidedFigures from './GuidedHeader';
+import useGuidedFigures from './guidedFigures';
 import GuidedEstimate from './GuidedEstimate';
 import useGuidedFooter from './GuidedFooter';
 import GuidedResult from './GuidedResult';
 import { ExamplePreview, StartingPointStep } from './GuidedStart';
-import { STEP, STEPS } from './GuidedSteps';
+import { STEPS } from './GuidedSteps';
+import { STEP } from './guidedRecap';
 import {
   GuidedAnswers,
   guidedAnswersAtom,

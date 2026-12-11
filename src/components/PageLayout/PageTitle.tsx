@@ -1,5 +1,6 @@
 import { ReactNode, useState } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
+import { copyText } from '../../utils/clipboard';
 import {
   MessageStrip,
   ObjectPageTitle,
@@ -122,12 +123,11 @@ export function usePageTitle({
   const [toast, setToast] = useState<string | null>(null);
 
   const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setToast('Link copied');
-    } catch {
-      setToast('Copy the link from the address bar to share this page');
-    }
+    setToast(
+      (await copyText(window.location.href))
+        ? 'Link copied'
+        : 'Copy the link from the address bar to share this page',
+    );
   };
 
   // An explanation of a link that could not be read has nothing to share.
