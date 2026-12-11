@@ -64,8 +64,9 @@ Cypress.Commands.add('costShouldBe', (step) => {
     cy.get('#total-cost .value').contains(
       formatCost(expectedPrice.TotalCost.CapacityUnits),
     );
-    cy.get('#total-in-currency').contains(
-      formatCost(expectedPrice.TotalCost.Currency),
-    );
   });
+  // The total in currency is in the page title, above the breakdown card.
+  cy.get('#total-in-currency').contains(
+    formatCost(expectedPrice.TotalCost.Currency),
+  );
 });

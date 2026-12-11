@@ -1,34 +1,36 @@
+import { ANCHORS } from '../anchors';
 import { useEffect, useRef } from 'react';
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { MessageStrip, ToolbarButton } from '@ui5/webcomponents-react';
-import config from '../../config.json';
 import {
   additionalMachineSetupState,
   baseMachineSetupState,
-  createMachineSetup,
-  MachineSetup,
 } from '../../state/nodes/machineSetupState';
-import { nodeConfigCostsAtom, poolCostsAtom } from '../../state/costState';
+import {
+  addPoolAtom,
+  removePoolAtom,
+  updatePoolAtom,
+} from '../../state/nodes/poolActions';
+import { nodeLimitWarningAtom } from '../../state/nodes/nodeLimits';
+import { poolCostsAtom } from '../../state/costState';
+import { activeScenarioCategoriesAtom } from '../../state/scenarioState';
 import HelpLink from '../common/HelpLink';
 import Section from '../common/Section';
 import scrollToElement from '../../utils/scrollTo';
 import PoolPanel from './PoolPanel';
 
 export default function NodePoolsSection() {
-  const [, setBase] = useAtom(baseMachineSetupState);
-  const [additional, setAdditional] = useAtom(additionalMachineSetupState);
+  const setBase = useSetAtom(baseMachineSetupState);
+  const additional = useAtomValue(additionalMachineSetupState);
   const [basePool, ...additionalPools] = useAtomValue(poolCostsAtom);
-  const subtotal = useAtomValue(nodeConfigCostsAtom);
-  const pools = [basePool, ...additionalPools];
-  const totalNodes = pools.reduce(
-    (sum, { machine }) => sum + machine.minAutoscaler,
-    0,
+  // The subtotal follows the inspected autoscaling scenario.
+  const { nodeConfigCosts: subtotal } = useAtomValue(
+    activeScenarioCategoriesAtom,
   );
-  const totalMaxNodes = pools.reduce(
-    (sum, { machine }) => sum + machine.maxAutoscaler,
-    0,
-  );
-  const maxNodes = config.nodeConfig.AutoScalerMin.Max;
+  const warning = useAtomValue(nodeLimitWarningAtom);
+  const addPool = useSetAtom(addPoolAtom);
+  const update = useSetAtom(updatePoolAtom);
+  const remove = useSetAtom(removePoolAtom);
 
   // The pool just added: it appears below the fold, so it is brought into
   // view and its first field gets the focus once it has rendered.
@@ -49,23 +51,12 @@ export default function NodePoolsSection() {
   const add = () => {
     const id = crypto.randomUUID();
     addedId.current = id;
-    setAdditional((prev) =>
-      prev.concat(
-        createMachineSetup(
-          id,
-          config.nodeConfig.AutoScalerMin.DefaultWorkerNodes,
-        ),
-      ),
-    );
+    addPool(id);
   };
-  const update = (id: string, updated: MachineSetup) =>
-    setAdditional((prev) => prev.map((m) => (m.id === id ? updated : m)));
-  const remove = (id: string) =>
-    setAdditional((prev) => prev.filter((m) => m.id !== id));
 
   return (
     <Section
-      id="node-pools-section"
+      id={ANCHORS.nodePools}
       title="Worker Node Pools"
       description={
         <>
@@ -100,21 +91,13 @@ export default function NodePoolsSection() {
           id={`machine-setup-${index}`}
           title={`Additional Pool ${index + 1}`}
           pool={additionalPools[index]}
-          updateMachine={(updated) => update(machine.id, updated)}
+          updateMachine={update}
           onRemove={() => remove(machine.id)}
         />
       ))}
-      {totalNodes > maxNodes && (
-        <MessageStrip design="Critical" hideCloseButton>
-          Your pools add up to {totalNodes} nodes, but a cluster runs at most{' '}
-          {maxNodes} nodes across all pools.
-        </MessageStrip>
-      )}
-      {totalNodes <= maxNodes && totalMaxNodes > maxNodes && (
-        <MessageStrip design="Information" hideCloseButton>
-          Your pools may scale to {totalMaxNodes} nodes together, but a cluster
-          runs at most {maxNodes} nodes, so the cost at maximum cannot be
-          reached in full.
+      {warning && (
+        <MessageStrip design={warning.design} hideCloseButton>
+          {warning.text}
         </MessageStrip>
       )}
     </Section>

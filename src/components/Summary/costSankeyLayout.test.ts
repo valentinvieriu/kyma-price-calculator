@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { layoutOptions, MIN_SCALE } from './CostSankey';
-import { buildCostFlow } from './costFlow';
+import { buildCostFlow } from '../../state/breakdown/costFlow';
 import { layoutSankey } from './sankeyLayout';
-import type { CostFlowInput } from './costFlow';
+import type { CostFlowInput } from '../../state/breakdown/costFlow';
 
 // Twelve charges in three categories, like a large estimate.
 const input = (count: number): CostFlowInput => ({

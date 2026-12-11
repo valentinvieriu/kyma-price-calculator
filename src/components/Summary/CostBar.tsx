@@ -4,8 +4,8 @@ import { Bar, Button, Dialog } from '@ui5/webcomponents-react';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
 import { formatCost, formatCurrency, formatPercent } from '../../utils/format';
 import useMediaQuery from '../common/useMediaQuery';
-import { costCategoriesAtom } from './costCategories';
-import { costLineGroupsAtom } from './costLines';
+import { costCategoriesAtom } from '../../state/breakdown/costCategories';
+import { costLineGroupsAtom } from '../../state/breakdown/costLines';
 import CostSankey from './CostSankey';
 import './CostBar.css';
 

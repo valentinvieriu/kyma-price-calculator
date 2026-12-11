@@ -49,6 +49,11 @@ export function formatCostParts(num: number): { whole: string; rest: string } {
     : { whole: join(parts.slice(0, at)), rest: join(parts.slice(at)) };
 }
 
+// Whole counts stay whole; averages (estimated node counts) get two decimals.
+export function formatCount(num: number): string {
+  return formatNumber(num, Number.isInteger(num) ? 0 : 2);
+}
+
 // For unit prices and counts in formulas: no trailing zeros beyond two
 // decimals, but enough precision to show rates like 0,02.
 export function formatNumber(num: number, maxDecimals = 4): string {

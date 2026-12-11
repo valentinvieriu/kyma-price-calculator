@@ -2,10 +2,12 @@ import { CSSProperties } from 'react';
 import { Title } from '@ui5/webcomponents-react';
 import { useAtomValue } from 'jotai';
 import config from '../../config.json';
-import { costCategoriesAtom } from '../../components/Summary/costCategories';
+import { costCategoriesAtom } from '../../state/breakdown/costCategories';
 import HelpLink from '../../components/common/HelpLink';
 import { clusterResources } from '../../calculatorFunctions/resources/calculateResources';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
+import { MONTHLY_HOURS } from '../../utils/billingPeriod';
+import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import HeaderKpi from '../../components/PageLayout/HeaderKpi';
 import {
@@ -59,6 +61,7 @@ export default function GuidedEstimate({
   const machines = useAtomValue(machineSetupsAtom);
   const rate = useAtomValue(applyConversionRateState);
   const hours = useAtomValue(timeConsumptionState);
+  const period = useAtomValue(billingPeriodAtom);
   const total = useAtomValue(totalCostsAtom);
   const range = useAtomValue(costRangeAtom);
   const canScale = useAtomValue(canScaleAtom);
@@ -83,8 +86,8 @@ export default function GuidedEstimate({
         value={formatCurrency(total.CC)}
         caption={
           canScale
-            ? `per month · ${formatCost(range.min.CC)} – ${formatCurrency(range.max.CC)}`
-            : 'per month'
+            ? `per ${period.unit} · ${formatCost(range.min.CC)} – ${formatCurrency(range.max.CC)}`
+            : `per ${period.unit}`
         }
       />
 
@@ -165,8 +168,10 @@ export default function GuidedEstimate({
           </>
         )}
         <p className="guided-estimate-note">
-          Running all month ({hours} hours) at {formatCurrency(rate)} per
-          Capacity Unit.
+          {hours === MONTHLY_HOURS
+            ? `Running all month (${hours} hours)`
+            : `Running ${hours} hours`}{' '}
+          at {formatCurrency(rate)} per Capacity Unit.
         </p>
         {showUnpriced && (
           <p className="guided-estimate-note">

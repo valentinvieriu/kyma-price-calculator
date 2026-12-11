@@ -1,11 +1,14 @@
 import { CSSProperties, useId, useMemo, useState } from 'react';
 import { useAtomValue } from 'jotai';
-import { scenarioCategoriesAtom } from '../../state/costState';
 import { formatCU, formatCurrency } from '../../utils/format';
 import useWidth from '../common/useWidth';
-import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
-import { costLineGroupsAtom } from './costLines';
-import { buildCostFlow } from './costFlow';
+import {
+  compactCostFlowAtom,
+  costFlowTotalsAtom,
+  describeCostFlow,
+  denseCostFlowAtom,
+  fullCostFlowAtom,
+} from '../../state/breakdown/costFlow';
 import {
   layoutSankey,
   SankeyGraph,
@@ -196,21 +199,22 @@ export default function CostSankey({
   // Fit a dialog by layout (two caption lines, tighter rows), not by scaling.
   dense?: boolean;
 }) {
-  const groups = useAtomValue(costLineGroupsAtom);
-  const { totalCosts } = useAtomValue(scenarioCategoriesAtom).estimated;
+  const graph = useAtomValue(
+    detail === 'compact'
+      ? compactCostFlowAtom
+      : dense
+        ? denseCostFlowAtom
+        : fullCostFlowAtom,
+  );
+  const totals = useAtomValue(costFlowTotalsAtom);
   const hatchId = `cost-sankey-hatch${useId().replace(/:/g, '')}`;
-  const conversionRate = useAtomValue(applyConversionRateState);
   const [ref, width] = useWidth(detail === 'compact' ? 360 : 900);
   const [active, setActive] = useState<string | null>(null);
 
-  const layout = useMemo(() => {
-    const graph = buildCostFlow(
-      { groups, totalCosts, conversionRate },
-      detail,
-      dense,
-    );
-    return layoutSankey(graph, layoutOptions(graph, detail, width, dense));
-  }, [groups, totalCosts, conversionRate, detail, dense, width]);
+  const layout = useMemo(
+    () => layoutSankey(graph, layoutOptions(graph, detail, width, dense)),
+    [graph, detail, width, dense],
+  );
 
   // Captions are centred on their node and can reach past the drawing.
   const lineHeight = LINE_HEIGHT[detail];
@@ -219,7 +223,7 @@ export default function CostSankey({
     ({ column }) => column === layout.columns - 1,
   );
   const showTotal = detail === 'compact' && categories.length > 0;
-  const showPaid = conversionRate !== 1;
+  const { totalCU, totalCC, showPaid } = totals;
   const totalLines = showPaid ? 3 : 2;
   const totalY = showTotal
     ? Math.max(
@@ -242,11 +246,10 @@ export default function CostSankey({
   const height = bottom + 2 * inset;
 
   const charges = layout.nodes.filter(({ column }) => column === 0);
-  const description = `Cost flow: ${charges
-    .map(({ caption }) => caption.join(' '))
-    .join(', ')}. Total ${formatCU(totalCosts.CU)}${
-    showPaid ? `, you pay ${formatCurrency(totalCosts.CC)}` : ''
-  }.`;
+  const description = describeCostFlow(
+    charges.map(({ caption }) => caption),
+    totals,
+  );
 
   const isLit = (source: string, target: string, key: string) =>
     active === null || active === key || active === source || active === target;
@@ -289,7 +292,7 @@ export default function CostSankey({
                       style={fillStyle(color)}
                       className={lit ? undefined : 'cost-sankey-dim'}
                     >
-                      <title>{`${value.toFixed(2)} CU`}</title>
+                      <title>{formatCU(value)}</title>
                     </path>
                     {variant === 'scale-out' && lit && (
                       <path
@@ -346,8 +349,8 @@ export default function CostSankey({
               y={totalY}
               width={layout.width}
               lineHeight={lineHeight}
-              totalCU={totalCosts.CU}
-              paid={showPaid ? totalCosts.CC : undefined}
+              totalCU={totalCU}
+              paid={showPaid ? totalCC : undefined}
             />
           )}
         </svg>

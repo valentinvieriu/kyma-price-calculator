@@ -18,6 +18,7 @@ import {
   Text,
 } from '@ui5/webcomponents-react';
 import '@ui5/webcomponents-fiori/dist/illustrations/UnableToLoad.js';
+import { describeBillingPeriod } from '../../utils/billingPeriod';
 import config from '../../config.json';
 import useMediaQuery from '../../components/common/useMediaQuery';
 import { useDocumentTitle } from '../../utils/documentTitle';
@@ -27,7 +28,7 @@ import { ObjectPageTitleBar } from '../../components/PageLayout/PageTitle';
 import { AssumptionsContent } from '../../components/PageLayout/AssumptionsPanel';
 import CostRange from '../../components/Summary/CostRange';
 import CostSankey from '../../components/Summary/CostSankey';
-import { CostLineGroup, poolName } from '../../components/Summary/costLines';
+import { CostLineGroup, poolName } from '../../state/breakdown/costLines';
 import HelpLink from '../../components/common/HelpLink';
 import {
   nodeHourlyRate,
@@ -163,6 +164,7 @@ function StatementCalculation({ statement }: { statement: Statement }) {
   }
 
   const running = hours ?? config.TimeConsumption.Default;
+  const period = describeBillingPeriod(running);
   return (
     <>
       <p className="summary-calc-lead">
@@ -176,14 +178,14 @@ function StatementCalculation({ statement }: { statement: Statement }) {
           // decimals show them exactly and the rows multiply out to the total.
           value={`${formatNumber(totalCU / running, 6)} CU/h`}
         />
+        <Row operator="×" label={period.hoursRowLabel} value={`${running} h`} />
         <Row
-          operator="×"
-          label="Running Hours per Month"
-          value={`${running} h`}
+          operator="="
+          label={period.usageRowLabel}
+          value={formatCU(totalCU)}
         />
-        <Row operator="=" label="Monthly Usage" value={formatCU(totalCU)} />
         <Row operator="×" label="Conversion Rate" value={rateValue} />
-        <Row operator="=" label="Monthly Cost" value={total} result />
+        <Row operator="=" label={period.costRowLabel} value={total} result />
       </div>
     </>
   );
@@ -330,7 +332,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 // What changing the cluster by one step would add: the prices behind the
-// charges, per month at this cluster's hours and price per unit.
+// charges, per billing period at this cluster's hours and price per unit.
 function UnitPrices() {
   const machines = useAtomValue(machineSetupsAtom);
   const hours = useAtomValue(timeConsumptionState);
@@ -393,6 +395,9 @@ export default function ExplainMode() {
 
   // A bill is named after its runtime.
   const billed = statement.source === 'usage';
+  const unitPeriod = describeBillingPeriod(
+    useAtomValue(timeConsumptionState),
+  ).unit;
   const title = billed
     ? `Cost Statement${statement.title ? ` · ${statement.title}` : ''}`
     : 'Cost Explanation';
@@ -443,13 +448,10 @@ export default function ExplainMode() {
     lines.some((line) => line.scaleOut),
   );
   const hours = statement.hours ?? config.TimeConsumption.Default;
-  const defaultHours = config.TimeConsumption.Default === hours;
-
+  // A bill keeps its own period; an estimate follows the billing duration.
   const period = billed
     ? statement.period
-    : defaultHours
-      ? ''
-      : `${hours} hours`;
+    : `per ${describeBillingPeriod(hours).unit}`;
   const facts = statement.meta;
   const mismatch = !!statement.check && checkDiffers(statement.check);
   const amount = formatCurrency(statement.totalCU * statement.rate);
@@ -457,7 +459,7 @@ export default function ExplainMode() {
   // estimate adds how far autoscaling can move it. A bill reads
   // "X € · October 1 – 31, 2026", an estimate "X € per month · A – B € with
   // autoscaling", like the other modes.
-  const perPeriod = billed ? ` · ${period}` : ` ${period || 'per month'}`;
+  const perPeriod = billed ? ` · ${period}` : ` ${period}`;
   const figures = (
     <>
       <strong>{amount}</strong>
@@ -555,7 +557,8 @@ export default function ExplainMode() {
                 <div className="statement-section">
                   <h3 className="statement-card-title">What One More Costs</h3>
                   <p className="statement-note">
-                    Per month, at this cluster&apos;s hours and price per unit.
+                    Per {unitPeriod}, at this cluster&apos;s hours and price per
+                    unit.
                   </p>
                   <UnitPrices />
                 </div>

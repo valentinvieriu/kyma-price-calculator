@@ -1,13 +1,8 @@
 import { formatCU } from '../../utils/format';
+import type { FormulaLine } from '../../state/nodes/formulaLine';
 import './Formula.css';
 
-export interface FormulaLine {
-  label?: string;
-  expression: string;
-  // Omitted for descriptive lines, e.g. what a node provides.
-  result?: number;
-  note?: string;
-}
+export type { FormulaLine };
 
 // Shows how a cost is derived, right next to the inputs that drive it, or
 // plain detail lines in the same style.

@@ -1,11 +1,14 @@
+import { atom } from 'jotai';
 import type { TotalCosts } from '../../calculatorFunctions/totalCosts/calculateTotalCosts';
 import { formatCU, formatCurrency, formatPercent } from '../../utils/format';
-import type { CostLineGroup } from './costLines';
+import { applyConversionRateState } from '../additionalConfig/applyConversionRateState';
+import { activeScenarioCategoriesAtom } from '../scenarioState';
+import { costLineGroupsAtom, type CostLineGroup } from './costLines';
 import type {
   SankeyGraph,
   SankeyLinkInput,
   SankeyNodeInput,
-} from './sankeyLayout';
+} from '../../components/Summary/sankeyLayout';
 
 export const TOTAL_COLOR = 'var(--sapNeutralColor, #788fa6)';
 export const PAY_COLOR = 'var(--sapBrandColor, #0070f2)';
@@ -163,3 +166,56 @@ export function buildCostFlow(
 
   return { nodes, links };
 }
+
+export interface CostFlowTotals {
+  totalCU: number;
+  totalCC: number;
+  // The flow is in CU; at a price other than 1 per CU the amount paid differs.
+  showPaid: boolean;
+}
+
+// Screen reader text for the diagram: the charges, the total and what you pay.
+export function describeCostFlow(
+  chargeCaptions: string[][],
+  { totalCU, totalCC, showPaid }: CostFlowTotals,
+) {
+  return `Cost flow: ${chargeCaptions
+    .map((caption) => caption.join(' '))
+    .join(', ')}. Total ${formatCU(totalCU)}${
+    showPaid ? `, you pay ${formatCurrency(totalCC)}` : ''
+  }.`;
+}
+
+const costFlowInputAtom = atom<CostFlowInput>((get) => ({
+  groups: get(costLineGroupsAtom),
+  totalCosts: get(activeScenarioCategoriesAtom).totalCosts,
+  conversionRate: get(applyConversionRateState),
+}));
+costFlowInputAtom.debugLabel = 'costFlowInputAtom';
+
+// One graph per level of detail, of the inspected scenario.
+export const compactCostFlowAtom = atom<SankeyGraph>((get) =>
+  buildCostFlow(get(costFlowInputAtom), 'compact'),
+);
+compactCostFlowAtom.debugLabel = 'compactCostFlowAtom';
+
+export const fullCostFlowAtom = atom<SankeyGraph>((get) =>
+  buildCostFlow(get(costFlowInputAtom), 'full'),
+);
+fullCostFlowAtom.debugLabel = 'fullCostFlowAtom';
+
+// The full graph with two caption lines per charge, for the dialog.
+export const denseCostFlowAtom = atom<SankeyGraph>((get) =>
+  buildCostFlow(get(costFlowInputAtom), 'full', true),
+);
+denseCostFlowAtom.debugLabel = 'denseCostFlowAtom';
+
+export const costFlowTotalsAtom = atom<CostFlowTotals>((get) => {
+  const { totalCosts, conversionRate } = get(costFlowInputAtom);
+  return {
+    totalCU: totalCosts.CU,
+    totalCC: totalCosts.CC,
+    showPaid: conversionRate !== 1,
+  };
+});
+costFlowTotalsAtom.debugLabel = 'costFlowTotalsAtom';

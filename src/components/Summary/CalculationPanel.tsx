@@ -1,21 +1,16 @@
 import { useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { Panel } from '@ui5/webcomponents-react';
-import config from '../../config.json';
-import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
-import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
-import { formatCost } from '../../utils/format';
+import { calculationViewAtom } from '../../state/breakdown/calculationView';
 import CalculationRows from './CalculationRows';
 import '../common/Disclosure.css';
 
 // How the total comes about, and the two assumptions behind it, which are set
 // in the Billing section.
 export default function CalculationPanel() {
-  const hours = useAtomValue(timeConsumptionState);
-  const rate = useAtomValue(applyConversionRateState);
+  const { hoursLabel, rateLabel } = useAtomValue(calculationViewAtom);
   const [collapsed, setCollapsed] = useState(true);
 
-  const rateLabel = `${formatCost(rate)} ${config.CurrencyCode}/CU`;
   return (
     <Panel
       className="summary-calculation disclosure"
@@ -34,7 +29,8 @@ export default function CalculationPanel() {
             How This Is Calculated
           </button>
           <span className="summary-calc-settings">
-            {hours} h<span aria-hidden="true"> · </span>
+            {hoursLabel}
+            <span aria-hidden="true"> · </span>
             {rateLabel}
           </span>
         </div>

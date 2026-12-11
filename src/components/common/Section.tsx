@@ -2,6 +2,8 @@ import { ReactNode, useId } from 'react';
 import { useAtomValue } from 'jotai';
 import { Title, Toolbar } from '@ui5/webcomponents-react';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
+import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
+import { describeBillingPeriod } from '../../utils/billingPeriod';
 import { formatCurrency } from '../../utils/format';
 import './Section.css';
 
@@ -31,6 +33,7 @@ export default function Section({
   children,
 }: Props) {
   const rate = useAtomValue(applyConversionRateState);
+  const period = describeBillingPeriod(useAtomValue(timeConsumptionState));
   const titleId = useId();
   return (
     <section id={id} className="section" aria-labelledby={titleId}>
@@ -48,7 +51,7 @@ export default function Section({
                 className={`section-subtotal${subtotal === 0 ? ' section-subtotal--zero' : ''}`}
               >
                 {formatCurrency(subtotal * rate)}
-                <span className="section-subtotal-unit"> / month</span>
+                <span className="section-subtotal-unit"> {period.perUnit}</span>
               </span>
               {optional && <span className="caption">Optional</span>}
             </span>

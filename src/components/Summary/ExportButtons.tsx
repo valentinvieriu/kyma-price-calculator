@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from 'jotai';
 import { Menu, MenuItem, ToolbarButton } from '@ui5/webcomponents-react';
-import exportToFile, { ExportFormat } from './exportToFile';
+import exportToFile, { EXPORT_FORMATS } from '../../export/exportToFile';
 import { costReportAtom } from '../../state/costState';
 
-const FORMATS = [ExportFormat.CSV, ExportFormat.XLSX];
+const FORMATS = EXPORT_FORMATS;
 
 // One compact menu, in the page header's toolbar so it stays reachable however
 // long the page gets. The menu itself sits outside the toolbar, which only

@@ -22,6 +22,7 @@ const custom: ConfigSnapshot = {
     {
       machineType: generalPurpose.value,
       vmSize: generalPurpose.VMSizeOptions[1].value,
+      autoscaling: false,
       nodes: 10,
       maxNodes: 10,
       extraVolumeGib: 64,
@@ -30,6 +31,7 @@ const custom: ConfigSnapshot = {
     {
       machineType: computeOptimized.value,
       vmSize: computeOptimized.VMSizeOptions[2].value,
+      autoscaling: false,
       nodes: 5,
       maxNodes: 5,
       extraVolumeGib: 0,
@@ -105,8 +107,20 @@ describe('configSnapshotAtom', () => {
     store.set(configSnapshotAtom, {
       ...custom,
       pools: [
-        { ...custom.pools[0], nodes: 10, maxNodes: 4, loadPercent: -5 },
-        { ...custom.pools[1], nodes: 2, maxNodes: 9999, loadPercent: 250 },
+        {
+          ...custom.pools[0],
+          autoscaling: true,
+          nodes: 10,
+          maxNodes: 4,
+          loadPercent: -5,
+        },
+        {
+          ...custom.pools[1],
+          autoscaling: true,
+          nodes: 2,
+          maxNodes: 9999,
+          loadPercent: 250,
+        },
       ],
     });
 
@@ -121,7 +135,7 @@ describe('configSnapshotAtom', () => {
     const legacy = {
       ...custom,
       pools: custom.pools.map(
-        ({ maxNodes: _, loadPercent: __, ...pool }) => pool,
+        ({ maxNodes: _, loadPercent: __, autoscaling: ___, ...pool }) => pool,
       ),
     } as unknown as ConfigSnapshot;
     store.set(configSnapshotAtom, legacy);
@@ -136,6 +150,48 @@ describe('configSnapshotAtom', () => {
       0, 0,
     ]);
     expect(store.get(totalCostsAtom).CU).toBeCloseTo(8335.35, 10);
+  });
+});
+
+describe('scaling mode', () => {
+  test('derives the mode from the maximum in links without the flag', () => {
+    const withoutFlag = ({
+      autoscaling: _,
+      ...pool
+    }: ConfigSnapshot['pools'][0]) => pool;
+    store.set(configSnapshotAtom, {
+      ...custom,
+      pools: [
+        { ...withoutFlag(custom.pools[0]), nodes: 3, maxNodes: 8 },
+        withoutFlag(custom.pools[1]),
+      ],
+    });
+
+    const [base, extra] = store.get(configSnapshotAtom).pools;
+    expect(base.autoscaling).toBe(true);
+    expect(extra.autoscaling).toBe(false);
+  });
+
+  test('keeps an autoscaling pool that has no headroom yet', () => {
+    store.set(configSnapshotAtom, {
+      ...custom,
+      pools: [{ ...custom.pools[0], autoscaling: true, nodes: 4, maxNodes: 4 }],
+    });
+
+    const [base] = store.get(configSnapshotAtom).pools;
+    expect(base.autoscaling).toBe(true);
+    expect(store.get(baseMachineSetupState).autoscaling).toBe(true);
+  });
+
+  test('forces a fixed-size pool onto its minimum', () => {
+    store.set(configSnapshotAtom, {
+      ...custom,
+      pools: [
+        { ...custom.pools[0], autoscaling: false, nodes: 4, maxNodes: 9 },
+      ],
+    });
+
+    expect(store.get(configSnapshotAtom).pools[0].maxNodes).toBe(4);
   });
 });
 

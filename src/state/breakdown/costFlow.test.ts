@@ -1,7 +1,17 @@
+import { createStore } from 'jotai';
 import { describe, expect, test } from 'vite-plus/test';
-import { buildCostFlow, CostFlowInput } from './costFlow';
+import { applyConversionRateState } from '../additionalConfig/applyConversionRateState';
+import { selectedScenarioAtom } from '../scenarioState';
+import {
+  buildCostFlow,
+  compactCostFlowAtom,
+  CostFlowInput,
+  costFlowTotalsAtom,
+  describeCostFlow,
+  fullCostFlowAtom,
+} from './costFlow';
 import { poolStep } from './costLines';
-import { BASE_STEP } from '../common/categoryColors';
+import { BASE_STEP } from './categoryColors';
 
 // The worked example from docs/pricing-explained.md ("Sam's team").
 const sam: CostFlowInput = {
@@ -156,5 +166,67 @@ describe('buildCostFlow dense', () => {
     const charges = graph.nodes.filter(({ column }) => column === 0);
     expect(charges.every(({ caption }) => caption.length === 2)).toBe(true);
     expect(charges[0].caption[1]).toMatch(/^3 nodes · .*777/);
+  });
+});
+
+describe('describeCostFlow', () => {
+  const captions = [
+    ['Base pool', '3 nodes · 777,60 CU'],
+    ['Redis', '81,90 CU'],
+  ];
+
+  test('lists the charges and the total', () => {
+    expect(
+      describeCostFlow(captions, {
+        totalCU: 859.5,
+        totalCC: 859.5,
+        showPaid: false,
+      }),
+    ).toBe(
+      'Cost flow: Base pool 3 nodes · 777,60 CU, Redis 81,90 CU. Total 859,50 CU.',
+    );
+  });
+
+  test('adds what you pay at a price other than 1 per CU', () => {
+    expect(
+      describeCostFlow(captions, {
+        totalCU: 859.5,
+        totalCC: 687.6,
+        showPaid: true,
+      }),
+    ).toBe(
+      'Cost flow: Base pool 3 nodes · 777,60 CU, Redis 81,90 CU. Total 859,50 CU, you pay 687,60 €.',
+    );
+  });
+});
+
+describe('cost flow atoms', () => {
+  test('build the compact and full graphs of the inspected scenario', () => {
+    const store = createStore();
+    store.set(selectedScenarioAtom, 'min');
+    const compact = store.get(compactCostFlowAtom);
+    expect(compact.nodes.some(({ id }) => id === 'total')).toBe(false);
+    expect(flowInto(compact, 'nodes-cost')).toBeCloseTo(777.6);
+
+    const full = store.get(fullCostFlowAtom);
+    expect(flowInto(full, 'total')).toBeCloseTo(777.6);
+    // At 1 per CU the total already is what you pay: no stage for it.
+    expect(full.nodes.some(({ id }) => id === 'pay')).toBe(false);
+
+    store.set(selectedScenarioAtom, 'max');
+    expect(flowInto(store.get(fullCostFlowAtom), 'total')).toBeCloseTo(5184);
+  });
+
+  test('report the totals and whether the price differs from 1 per CU', () => {
+    const store = createStore();
+    store.set(selectedScenarioAtom, 'min');
+    expect(store.get(costFlowTotalsAtom)).toMatchObject({
+      totalCU: expect.closeTo(777.6, 6),
+      showPaid: false,
+    });
+    store.set(applyConversionRateState, 0.5);
+    const totals = store.get(costFlowTotalsAtom);
+    expect(totals.showPaid).toBe(true);
+    expect(totals.totalCC).toBeCloseTo(388.8, 6);
   });
 });

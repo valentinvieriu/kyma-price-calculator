@@ -22,6 +22,9 @@ import { redisState } from './additionalConfig/redisState';
 export interface PoolSnapshot {
   machineType: string;
   vmSize: string;
+  // Absent in links from before the toggle existed: scaling then meant a
+  // maximum above the minimum.
+  autoscaling?: boolean;
   // Autoscaler minimum and maximum.
   nodes: number;
   maxNodes: number;
@@ -48,6 +51,7 @@ export const DEFAULT_SNAPSHOT: ConfigSnapshot = {
     {
       machineType: machineTypes[0].value,
       vmSize: machineTypes[0].VMSizeOptions[0].value,
+      autoscaling: true,
       nodes: AutoScalerMin.Default,
       maxNodes: AutoScalerMax.Default,
       extraVolumeGib: AdditionalNodeVolume.Default,
@@ -68,6 +72,7 @@ function toPoolSnapshot(machine: MachineSetup): PoolSnapshot {
   return {
     machineType: machine.machineType.value,
     vmSize: machine.VMSize.value,
+    autoscaling: machine.autoscaling,
     nodes: machine.minAutoscaler,
     maxNodes: machine.maxAutoscaler,
     extraVolumeGib: machine.additionalVolumeGib,
@@ -85,6 +90,7 @@ function toMachineSetup(pool: PoolSnapshot, id: string): MachineSetup {
     VMSize:
       machineType.VMSizeOptions.find(({ value }) => value === pool.vmSize) ??
       machineType.VMSizeOptions[0],
+    autoscaling: pool.autoscaling ?? pool.maxNodes > pool.nodes,
     minAutoscaler: pool.nodes,
     maxAutoscaler: Math.max(pool.nodes, pool.maxNodes),
     additionalVolumeGib: pool.extraVolumeGib,
@@ -169,17 +175,24 @@ function sanitizeSnapshot(snapshot: ConfigSnapshot): ConfigSnapshot {
   });
   const sanitizePool = (pool: PoolSnapshot, isBase: boolean) => {
     const nodes = clamp(pool.nodes, nodeBounds(isBase));
+    // Links from before the maximum existed: Kyma's default for the base
+    // pool, a fixed size for worker node pools (they have no default).
+    const maxNodes = clamp(pool.maxNodes, {
+      ...AutoScalerMax,
+      Default: isBase ? Math.max(nodes, AutoScalerMax.Default) : nodes,
+      Min: nodes,
+    });
+    const autoscaling =
+      typeof pool.autoscaling === 'boolean'
+        ? pool.autoscaling
+        : maxNodes > nodes;
     return {
       machineType: isBase ? machineTypes[0].value : String(pool.machineType),
       vmSize: String(pool.vmSize),
+      autoscaling,
       nodes,
-      // Links from before the maximum existed: Kyma's default for the base
-      // pool, a fixed size for worker node pools (they have no default).
-      maxNodes: clamp(pool.maxNodes, {
-        ...AutoScalerMax,
-        Default: isBase ? Math.max(nodes, AutoScalerMax.Default) : nodes,
-        Min: nodes,
-      }),
+      // A fixed-size pool has no room to scale, whatever the link said.
+      maxNodes: autoscaling ? maxNodes : nodes,
       extraVolumeGib: clamp(
         pool.extraVolumeGib,
         gibBounds(AdditionalNodeVolume),

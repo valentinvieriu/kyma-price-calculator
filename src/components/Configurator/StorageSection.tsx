@@ -1,23 +1,26 @@
+import { ANCHORS } from '../anchors';
 import { ReactNode, useId, useState } from 'react';
 import { PrimitiveAtom, useAtom, useAtomValue } from 'jotai';
 import { Label } from '@ui5/webcomponents-react';
 import config from '../../config.json';
-import {
-  storageCostBreakdownAtom,
-  storageCostsAtom,
-} from '../../state/costState';
+import { storageCostBreakdownAtom } from '../../state/costState';
+import { activeNodeVolumeAtom } from '../../state/scenarioState';
+import { storageGroupsAtom } from '../../state/storage/storageGroupsState';
 import { GiBQuantityState } from '../../state/storage/GiBQuantityState';
 import { nfsGiBQuantityState } from '../../state/storage/nfsGiBQuantityState';
 import { snapshotGiBQuantityState } from '../../state/storage/snapshotGiBQuantityState';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
-import { STORAGE_BLOCK_HOURLY_RATE } from '../../calculatorFunctions/rates';
 import {
   REQUESTED_SIZE_STEP_GIB,
   STORAGE_BLOCK_SIZE_GIB,
-  toBillableBlocks,
 } from '../../calculatorFunctions/storageCosts/storageBlocks';
-import { formatCU, formatNumber, plural } from '../../utils/format';
-import billedSizeNote from '../common/billedSizeNote';
+import {
+  BLOCK_RATE_LABEL,
+  FREE_STORAGE_BLOCKS,
+  FREE_STORAGE_GIB,
+  storageRowView,
+} from '../../calculatorFunctions/storageCosts/storageRowView';
+import { formatCU } from '../../utils/format';
 import Formula from '../common/Formula';
 import HelpLink from '../common/HelpLink';
 import HintToggle from '../common/HintToggle';
@@ -25,9 +28,8 @@ import NumberInput from '../common/NumberInput';
 import Section from '../common/Section';
 import './StorageSection.css';
 
-const FREE_BLOCKS = config.Storage.FreeStorageBlocks;
-const FREE_GIB = FREE_BLOCKS * STORAGE_BLOCK_SIZE_GIB;
-const blockRate = `${formatNumber(STORAGE_BLOCK_HOURLY_RATE)} CU/h`;
+const FREE_BLOCKS = FREE_STORAGE_BLOCKS;
+const FREE_GIB = FREE_STORAGE_GIB;
 
 interface RangeSettings {
   Min: number;
@@ -104,15 +106,12 @@ function StorageRow({
 }: RowProps) {
   const [gib, setGib] = useAtom(quantityAtom);
   const hours = useAtomValue(timeConsumptionState);
-  const blocks = toBillableBlocks(gib);
-  const billed = Math.max(0, blocks - freeBlocks);
-
-  const blockCount =
-    freeBlocks > 0 && blocks > 0
-      ? `(${blocks} − ${freeBlocks} free) blocks`
-      : plural(billed, 'block');
-  const factor = multiplier !== 1 ? ` × ${multiplier}` : '';
-  const note = billedSizeNote(gib);
+  const { note, expression } = storageRowView({
+    gib,
+    freeBlocks,
+    multiplier,
+    hours,
+  });
   const entered = Math.max(0, gib - includedGib);
 
   return (
@@ -137,38 +136,31 @@ function StorageRow({
           </div>
         )}
         {note && <div className="field-note">{note}</div>}
-        {gib > 0 && (
-          <Formula
-            lines={[
-              {
-                expression: `${blockCount}${factor} × ${blockRate} × ${hours} h`,
-                result: cost,
-              },
-            ]}
-          />
-        )}
+        {expression && <Formula lines={[{ expression, result: cost }]} />}
       </div>
     </div>
   );
 }
 
 export default function StorageSection() {
-  const subtotal = useAtomValue(storageCostsAtom);
+  const groups = useAtomValue(storageGroupsAtom);
   const breakdown = useAtomValue(storageCostBreakdownAtom);
+  // Extra node disks follow the inspected autoscaling scenario.
+  const nodeVolume = useAtomValue(activeNodeVolumeAtom);
 
   return (
     <Section
-      id="storage-section"
+      id={ANCHORS.storage}
       title="Storage"
       description={
         <>
           Where your applications keep data, and copies of it. Billed in{' '}
-          {STORAGE_BLOCK_SIZE_GIB} GiB blocks at {blockRate} per block.
-          {breakdown.nodeVolume > 0 &&
-            ` Includes ${formatCU(breakdown.nodeVolume)} for extra node disks, set in each pool.`}
+          {STORAGE_BLOCK_SIZE_GIB} GiB blocks at {BLOCK_RATE_LABEL} per block.
+          {nodeVolume > 0 &&
+            ` Includes ${formatCU(nodeVolume)} for extra node disks, set in each pool.`}
         </>
       }
-      subtotal={subtotal}
+      subtotal={groups.total}
       optional
     >
       <StorageRow

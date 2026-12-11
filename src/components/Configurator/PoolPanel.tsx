@@ -12,39 +12,35 @@ import {
   ToolbarButton,
 } from '@ui5/webcomponents-react';
 import config from '../../config.json';
-import { MachineSetup, MachineType } from '../../state/nodes/machineSetupState';
-import { loadProfile, loadProfileLabel } from '../../state/nodes/loadProfiles';
+import { MachineSetup } from '../../state/nodes/machineSetupState';
 import { PoolCosts } from '../../state/costState';
+import { effectiveScenarioAtom } from '../../state/scenarioState';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
-import calculateDefaultVolumeSize from '../../calculatorFunctions/defaultVolumeSize/calculateDefaultVolumeSize';
-import {
-  NODE_VOLUME_BLOCK_HOURLY_RATE,
-  nodeHourlyRate,
-} from '../../calculatorFunctions/rates';
-import {
-  REQUESTED_SIZE_STEP_GIB,
-  STORAGE_BLOCK_SIZE_GIB,
-  toBillableBlocks,
-} from '../../calculatorFunctions/storageCosts/storageBlocks';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
+import { REQUESTED_SIZE_STEP_GIB } from '../../calculatorFunctions/storageCosts/storageBlocks';
+import billedSizeNote from '../../calculatorFunctions/storageCosts/billedSizeNote';
+import { poolFormula } from '../../state/nodes/poolFormula';
+import { poolHeaderView } from '../../state/nodes/poolHeaderView';
+import { SCENARIO_NAMES } from '../../state/nodes/scenarioNames';
+import { includedDiskGib } from '../../state/nodes/poolResourceText';
 import {
-  formatCU,
-  formatCurrency,
-  formatNumber,
-  plural,
-} from '../../utils/format';
-import billedSizeNote from '../common/billedSizeNote';
+  maxToRemember,
+  withMachineType,
+  withMinNodes,
+  withScalingMode,
+  withVMSize,
+} from '../../state/nodes/poolTransitions';
+import { vmSizeOptions } from '../../state/nodes/vmSizeOptions';
+import { formatCU, formatCurrency } from '../../utils/format';
 import Field from '../common/Field';
-import Formula, { FormulaLine } from '../common/Formula';
+import Formula from '../common/Formula';
 import HelpLink from '../common/HelpLink';
 import NumberInput from '../common/NumberInput';
 import LoadProfileField from './LoadProfileField';
-import { nodeResourcesLine, resourceSummary } from './PoolResources';
-import { poolResources } from '../../calculatorFunctions/resources/calculateResources';
 import '../common/Disclosure.css';
 import './PoolPanel.css';
 
-const machineTypes: MachineType[] = config.nodeConfig.MachineTypes;
+const machineTypes = config.nodeConfig.MachineTypes;
 const { AutoScalerMin, AutoScalerMax, AdditionalNodeVolume } =
   config.nodeConfig;
 
@@ -59,9 +55,6 @@ interface Props {
   showCost?: boolean;
 }
 
-export const vmSizeLabel = ({ VMSize }: MachineSetup) =>
-  `${VMSize.vcpus} vCPU · ${VMSize.memoryGib} GiB RAM`;
-
 export default function PoolPanel({
   id,
   title,
@@ -70,79 +63,32 @@ export default function PoolPanel({
   onRemove,
   showCost = true,
 }: Props) {
-  const { machine, computeCosts, scenarios } = pool;
+  const { machine, scenarios } = pool;
   const isBase = !onRemove;
   // The arithmetic is there to check the price, not to read on every edit.
   const [formulaCollapsed, setFormulaCollapsed] = useState(true);
   const hours = useAtomValue(timeConsumptionState);
   const conversionRate = useAtomValue(applyConversionRateState);
+  const scenario = useAtomValue(effectiveScenarioAtom);
   const percent = machine.loadPercent;
+  // Autoscaling is the user's choice; whether it has room to scale out is
+  // what decides the costs shown.
+  const { autoscaling } = machine;
+  // The maximum from before switching to fixed size, so switching back to
+  // autoscaling restores it without forcing re-entry.
+  const [savedMax, setSavedMax] = useState<number | null>(null);
   const update = (changes: Partial<MachineSetup>) =>
     updateMachine({ ...machine, ...changes });
-  // A higher minimum pulls the maximum along, it can never be below.
-  const updateMin = (minAutoscaler: number) =>
-    update({
-      minAutoscaler,
-      maxAutoscaler: Math.max(minAutoscaler, machine.maxAutoscaler),
-    });
-
-  const rate = nodeHourlyRate(
-    machine.VMSize.computeUnits,
-    machine.machineType.multiple,
-  );
-  const includedVolume = calculateDefaultVolumeSize(
-    machine.VMSize.vcpus,
-    machine.VMSize.memoryGib,
-  );
-  const extraBlocks = toBillableBlocks(machine.additionalVolumeGib);
-  const canScale = machine.maxAutoscaler > machine.minAutoscaler;
-  const nodes = plural(machine.minAutoscaler, 'node');
-  const nodesLine = (count: string) =>
-    `${count} × ${formatNumber(rate)} CU/h × ${hours} h`;
-
-  const formula: FormulaLine[] = [nodeResourcesLine(machine)];
-  if (!canScale) {
-    formula.push({
-      label: 'Nodes',
-      expression: nodesLine(nodes),
-      result: computeCosts,
-    });
-  } else {
-    formula.push(
-      {
-        label: 'Minimum',
-        expression: nodesLine(nodes),
-        result: scenarios.min.compute,
-        note: 'if load never scales it out',
-      },
-      {
-        label: 'Maximum',
-        expression: nodesLine(plural(machine.maxAutoscaler, 'node')),
-        result: scenarios.max.compute,
-        note: 'if load keeps it fully scaled',
-      },
-      {
-        label: 'Estimated',
-        expression: nodesLine(
-          `${formatNumber(scenarios.estimated.nodes, 2)} nodes on average`,
-        ),
-        result: computeCosts,
-        note: loadProfile(percent)
-          ? `${loadProfileLabel(percent)}: ${percent} % of the time at maximum`
-          : `${percent} % of the time at maximum`,
-      },
+  const setScalingMode = (mode: 'fixed' | 'autoscaling') => {
+    if (mode === 'fixed') setSavedMax(maxToRemember(machine, savedMax));
+    updateMachine(
+      withScalingMode(machine, mode, { isBase, previousMax: savedMax }),
     );
-  }
-  if (extraBlocks > 0) {
-    formula.push({
-      label: 'Extra disk',
-      expression: `${nodes} × ${plural(extraBlocks, 'block')} (${extraBlocks * STORAGE_BLOCK_SIZE_GIB} GiB) × ${formatNumber(NODE_VOLUME_BLOCK_HOURLY_RATE)} CU/h × ${hours} h`,
-      result: scenarios.min.volume,
-      note: canScale
-        ? `billed as storage, up to ${formatCU(scenarios.max.volume)} at maximum`
-        : 'billed as storage',
-    });
-  }
+  };
+
+  const header = poolHeaderView(pool, scenario);
+  const canScale = Boolean(header.range);
+  const formula = poolFormula(pool, hours, scenario);
 
   return (
     <section id={id} className="pool" aria-labelledby={`${id}-title`}>
@@ -153,21 +99,18 @@ export default function PoolPanel({
               {title}
             </Title>
             <Tag design="Neutral" hideStateIcon>
-              {machine.machineType.value}
+              {header.machineType}
             </Tag>
           </div>
-          <span className="pool-header-summary">
-            {resourceSummary(poolResources(machine))}
-            {canScale && ` · scales to ${machine.maxAutoscaler} nodes`}
-          </span>
+          <span className="pool-header-summary">{header.summary}</span>
         </div>
         {showCost && (
           <span className="pool-header-cost">
-            {formatCurrency(computeCosts * conversionRate)}
+            {formatCurrency(scenarios[scenario].compute * conversionRate)}
             <span className="pool-header-range">
               {canScale
-                ? `up to ${formatCurrency(scenarios.max.compute * conversionRate)}`
-                : formatCU(computeCosts)}
+                ? `${scenario === 'estimated' ? '' : `${SCENARIO_NAMES[scenario]} · `}up to ${formatCurrency(scenarios.max.compute * conversionRate)}`
+                : formatCU(scenarios[scenario].compute)}
             </span>
           </span>
         )}
@@ -197,17 +140,14 @@ export default function PoolPanel({
                 id={`${id}-machine-type`}
                 className="pool-machine-type"
                 accessibleName="Machine type"
-                onSelectionChange={(event) => {
-                  const value = event.detail.selectedItems[0]?.dataset.value;
-                  const selected = machineTypes.find((t) => t.value === value);
-                  // VM sizes differ per machine type, so reset to the first one.
-                  if (selected) {
-                    update({
-                      machineType: selected,
-                      VMSize: selected.VMSizeOptions[0],
-                    });
-                  }
-                }}
+                onSelectionChange={(event) =>
+                  updateMachine(
+                    withMachineType(
+                      machine,
+                      event.detail.selectedItems[0]?.dataset.value,
+                    ),
+                  )
+                }
               >
                 {machineTypes.map(({ value }) => (
                   <SegmentedButtonItem
@@ -233,30 +173,58 @@ export default function PoolPanel({
               id={`${id}-vm-size`}
               className="vm-size-select"
               value={machine.VMSize.value}
-              onChange={(event) => {
-                const selected = machine.machineType.VMSizeOptions.find(
-                  ({ value }) => value === event.detail.selectedOption.value,
-                );
-                if (selected) update({ VMSize: selected });
-              }}
+              onChange={(event) =>
+                updateMachine(
+                  withVMSize(machine, event.detail.selectedOption.value),
+                )
+              }
             >
-              {machine.machineType.VMSizeOptions.map((size) => (
-                <Option
-                  key={size.value}
-                  value={size.value}
-                  additionalText={`${calculateDefaultVolumeSize(size.vcpus, size.memoryGib)} GiB disk · ${formatNumber(nodeHourlyRate(size.computeUnits, machine.machineType.multiple))} CU/h`}
-                >
-                  {`${size.vcpus} vCPU · ${size.memoryGib} GiB RAM`}
-                </Option>
-              ))}
+              {vmSizeOptions(machine.machineType).map(
+                ({ value, label, additionalText }) => (
+                  <Option
+                    key={value}
+                    value={value}
+                    additionalText={additionalText}
+                  >
+                    {label}
+                  </Option>
+                ),
+              )}
             </Select>
           </Field>
 
-          <Field label="Minimum Nodes" htmlFor={`${id}-nodes`}>
+          <Field label="Scaling" wide>
+            <SegmentedButton
+              id={`${id}-scaling-mode`}
+              className="pool-scaling-mode"
+              accessibleName={`${title} scaling mode`}
+              onSelectionChange={(event) => {
+                const mode = event.detail.selectedItems[0]?.dataset.mode;
+                if (mode === 'fixed' || mode === 'autoscaling') {
+                  setScalingMode(mode);
+                }
+              }}
+            >
+              <SegmentedButtonItem data-mode="fixed" selected={!autoscaling}>
+                Fixed size
+              </SegmentedButtonItem>
+              <SegmentedButtonItem
+                data-mode="autoscaling"
+                selected={autoscaling}
+              >
+                Autoscaling
+              </SegmentedButtonItem>
+            </SegmentedButton>
+          </Field>
+
+          <Field
+            label={autoscaling ? 'Minimum Nodes' : 'Nodes'}
+            htmlFor={`${id}-nodes`}
+          >
             <NumberInput
               id={`${id}-nodes`}
               value={machine.minAutoscaler}
-              setValue={updateMin}
+              setValue={(min) => updateMachine(withMinNodes(machine, min))}
               min={isBase ? AutoScalerMin.Min : AutoScalerMin.MinWorkerNodes}
               max={AutoScalerMin.Max}
               step={AutoScalerMin.Step}
@@ -264,17 +232,19 @@ export default function PoolPanel({
             />
           </Field>
 
-          <Field label="Maximum Nodes" htmlFor={`${id}-max-nodes`}>
-            <NumberInput
-              id={`${id}-max-nodes`}
-              value={machine.maxAutoscaler}
-              setValue={(maxAutoscaler) => update({ maxAutoscaler })}
-              min={machine.minAutoscaler}
-              max={AutoScalerMax.Max}
-              step={AutoScalerMax.Step}
-              unit="nodes"
-            />
-          </Field>
+          {autoscaling && (
+            <Field label="Maximum Nodes" htmlFor={`${id}-max-nodes`}>
+              <NumberInput
+                id={`${id}-max-nodes`}
+                value={machine.maxAutoscaler}
+                setValue={(maxAutoscaler) => update({ maxAutoscaler })}
+                min={machine.minAutoscaler}
+                max={AutoScalerMax.Max}
+                step={AutoScalerMax.Step}
+                unit="nodes"
+              />
+            </Field>
+          )}
 
           <Field
             label="Extra Disk per Node"
@@ -282,7 +252,8 @@ export default function PoolPanel({
             hint={
               <>
                 For container images and logs beyond the included{' '}
-                {includedVolume} GiB. Application data goes in Storage.{' '}
+                {includedDiskGib(machine)} GiB. Application data goes in
+                Storage.{' '}
                 <HelpLink docKey="additional-volume">
                   About additional node disk
                 </HelpLink>
@@ -304,8 +275,8 @@ export default function PoolPanel({
             />
           </Field>
 
-          {/* Without room to scale, the load does not change the bill. */}
-          {canScale && (
+          {/* A fixed-size pool has no load to estimate. */}
+          {autoscaling && (
             <LoadProfileField
               id={id}
               percent={percent}

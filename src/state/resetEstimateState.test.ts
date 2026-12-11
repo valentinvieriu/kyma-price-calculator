@@ -1,0 +1,131 @@
+import { createStore } from 'jotai';
+import { describe, expect, test } from 'vite-plus/test';
+import { GiBQuantityState } from './storage/GiBQuantityState';
+import { timeConsumptionState } from './additionalConfig/timeConsumptionState';
+import { configSnapshotAtom, DEFAULT_SNAPSHOT } from './configSnapshot';
+import {
+  canUndoResetAtom,
+  dismissResetUndoAtom,
+  resetEstimateAtom,
+  undoResetEstimateAtom,
+} from './resetEstimateState';
+import { selectedScenarioAtom } from './scenarioState';
+
+describe('resetEstimateAtom', () => {
+  test('restores the default configuration and the estimated scenario', () => {
+    const store = createStore();
+    store.set(GiBQuantityState, 256);
+    store.set(timeConsumptionState, 24);
+    store.set(selectedScenarioAtom, 'max');
+
+    store.set(resetEstimateAtom);
+
+    expect(store.get(GiBQuantityState)).toBe(
+      DEFAULT_SNAPSHOT.storage.standardGib,
+    );
+    expect(store.get(timeConsumptionState)).toBe(
+      DEFAULT_SNAPSHOT.hoursPerMonth,
+    );
+    expect(store.get(selectedScenarioAtom)).toBe('estimated');
+    expect(store.get(configSnapshotAtom).storage).toEqual(
+      DEFAULT_SNAPSHOT.storage,
+    );
+  });
+});
+
+describe('undoing a reset', () => {
+  const customise = () => {
+    const store = createStore();
+    store.set(GiBQuantityState, 256);
+    store.set(timeConsumptionState, 24);
+    store.set(selectedScenarioAtom, 'max');
+    return store;
+  };
+
+  test('offers nothing to undo before any reset', () => {
+    const store = customise();
+
+    expect(store.get(canUndoResetAtom)).toBe(false);
+  });
+
+  test('restores the configuration and scenario from before the reset', () => {
+    const store = customise();
+    const before = store.get(configSnapshotAtom);
+
+    store.set(resetEstimateAtom);
+    expect(store.get(canUndoResetAtom)).toBe(true);
+    expect(store.get(GiBQuantityState)).toBe(
+      DEFAULT_SNAPSHOT.storage.standardGib,
+    );
+
+    store.set(undoResetEstimateAtom);
+
+    expect(store.get(configSnapshotAtom)).toEqual(before);
+    expect(store.get(selectedScenarioAtom)).toBe('max');
+    expect(store.get(canUndoResetAtom)).toBe(false);
+  });
+
+  test('restores additional pools', () => {
+    const store = customise();
+    const before = store.get(configSnapshotAtom);
+    store.set(configSnapshotAtom, {
+      ...before,
+      pools: [
+        ...before.pools,
+        {
+          ...before.pools[0],
+          machineType: 'General Purpose',
+          nodes: 2,
+          maxNodes: 2,
+        },
+      ],
+    });
+    const withPool = store.get(configSnapshotAtom);
+
+    store.set(resetEstimateAtom);
+    expect(store.get(configSnapshotAtom).pools).toHaveLength(1);
+    store.set(undoResetEstimateAtom);
+
+    expect(store.get(configSnapshotAtom).pools).toHaveLength(
+      withPool.pools.length,
+    );
+  });
+
+  test('offers no undo when already at the defaults', () => {
+    const store = createStore();
+
+    store.set(resetEstimateAtom);
+
+    expect(store.get(canUndoResetAtom)).toBe(false);
+  });
+
+  test('a second reset at the defaults forgets the earlier backup', () => {
+    const store = customise();
+
+    store.set(resetEstimateAtom);
+    store.set(resetEstimateAtom);
+    store.set(undoResetEstimateAtom);
+
+    expect(store.get(GiBQuantityState)).toBe(
+      DEFAULT_SNAPSHOT.storage.standardGib,
+    );
+  });
+
+  test('withdraws the offer once the user edits the configuration', () => {
+    const store = customise();
+
+    store.set(resetEstimateAtom);
+    store.set(GiBQuantityState, 512);
+
+    expect(store.get(canUndoResetAtom)).toBe(false);
+  });
+
+  test('withdraws the offer when dismissed', () => {
+    const store = customise();
+
+    store.set(resetEstimateAtom);
+    store.set(dismissResetUndoAtom);
+
+    expect(store.get(canUndoResetAtom)).toBe(false);
+  });
+});

@@ -15,15 +15,15 @@ import exportToFile, {
   ExportRow,
   toCSV,
 } from './exportToFile';
-import { costReportAtom } from '../../state/costState';
+import { costReportAtom } from '../state/costState';
 import {
   additionalMachineSetupState,
   baseMachineSetupState,
   createMachineSetup,
-} from '../../state/nodes/machineSetupState';
-import { GiBQuantityState } from '../../state/storage/GiBQuantityState';
-import { redisState } from '../../state/additionalConfig/redisState';
-import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
+} from '../state/nodes/machineSetupState';
+import { GiBQuantityState } from '../state/storage/GiBQuantityState';
+import { redisState } from '../state/additionalConfig/redisState';
+import { applyConversionRateState } from '../state/additionalConfig/applyConversionRateState';
 
 vi.mock('xlsx', () => ({
   utils: {
@@ -113,7 +113,7 @@ describe('buildExportRows', () => {
     expect(loads).toEqual([
       ['Load profile', 'Steady'],
       ['Time at maximum', '0 %'],
-      ['Load profile', 'Steady'],
+      ['Load profile', 'Fixed size'],
       ['Time at maximum', '0 %'],
     ]);
     expect(valueOf(rows, 'Minimum total (CU)')).toBe('1392.30 CU');

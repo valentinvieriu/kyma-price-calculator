@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { Option, Select } from '@ui5/webcomponents-react';
 import config from '../../config.json';
-import { LOAD_PROFILES, loadProfile } from '../../state/nodes/loadProfiles';
+import {
+  hoursAtMax,
+  LOAD_PROFILES,
+  loadProfile,
+} from '../../state/nodes/loadProfiles';
 import { formatNumber } from '../../utils/format';
 import Field from '../common/Field';
 import NumberInput from '../common/NumberInput';
@@ -25,18 +29,33 @@ export default function LoadProfileField({
   setPercent,
 }: Props) {
   // Picking "Custom" keeps the current share but shows the number field, even
-  // when that share happens to match a profile.
+  // when that share happens to match a profile. External resets (Reset button
+  // or shared link) return the select to the matching profile.
   const [customPicked, setCustomPicked] = useState(false);
+  const [emitted, setEmitted] = useState(percent);
+  const [previous, setPrevious] = useState(percent);
+  if (percent !== previous) {
+    setPrevious(percent);
+    if (percent !== emitted) {
+      setEmitted(percent);
+      if (loadProfile(percent)) setCustomPicked(false);
+    }
+  }
   const profile = loadProfile(percent);
   const isCustom = customPicked || !profile;
-  const hoursAtMax = formatNumber((hours * percent) / 100, 1);
+  const atMax = formatNumber(hoursAtMax(hours, percent), 1);
+
+  const commitPercent = (next: number) => {
+    setEmitted(next);
+    setPercent(next);
+  };
 
   return (
     <Field
       label="Estimated Load"
       htmlFor={`${id}-load`}
       hint="How long the pool runs at its maximum. Billing counts node-hours, so this share sets the estimate between the minimum and the maximum."
-      note={`≈ ${hoursAtMax} of ${hours} h at maximum`}
+      note={`≈ ${atMax} of ${hours} h at maximum`}
     >
       <Select
         id={`${id}-load`}
@@ -45,7 +64,7 @@ export default function LoadProfileField({
         onChange={(event) => {
           const value = event.detail.selectedOption.value;
           setCustomPicked(value === CUSTOM);
-          if (value !== CUSTOM) setPercent(Number(value));
+          if (value !== CUSTOM) commitPercent(Number(value));
         }}
       >
         {LOAD_PROFILES.map((option) => (
@@ -64,7 +83,7 @@ export default function LoadProfileField({
         <NumberInput
           id={`${id}-load-percent`}
           value={percent}
-          setValue={setPercent}
+          setValue={commitPercent}
           min={TimeAtMax.Min}
           max={TimeAtMax.Max}
           step={TimeAtMax.Step}

@@ -71,7 +71,8 @@
   gap: 1rem 1.5rem;
 }
 
-.pool-machine-type {
+.pool-machine-type,
+.pool-scaling-mode {
   width: 100%;
 }
 

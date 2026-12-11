@@ -3,6 +3,10 @@ import { SegmentedButton, SegmentedButtonItem } from '@ui5/webcomponents-react';
 import config from '../../config.json';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
+import {
+  HOUR_PRESETS,
+  presetHours,
+} from '../../state/additionalConfig/billingText';
 import Field from '../common/Field';
 import NumberInput from '../common/NumberInput';
 import Section from '../common/Section';
@@ -10,30 +14,25 @@ import './BillingSection.css';
 
 const { TimeConsumption, ConversionRate, CurrencyCode } = config;
 
-// Common durations for a quick "what does this cost for…" check.
-const HOUR_PRESETS = [
-  { label: '1 day', hours: 24 },
-  { label: '1 week', hours: 7 * 24 },
-  { label: '1 month', hours: TimeConsumption.Default },
-];
-
 function HoursField() {
   const [hours, setHours] = useAtom(timeConsumptionState);
   return (
-    <Field label="Running Hours per Month" htmlFor="hours-input">
+    <Field label="Running Hours" htmlFor="hours-input">
       <SegmentedButton
         className="hours-presets"
         accessibleName="Running time presets"
         onSelectionChange={(event) => {
-          const selected = Number(event.detail.selectedItems[0]?.dataset.hours);
+          const selected = presetHours(
+            event.detail.selectedItems[0]?.dataset.hours,
+          );
           if (selected) setHours(selected);
         }}
       >
-        {HOUR_PRESETS.map(({ label, hours: presetHours }) => (
+        {HOUR_PRESETS.map(({ label, hours: presetValue }) => (
           <SegmentedButtonItem
             key={label}
-            data-hours={presetHours}
-            selected={hours === presetHours}
+            data-hours={presetValue}
+            selected={hours === presetValue}
           >
             {label}
           </SegmentedButtonItem>

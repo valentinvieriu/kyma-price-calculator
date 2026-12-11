@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import {
   Bar,
@@ -20,11 +20,21 @@ import {
 } from '../../components/PageLayout/PageTitle';
 import Snackbar from '../../components/common/Snackbar';
 import {
-  ConfigSnapshot,
   configSnapshotAtom,
-  DEFAULT_SNAPSHOT,
   isDefaultSnapshot,
 } from '../../state/configSnapshot';
+import {
+  canUndoResetAtom,
+  dismissResetUndoAtom,
+  resetEstimateAtom,
+  undoResetEstimateAtom,
+} from '../../state/resetEstimateState';
+import {
+  activeScenarioCategoriesAtom,
+  effectiveScenarioAtom,
+  selectedScenarioAtom,
+} from '../../state/scenarioState';
+import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
 import { historyPushAtom } from '../../state/modeState';
 import scrollToElement from '../../utils/scrollTo';
 import { clusterResources } from '../../calculatorFunctions/resources/calculateResources';
@@ -32,7 +42,6 @@ import {
   canScaleAtom,
   costRangeAtom,
   machineSetupsAtom,
-  totalCostsAtom,
 } from '../../state/costState';
 import { formatCost, formatCurrency, formatNumber } from '../../utils/format';
 import useMediaQuery from '../../components/common/useMediaQuery';
@@ -154,13 +163,33 @@ function useActiveSection() {
   return [active, choose] as const;
 }
 
-// The page's key figures for the title: the estimate with its range, and the
-// size of the cluster. (The Capacity Units are in the breakdown card.)
+// The total of the inspected autoscaling scenario with its billing period,
+// named when it is not the estimate: "Maximum: 5.184,00 € per month".
+function useTotalFigure() {
+  const { totalCosts } = useAtomValue(activeScenarioCategoriesAtom);
+  const scenario = useAtomValue(effectiveScenarioAtom);
+  const period = useAtomValue(billingPeriodAtom);
+  return {
+    prefix: scenario === 'estimated' ? '' : `${SCENARIO_LABELS[scenario]}: `,
+    total: formatCurrency(totalCosts.CC),
+    per: ` per ${period.unit}`,
+  };
+}
+
+const SCENARIO_LABELS = {
+  min: 'Minimum',
+  estimated: 'Estimated',
+  max: 'Maximum',
+};
+
+// The page's key figures for the title: the total of the inspected scenario
+// with its range, and the size of the cluster. (The Capacity Units are in the
+// breakdown card.)
 function TitleFigures() {
   const machines = useAtomValue(machineSetupsAtom);
-  const total = useAtomValue(totalCostsAtom);
   const range = useAtomValue(costRangeAtom);
   const canScale = useAtomValue(canScaleAtom);
+  const { prefix, total, per } = useTotalFigure();
   const min = clusterResources(machines);
   const max = clusterResources(machines, 'max');
   const nodes =
@@ -169,12 +198,37 @@ function TitleFigures() {
       : formatNumber(min.nodes);
   return (
     <>
-      <strong id="total-in-currency">{formatCurrency(total.CC)}</strong> per
-      month
+      {prefix}
+      <strong id="total-in-currency">{total}</strong>
+      {per}
       {canScale &&
         ` · ${formatCost(range.min.CC)} – ${formatCurrency(range.max.CC)} with autoscaling`}
       {` · ${nodes} ${nodes === '1' ? 'node' : 'nodes'}`}
     </>
+  );
+}
+
+// One line for a phone: the range is in the Cost Breakdown dialog.
+function CompactFigures() {
+  const { prefix, total, per } = useTotalFigure();
+  return (
+    <>
+      {prefix}
+      <strong id="total-in-currency">{total}</strong>
+      {per}
+    </>
+  );
+}
+
+// The phone footer's total.
+function FooterTotal() {
+  const { prefix, total, per } = useTotalFigure();
+  return (
+    <span className="advanced-footer-price">
+      {prefix}
+      {total}
+      {per}
+    </span>
   );
 }
 
@@ -183,24 +237,29 @@ function TitleFigures() {
 // inputs scroll below, and the breakdown stays beside them (below them on a
 // phone).
 export default function AdvancedMode() {
-  const [snapshot, setSnapshot] = useAtom(configSnapshotAtom);
+  const snapshot = useAtomValue(configSnapshotAtom);
+  const [scenario, setScenario] = useAtom(selectedScenarioAtom);
   const pushHistory = useSetAtom(historyPushAtom);
-  // What Reset replaced, while "Undo" is on offer.
-  const [undo, setUndo] = useState<ConfigSnapshot | null>(null);
-  const closeUndo = useCallback(() => setUndo(null), []);
+  // Reset and its undo live in state: while a reset can be undone, "Undo" is
+  // on offer.
+  const resetEstimate = useSetAtom(resetEstimateAtom);
+  const undoReset = useSetAtom(undoResetEstimateAtom);
+  const dismissUndo = useSetAtom(dismissResetUndoAtom);
+  const canUndo = useAtomValue(canUndoResetAtom);
+  // The other modes show the estimate, so the inspected scenario is this
+  // page's alone.
+  useEffect(() => () => setScenario('estimated'), [setScenario]);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
   // On a phone the breakdown card would be the last thing on the page, so a
   // footer carries the total and opens the card in a dialog instead.
   const compact = useMediaQuery('(max-width: 960px)');
   const phone = useMediaQuery('(max-width: 600px)');
   const [breakdownOpen, setBreakdownOpen] = useState(false);
-  const total = useAtomValue(totalCostsAtom);
 
   const reset = () => {
-    setUndo(snapshot);
     // A step of its own in the browser history, so Back also undoes it.
     pushHistory();
-    setSnapshot(DEFAULT_SNAPSHOT);
+    resetEstimate();
   };
 
   const showAssumptions = () => {
@@ -229,16 +288,10 @@ export default function AdvancedMode() {
   const { header, snappedHeading, subHeader, actionsBar } = usePageTitle({
     title: 'Cluster Configuration',
     figures: <TitleFigures />,
-    // One line on a phone: the range is in the Cost Breakdown dialog.
-    compactFigures: (
-      <>
-        <strong id="total-in-currency">{formatCurrency(total.CC)}</strong> per
-        month
-      </>
-    ),
+    compactFigures: <CompactFigures />,
     actions: <ExportButtons />,
     onReset: reset,
-    resetDisabled: isDefaultSnapshot(snapshot),
+    resetDisabled: isDefaultSnapshot(snapshot) && scenario === 'estimated',
   });
 
   return (
@@ -250,11 +303,7 @@ export default function AdvancedMode() {
         footerArea={
           <Bar
             design="FloatingFooter"
-            startContent={
-              <span className="advanced-footer-price">
-                {formatCurrency(total.CC)} per month
-              </span>
-            }
+            startContent={<FooterTotal />}
             endContent={
               <Button
                 design="Emphasized"
@@ -340,15 +389,15 @@ export default function AdvancedMode() {
           />
         </Dialog>
       )}
-      {undo && (
+      {canUndo && (
         <Snackbar
           message="Configuration reset"
           actionText="Undo"
           onAction={() => {
             pushHistory();
-            setSnapshot(undo);
+            undoReset();
           }}
-          onClose={closeUndo}
+          onClose={dismissUndo}
         />
       )}
     </FloorplanFrame>

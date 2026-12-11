@@ -5,22 +5,23 @@ import {
   PoolCosts,
   poolCostsAtom,
   storageCostBreakdownAtom,
-} from '../../state/costState';
-import { redisState } from '../../state/additionalConfig/redisState';
-import { GiBQuantityState } from '../../state/storage/GiBQuantityState';
-import { nfsGiBQuantityState } from '../../state/storage/nfsGiBQuantityState';
-import { snapshotGiBQuantityState } from '../../state/storage/snapshotGiBQuantityState';
-import { vmSizeLabel } from '../Configurator/PoolPanel';
+} from '../costState';
+import { vmSizeLabel } from '../nodes/machineSetupState';
+import { effectiveScenarioAtom } from '../scenarioState';
+import { redisState } from '../additionalConfig/redisState';
+import { GiBQuantityState } from '../storage/GiBQuantityState';
+import { nfsGiBQuantityState } from '../storage/nfsGiBQuantityState';
+import { snapshotGiBQuantityState } from '../storage/snapshotGiBQuantityState';
 import {
   BASE_STEP,
   CATEGORY_COLORS,
   CategoryKey,
   categoryShade,
   LIGHTEST_STEP,
-} from '../common/categoryColors';
+} from './categoryColors';
 import { formatNumber, plural } from '../../utils/format';
 import config from '../../config.json';
-import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
+import { timeConsumptionState } from '../additionalConfig/timeConsumptionState';
 import {
   NODE_VOLUME_BLOCK_HOURLY_RATE,
   nodeHourlyRate,
@@ -30,7 +31,6 @@ import {
   STORAGE_BLOCK_SIZE_GIB,
   toBillableBlocks,
 } from '../../calculatorFunctions/storageCosts/storageBlocks';
-
 import { CostCategory } from './costCategories';
 
 const FREE_BLOCKS = config.Storage.FreeStorageBlocks;
@@ -106,13 +106,18 @@ const blocks = (gib: number) => plural(toBillableBlocks(gib), 'block');
 export const poolName = (index: number) =>
   index === 0 ? 'Base Pool' : `Additional Pool ${index}`;
 
-// Each pool as its minimum and the nodes the autoscaler adds on average
-// under its load profile, so the chart shows what load adds to the bill.
-function poolLines(pools: PoolCosts[], hours: number): CostLine[] {
+// Each pool as its minimum and the nodes the autoscaler adds in the active
+// scenario, so the breakdown shows what load adds to the bill.
+function poolLines(
+  pools: PoolCosts[],
+  hours: number,
+  scenario: CostScenario,
+): CostLine[] {
   return pools.flatMap(({ machine, scenarios }, index) => {
     const step = poolStep(index, pools.length);
-    const { min, estimated } = scenarios;
-    const extraNodes = estimated.nodes - min.nodes;
+    const { min } = scenarios;
+    const active = scenarios[scenario];
+    const extraNodes = active.nodes - min.nodes;
     const rate = perHour(
       nodeHourlyRate(machine.VMSize.computeUnits, machine.machineType.multiple),
       hours,
@@ -130,12 +135,15 @@ function poolLines(pools: PoolCosts[], hours: number): CostLine[] {
       },
     ];
     if (extraNodes > 0) {
+      const decimals = Number.isInteger(extraNodes) ? 0 : 2;
+      const formattedExtra = formatNumber(extraNodes, decimals);
+      const when = scenario === 'max' ? 'at maximum' : 'on average';
       lines.push({
         text: `${poolName(index)} scale-out`,
         shortText: `${poolName(index)} scale-out`,
-        description: `+${formatNumber(extraNodes, 2)} nodes on average`,
-        formula: `${formatNumber(extraNodes, 2)} nodes on average × ${rate}`,
-        cu: estimated.compute - min.compute,
+        description: `+${formattedExtra} nodes ${when}`,
+        formula: `${formattedExtra} nodes ${when} × ${rate}`,
+        cu: active.compute - min.compute,
         color: categoryShade('nodes', scaleOutStep(step)),
         linkColor: linkShade('nodes', scaleOutStep(step)),
         scaleOut: true,
@@ -145,9 +153,10 @@ function poolLines(pools: PoolCosts[], hours: number): CostLine[] {
   });
 }
 
-// Every billed item, grouped like the configuration sections, as shown in the
-// cost flow, in the estimate.
+// Every billed item, grouped like the configuration sections, for the active
+// autoscaling scenario.
 export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
+  const scenario = get(effectiveScenarioAtom);
   const storage = get(storageCostBreakdownAtom);
   const redis = get(redisState);
   const redisCosts = get(additionalCostsAtom);
@@ -179,7 +188,7 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
       header: 'Worker Node Pools',
       color: CATEGORY_COLORS.nodes,
       linkColor: linkShade('nodes', BASE_STEP),
-      lines: poolLines(pools, hours),
+      lines: poolLines(pools, hours, scenario),
     },
     {
       id: 'storage-cost',
@@ -226,8 +235,8 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
           text: 'Extra node disk scale-out',
           shortText: 'Extra disk scale-out',
           description: 'Disks of the added nodes',
-          formula: `${formatNumber(diskBlocks('estimated') - diskBlocks('min'), 2)} blocks on average × ${diskRate}`,
-          cu: nodeVolume('estimated') - nodeVolume('min'),
+          formula: `${formatNumber(diskBlocks(scenario) - diskBlocks('min'), 2)} blocks ${scenario === 'max' ? 'at maximum' : 'on average'} × ${diskRate}`,
+          cu: nodeVolume(scenario) - nodeVolume('min'),
           color: storageShade(scaleOutStep(storageStep(3))),
           linkColor: storageLink(scaleOutStep(storageStep(3))),
           scaleOut: true,

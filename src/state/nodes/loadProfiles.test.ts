@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { averageNodes, loadProfileLabel, poolsLoadLabel } from './loadProfiles';
+import {
+  averageNodes,
+  hoursAtMax,
+  loadProfileLabel,
+  poolsLoadLabel,
+} from './loadProfiles';
 
 const pool = (
   minAutoscaler: number,
@@ -30,5 +35,11 @@ describe('load profiles', () => {
     expect(poolsLoadLabel([pool(3, 20, 12), pool(2, 4, 60)])).toBe(
       'Set per pool',
     );
+  });
+
+  test('turns a load share into hours at maximum', () => {
+    expect(hoursAtMax(730, 12)).toBeCloseTo(87.6, 10);
+    expect(hoursAtMax(730, 0)).toBe(0);
+    expect(hoursAtMax(730, 100)).toBe(730);
   });
 });

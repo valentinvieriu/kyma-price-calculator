@@ -20,6 +20,7 @@ import {
   guidedPlanAtom,
   isUntouched,
 } from './guidedState';
+import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
 import { examplePlan, examplePrice } from './GuidedStart';
 
 // The page's key figures in one line, for the title's subheading: the price
@@ -38,6 +39,7 @@ export default function useGuidedFigures(answers: GuidedAnswers | null): {
   const range = useAtomValue(costRangeAtom);
   const canScale = useAtomValue(canScaleAtom);
   const machines = useAtomValue(machineSetupsAtom);
+  const period = useAtomValue(billingPeriodAtom);
 
   if (!answers) {
     const exampleTotal = (
@@ -69,7 +71,7 @@ export default function useGuidedFigures(answers: GuidedAnswers | null): {
   const totalOnly = (
     <>
       {isUntouched(answers) && 'Example: '}
-      <strong>{formatCurrency(total.CC)}</strong> per month
+      <strong>{formatCurrency(total.CC)}</strong> per {period.unit}
     </>
   );
   return {

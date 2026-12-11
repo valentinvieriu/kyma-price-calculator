@@ -1,7 +1,8 @@
 import { utils, writeFile } from 'xlsx';
-import { CostReport } from '../../state/costState';
-import config from '../../config.json';
-import { loadProfileLabel } from '../../state/nodes/loadProfiles';
+import { CostReport } from '../state/costState';
+import config from '../config.json';
+import { canScaleOut } from '../state/nodes/machineSetupState';
+import { loadProfileLabel } from '../state/nodes/loadProfiles';
 
 export type ExportRow = (string | number)[];
 
@@ -9,6 +10,8 @@ export enum ExportFormat {
   CSV = 'CSV',
   XLSX = 'XLSX',
 }
+
+export const EXPORT_FORMATS = [ExportFormat.CSV, ExportFormat.XLSX];
 
 const FILE_NAME = 'Kyma-Price-Calculations';
 
@@ -26,14 +29,18 @@ export function buildExportRows(report: CostReport): ExportRow[] {
   // Node pools — one block per pool. Volume is billed under Storage, so pool
   // cost is compute only, estimated with the pool's load profile.
   report.pools.forEach(({ machine, computeCosts, scenarios }, index) => {
+    const canScale = canScaleOut(machine);
     rows.push(
       [index === 0 ? 'Base Pool' : `Additional Pool ${index}`],
       ['Machine type', machine.machineType.value],
       ['VM size', machine.VMSize.value],
       ['Minimum nodes', machine.minAutoscaler],
       ['Maximum nodes', machine.maxAutoscaler],
-      ['Load profile', loadProfileLabel(machine.loadPercent)],
-      ['Time at maximum', `${machine.loadPercent} %`],
+      [
+        'Load profile',
+        canScale ? loadProfileLabel(machine.loadPercent) : 'Fixed size',
+      ],
+      ['Time at maximum', canScale ? `${machine.loadPercent} %` : '0 %'],
       ['Extra node disk', `${machine.additionalVolumeGib} GiB`],
       ['Pool cost', cu(computeCosts)],
       ['Pool cost at maximum', cu(scenarios.max.compute)],
