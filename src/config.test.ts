@@ -60,7 +60,7 @@ describe('autoscaler max', () => {
 test('time at maximum is a percentage', () => {
   expect(config.TimeAtMax.Min).toBe(0);
   expect(config.TimeAtMax.Max).toBe(100);
-  expect(config.TimeAtMax.Default).toBe(12);
+  expect(config.TimeAtMax.Default).toBe(0);
 });
 
 test('storage UI steps match the billing block size', () => {

@@ -1,0 +1,205 @@
+/* Machines side by side, each as tall as its memory. Three sizes of drawing:
+   a few machines get labels inside, many become a grid of small boxes. */
+.cluster {
+  --machine-height: 11rem;
+  --machine-width: minmax(4.5rem, 9rem);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, var(--machine-width));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.cluster--medium {
+  --machine-height: 8rem;
+  --machine-width: minmax(2.5rem, 1fr);
+  gap: 0.5rem;
+}
+
+.cluster--small {
+  --machine-height: 4.5rem;
+  --machine-width: minmax(1.5rem, 1fr);
+  gap: 0.25rem;
+}
+
+.cluster-machine {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+/* Filled from the bottom: what the system keeps (hatched), the Kyma modules,
+   then the applications. What stays empty is free room. Heights are shares of
+   the box, so the blocks add up without gaps. */
+.cluster-machine-body {
+  display: flex;
+  flex-direction: column-reverse;
+  height: var(--machine-height);
+  border: 1.5px solid var(--kpc-machine-border);
+  border-radius: 0.5rem;
+  background: var(--sapTile_Background, #fff);
+  overflow: hidden;
+}
+
+.cluster--small .cluster-machine-body {
+  border-width: 1px;
+  border-radius: 0.25rem;
+}
+
+/* Hatched: the share the system keeps, not yours to use. */
+.cluster-reserved {
+  flex: none;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--kpc-reserved-line) 0 1px,
+    var(--kpc-reserved-base) 1px 5px
+  );
+}
+
+/* Solid colour, separated by a thin line; the label colour comes with it. */
+.cluster-part {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2px;
+  background: var(--part-color);
+  outline: 1px solid var(--sapTile_Background, #fff);
+  outline-offset: -1px;
+  overflow: hidden;
+}
+
+/* The modules are often a few pixels tall; a band this high still reads as a
+   band and not as a divider line. */
+.cluster-part--modules {
+  min-height: 0.375rem;
+}
+
+.cluster--compact .cluster-part--modules {
+  min-height: 0.25rem;
+}
+
+.cluster-part-label {
+  padding: 0 0.25rem;
+  color: var(--part-text);
+  font-family: var(--sapFontBoldFamily);
+  font-size: var(--sapFontSmallSize);
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.cluster-machine-caption {
+  color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Machine captions only where there is room to read them; labels inside the
+   blocks are left out by the component when a block is too short. */
+.cluster--medium .cluster-machine-caption,
+.cluster--small .cluster-machine-caption {
+  display: none;
+}
+
+/* Machines the autoscaler adds at busy times: outlined, not yet there. */
+.cluster-machine--peak .cluster-machine-body {
+  border-style: dashed;
+  border-color: var(--kpc-machine-peak);
+  background: none;
+}
+
+.cluster-more {
+  align-self: center;
+  grid-column: span 3;
+  color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+  white-space: nowrap;
+}
+
+.cluster-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cluster-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cluster-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--sapFontSmallSize);
+}
+
+.cluster-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.cluster-swatch {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.1875rem;
+  background: var(--part-color);
+}
+
+.cluster-swatch--modules {
+  --part-color: var(--kpc-modules);
+}
+
+.cluster-swatch--reserved {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--kpc-reserved-line) 0 1px,
+    var(--kpc-reserved-base) 1px 3px
+  );
+}
+
+/* Compact: a strip for a side card. Machines stay in one row (they wrap only
+   when there are many), about 80px tall, with the free-room captions left out
+   and the legend tightened. */
+.cluster--compact {
+  --machine-height: 5rem;
+  --machine-width: minmax(2.5rem, 1fr);
+  gap: 0.5rem;
+}
+
+.cluster--compact.cluster--small {
+  --machine-height: 3rem;
+  --machine-width: minmax(1.25rem, 1fr);
+  gap: 0.25rem;
+}
+
+.cluster--compact .cluster-machine-caption {
+  display: none;
+}
+
+.cluster-wrap--compact {
+  gap: 0.5rem;
+}
+
+.cluster-wrap--compact .cluster-legend {
+  gap: 0.125rem 0.75rem;
+}
+
+.cluster--compact.cluster--large {
+  --machine-width: minmax(2.5rem, 7rem);
+}

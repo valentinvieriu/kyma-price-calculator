@@ -7,7 +7,15 @@ export interface LoadProfile {
   description: string;
 }
 
+// "Steady" is the default and the same word Guided uses: a new estimate
+// starts at the pool's minimum, the price of the smallest cluster, in every
+// mode. The maximum still shows how far autoscaling could take it.
 export const LOAD_PROFILES: LoadProfile[] = [
+  {
+    label: 'Steady',
+    percent: 0,
+    description: 'Stays at the minimum; scales out only for rare spikes',
+  },
   {
     label: 'Daily peaks',
     percent: 12,

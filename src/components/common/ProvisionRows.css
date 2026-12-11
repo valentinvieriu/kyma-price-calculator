@@ -1,0 +1,45 @@
+.provision-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.provision-row {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.125rem 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--sapList_BorderColor, #e5e5e5);
+}
+
+.provision-row:last-child {
+  border-bottom: 0;
+}
+
+.provision-row dt {
+  color: var(--sapContent_LabelColor);
+}
+
+.provision-row dd {
+  margin: 0;
+  font-family: var(--sapFontBoldFamily);
+  font-variant-numeric: tabular-nums;
+}
+
+.provision-note {
+  margin-inline-start: 0.5rem;
+  color: var(--sapContent_LabelColor);
+  font-family: var(--sapFontFamily);
+  font-size: var(--sapFontSmallSize);
+}
+
+@media (max-width: 600px) {
+  .provision-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .provision-row dt {
+    grid-column: 1 / 3;
+  }
+}

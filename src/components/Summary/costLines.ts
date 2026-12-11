@@ -11,18 +11,56 @@ import { GiBQuantityState } from '../../state/storage/GiBQuantityState';
 import { nfsGiBQuantityState } from '../../state/storage/nfsGiBQuantityState';
 import { snapshotGiBQuantityState } from '../../state/storage/snapshotGiBQuantityState';
 import { vmSizeLabel } from '../Configurator/PoolPanel';
-import { CATEGORY_COLORS } from '../common/categoryColors';
-import { formatNumber } from '../../utils/format';
+import {
+  BASE_STEP,
+  CATEGORY_COLORS,
+  CategoryKey,
+  categoryShade,
+  LIGHTEST_STEP,
+} from '../common/categoryColors';
+import { formatNumber, plural } from '../../utils/format';
+import config from '../../config.json';
+import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
+import {
+  NODE_VOLUME_BLOCK_HOURLY_RATE,
+  nodeHourlyRate,
+  STORAGE_BLOCK_HOURLY_RATE,
+} from '../../calculatorFunctions/rates';
+import {
+  STORAGE_BLOCK_SIZE_GIB,
+  toBillableBlocks,
+} from '../../calculatorFunctions/storageCosts/storageBlocks';
+
 import { CostCategory } from './costCategories';
+
+const FREE_BLOCKS = config.Storage.FreeStorageBlocks;
+
+// Said under the charge whose formula has the factor.
+export const NOTES = {
+  nfs: `Shared file storage is billed at ${config.NFSStorage.multiplier}× the block price.`,
+  free:
+    FREE_BLOCKS === 1
+      ? `The first ${STORAGE_BLOCK_SIZE_GIB} GiB block is included with every cluster.`
+      : `The first ${FREE_BLOCKS} blocks of ${STORAGE_BLOCK_SIZE_GIB} GiB are included with every cluster.`,
+  // A bill's blocks come from the meter, which has done this already.
+  freeDeducted: 'Blocks included with every cluster are already deducted.',
+};
 
 export interface CostLine {
   text: string;
   // For narrow layouts where the full text does not fit.
   shortText?: string;
   description: string;
+  // The arithmetic behind the charge, in words.
+  formula: string;
   cu: number;
-  // OKLCH lightness offset from the category colour, see spreadShade.
-  shade: number;
+  // Explains a factor in the formula, e.g. why NFS counts three times.
+  note?: string;
+  // A shade of the category colour from the chart palette, see categoryShade.
+  color: string;
+  // The band from the node to its category: the same hue, lighter, so bands
+  // and nodes tell apart without any transparency.
+  linkColor?: string;
   // Cost of nodes the autoscaler adds on top of a pool's minimum.
   scaleOut?: boolean;
 }
@@ -31,44 +69,75 @@ export interface CostLineGroup {
   id: CostCategory['id'];
   header: string;
   color: string;
+  linkColor?: string;
   lines: CostLine[];
 }
 
-// Items of one category share its hue and differ in lightness, darkest first.
-const SHADE_RANGE = 0.24;
+// Items of one category share its hue and differ in lightness, darkest first,
+// by taking steps of the palette's sequence for that hue. A single item keeps
+// the plain colour; several spread over the middle of the ladder, leaving the
+// light end to scale-out.
+const FIRST_STEP = 1;
+const LAST_STEP = 4;
 
-export function spreadShade(index: number, count: number) {
-  return count < 2 ? 0 : SHADE_RANGE * (index / (count - 1) - 0.5);
+export function poolStep(index: number, count: number) {
+  return count < 2
+    ? BASE_STEP
+    : FIRST_STEP + Math.round((index * (LAST_STEP - FIRST_STEP)) / (count - 1));
 }
 
 // Scale-out is drawn lighter than the minimum it adds to.
-export const SCALE_OUT_SHADE = 0.18;
+const SCALE_OUT_STEPS = 2;
+const scaleOutStep = (step: number) =>
+  Math.min(step + SCALE_OUT_STEPS, LIGHTEST_STEP);
 
-const poolName = (index: number) =>
-  index === 0 ? 'Base pool' : `Worker node pool ${index}`;
+// Bands run two rungs lighter than the node they leave.
+const LINK_STEPS = 2;
+const linkShade = (category: CategoryKey, step: number) =>
+  categoryShade(category, step + LINK_STEPS);
+
+// "0,48 CU per hour × 720 hours"
+const perHour = (rate: number, hours: number) =>
+  `${formatNumber(rate)} CU per hour × ${formatNumber(hours)} hours`;
+
+const blocks = (gib: number) => plural(toBillableBlocks(gib), 'block');
+
+// The same names as in the configurator and the export.
+export const poolName = (index: number) =>
+  index === 0 ? 'Base Pool' : `Additional Pool ${index}`;
 
 // Each pool as its minimum and the nodes the autoscaler adds on average
 // under its load profile, so the chart shows what load adds to the bill.
-function poolLines(pools: PoolCosts[]): CostLine[] {
+function poolLines(pools: PoolCosts[], hours: number): CostLine[] {
   return pools.flatMap(({ machine, scenarios }, index) => {
-    const shade = spreadShade(index, pools.length);
+    const step = poolStep(index, pools.length);
     const { min, estimated } = scenarios;
     const extraNodes = estimated.nodes - min.nodes;
+    const rate = perHour(
+      nodeHourlyRate(machine.VMSize.computeUnits, machine.machineType.multiple),
+      hours,
+    );
     const lines: CostLine[] = [
       {
         text: poolName(index),
-        description: `${min.nodes} × ${vmSizeLabel(machine)}`,
+        // The base pool is always General Purpose; the machine type is only
+        // worth saying where it can differ.
+        description: `${min.nodes} × ${index > 0 ? `${machine.machineType.value} · ` : ''}${vmSizeLabel(machine)}`,
+        formula: `${plural(min.nodes, 'node')} × ${rate}`,
         cu: min.compute,
-        shade,
+        color: categoryShade('nodes', step),
+        linkColor: linkShade('nodes', step),
       },
     ];
     if (extraNodes > 0) {
       lines.push({
         text: `${poolName(index)} scale-out`,
-        shortText: `${poolName(index)} +${formatNumber(extraNodes, 1)}`,
+        shortText: `${poolName(index)} scale-out`,
         description: `+${formatNumber(extraNodes, 2)} nodes on average`,
+        formula: `${formatNumber(extraNodes, 2)} nodes on average × ${rate}`,
         cu: estimated.compute - min.compute,
-        shade: shade + SCALE_OUT_SHADE,
+        color: categoryShade('nodes', scaleOutStep(step)),
+        linkColor: linkShade('nodes', scaleOutStep(step)),
         scaleOut: true,
       });
     }
@@ -83,70 +152,103 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
   const redis = get(redisState);
   const redisCosts = get(additionalCostsAtom);
   const pools = get(poolCostsAtom);
+  const hours = get(timeConsumptionState);
+  const standardGib = get(GiBQuantityState);
+  const nfsGib = get(nfsGiBQuantityState);
+  const snapshotGib = get(snapshotGiBQuantityState);
+  const blockRate = perHour(STORAGE_BLOCK_HOURLY_RATE, hours);
+  const diskRate = perHour(NODE_VOLUME_BLOCK_HOURLY_RATE, hours);
   const nodeVolume = (at: CostScenario) =>
     pools.reduce((sum, { scenarios }) => sum + scenarios[at].volume, 0);
+  // Blocks of extra disk across all nodes, e.g. 3 nodes × 2 blocks.
+  const diskBlocks = (at: CostScenario) =>
+    pools.reduce(
+      (sum, { machine, scenarios }) =>
+        sum +
+        scenarios[at].nodes * toBillableBlocks(machine.additionalVolumeGib),
+      0,
+    );
   // Fixed per storage kind, so a kind keeps its shade when others are empty.
-  const storageShade = (index: number) => spreadShade(index, 4);
+  const storageStep = (index: number) => poolStep(index, 4);
+  const storageShade = (step: number) => categoryShade('storage', step);
+  const storageLink = (step: number) => linkShade('storage', step);
 
   return [
     {
       id: 'nodes-cost',
-      header: 'Worker node pools',
+      header: 'Worker Node Pools',
       color: CATEGORY_COLORS.nodes,
-      lines: poolLines(pools),
+      linkColor: linkShade('nodes', BASE_STEP),
+      lines: poolLines(pools, hours),
     },
     {
       id: 'storage-cost',
       header: 'Storage',
       color: CATEGORY_COLORS.storage,
+      linkColor: linkShade('storage', BASE_STEP),
       lines: [
         {
           text: 'Persistent volumes',
-          description: `${get(GiBQuantityState)} GiB`,
+          description: `${standardGib} GiB`,
+          formula: `(${blocks(standardGib)} of ${STORAGE_BLOCK_SIZE_GIB} GiB − ${FREE_BLOCKS} free) × ${blockRate}`,
           cu: storage.standard,
-          shade: storageShade(0),
+          note: NOTES.free,
+          color: storageShade(storageStep(0)),
+          linkColor: storageLink(storageStep(0)),
         },
         {
           text: 'Shared file storage (NFS)',
           shortText: 'Shared files (NFS)',
-          description: `${get(nfsGiBQuantityState)} GiB`,
+          description: `${nfsGib} GiB`,
+          formula: `${blocks(nfsGib)} of ${STORAGE_BLOCK_SIZE_GIB} GiB${config.NFSStorage.multiplier === 1 ? '' : ` × ${config.NFSStorage.multiplier}`} × ${blockRate}`,
           cu: storage.nfs,
-          shade: storageShade(1),
+          note: NOTES.nfs,
+          color: storageShade(storageStep(1)),
+          linkColor: storageLink(storageStep(1)),
         },
         {
           text: 'Volume snapshots',
-          description: `${get(snapshotGiBQuantityState)} GiB`,
+          description: `${snapshotGib} GiB`,
+          formula: `${blocks(snapshotGib)} of ${STORAGE_BLOCK_SIZE_GIB} GiB × ${blockRate}`,
           cu: storage.snapshot,
-          shade: storageShade(2),
+          color: storageShade(storageStep(2)),
+          linkColor: storageLink(storageStep(2)),
         },
         {
           text: 'Extra node disk',
           description: 'From worker node pools',
+          formula: `${plural(diskBlocks('min'), 'block')} of ${STORAGE_BLOCK_SIZE_GIB} GiB × ${diskRate}`,
           cu: nodeVolume('min'),
-          shade: storageShade(3),
+          color: storageShade(storageStep(3)),
+          linkColor: storageLink(storageStep(3)),
         },
         {
           text: 'Extra node disk scale-out',
           shortText: 'Extra disk scale-out',
           description: 'Disks of the added nodes',
+          formula: `${formatNumber(diskBlocks('estimated') - diskBlocks('min'), 2)} blocks on average × ${diskRate}`,
           cu: nodeVolume('estimated') - nodeVolume('min'),
-          shade: storageShade(3) + SCALE_OUT_SHADE,
+          color: storageShade(scaleOutStep(storageStep(3))),
+          linkColor: storageLink(scaleOutStep(storageStep(3))),
           scaleOut: true,
         },
       ].filter(({ cu }) => cu > 1e-9),
     },
     {
       id: 'additional-cost',
-      header: 'Additional services',
+      header: 'Additional Services',
       color: CATEGORY_COLORS.services,
+      linkColor: linkShade('services', BASE_STEP),
       lines:
         redisCosts > 0
           ? [
               {
                 text: 'Redis',
                 description: `${redis.tier} · ${redis.storageGib} GiB`,
+                formula: `${redis.storageGib} GiB ÷ ${STORAGE_BLOCK_SIZE_GIB} = ${formatNumber(redis.storageGib / STORAGE_BLOCK_SIZE_GIB, 2)} blocks × ${blockRate}`,
                 cu: redisCosts,
-                shade: 0,
+                color: categoryShade('services', BASE_STEP),
+                linkColor: linkShade('services', BASE_STEP),
               },
             ]
           : [],

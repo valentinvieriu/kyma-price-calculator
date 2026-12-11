@@ -1,0 +1,257 @@
+/* The explanation is an object page: facts in the header, then sections. This
+   styles only what the UI5 components do not. */
+
+.statement-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.statement-note {
+  margin: 0;
+  color: var(--sapContent_LabelColor);
+  line-height: 1.5;
+}
+
+/* Title, header, tabs, section titles and section content all sit on the
+   shared inset, so they line up with each other and with the other modes and
+   are letterboxed together on wide screens. The ObjectPage sets its own
+   padding per container width inside a CSS layer; these unlayered rules win. */
+.floorplan [data-component-name='ObjectPageTopHeader'],
+.floorplan [data-component-name='ObjectPageHeaderContainer'],
+.floorplan [data-component-name='ObjectPageSection'] {
+  padding-inline: var(--kpc-inset);
+}
+
+.floorplan [data-component-name='ObjectPageTabContainer'],
+.floorplan [data-component-name='ObjectPageTabContainerPlaceholder'] {
+  --_ui5wcr_ObjectPage_tab_bar_inline_padding: var(--kpc-inset);
+}
+
+.statement-page {
+  min-width: 0;
+}
+
+/* The calculation next to what one more costs; one column when narrow. */
+.statement-pair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .statement-pair:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.statement-card-title {
+  margin: 0;
+  font-size: var(--sapFontHeader5Size);
+  font-weight: normal;
+  font-family: var(--sapFontBoldFamily);
+  color: var(--sapGroup_TitleTextColor);
+}
+
+/* ---- Header: the status and the attributes, the status, the attributes ---- */
+
+.statement-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.statement-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem 3rem;
+}
+
+.statement-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+/* ---- Calculation ---- */
+
+.statement-calculation {
+  max-width: 40rem;
+}
+
+.statement-calculation .summary-calc-lead {
+  margin: 0;
+}
+
+/* ---- Charges ---- */
+
+.statement-lead {
+  margin: 0;
+  max-width: 44rem;
+  font-size: var(--sapFontLargeSize);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.statement-lead strong {
+  font-family: var(--sapFontBoldFamily);
+  font-weight: normal;
+}
+
+.charge-what {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding-block: 0.25rem;
+}
+
+.charge-what strong {
+  font-family: var(--sapFontBoldFamily);
+  font-weight: normal;
+}
+
+.charge-what span {
+  color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+}
+
+.charge-formula {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+/* Why a factor in the formula is there. */
+.charge-note {
+  display: block;
+  color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+}
+
+.charge-money {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.charge-amount {
+  font-family: var(--sapFontBoldFamily);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.charge-cu {
+  color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.charge-share {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The charge's share of the whole cost, in its group's colour. */
+.charge-bar {
+  display: block;
+  height: 0.25rem;
+  border-radius: 0.125rem;
+  background: var(--sapNeutralBackground, #eff1f2);
+}
+
+.charge-bar span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0.125rem;
+}
+
+.statement-foot {
+  margin: 0.75rem 0 0;
+}
+
+/* ---- What would move it ---- */
+
+.unit-prices {
+  display: flex;
+  flex-direction: column;
+  max-width: 40rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit-prices > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--sapList_BorderColor);
+}
+
+.unit-prices dt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.unit-prices dt span {
+  color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+}
+
+.unit-prices dd {
+  margin: 0;
+  font-family: var(--sapFontBoldFamily);
+  white-space: nowrap;
+}
+
+.statement-flow-narrow {
+  display: none;
+}
+
+.statement-flow-wide {
+  /* Wide enough for the captions between the columns not to touch. */
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+}
+
+/* ---- A link that could not be read ---- */
+
+.statement-problem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem var(--kpc-gutter);
+}
+
+.statement-problem-details {
+  max-width: 40rem;
+}
+
+.statement-problem-details ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+@media (max-width: 600px) {
+  .statement-flow-wide {
+    display: none;
+  }
+
+  .statement-flow-narrow {
+    display: block;
+  }
+
+  .statement-header-row {
+    gap: 0.75rem 2rem;
+  }
+}

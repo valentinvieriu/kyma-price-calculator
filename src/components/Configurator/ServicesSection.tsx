@@ -25,15 +25,20 @@ export default function ServicesSection() {
   return (
     <Section
       id="services-section"
-      title="Additional services"
-      subtitle="Managed services are priced by their provisioned size."
+      title="Additional Services"
+      description={
+        <>
+          Only for clusters that already use Kyma&apos;s own Redis cache, a
+          temporary offering. For anything new, use the Redis service on SAP
+          BTP, which is billed separately.
+        </>
+      }
       subtotal={subtotal}
       optional
     >
       <Field
-        label="Cloud-managed Redis cache"
+        label="Redis Cache Provisioned by Kyma (Legacy)"
         htmlFor="redis-select"
-        hint={`A Redis instance managed by your cloud provider, provisioned with the Cloud Manager module. Priced like storage: the tier size in ${STORAGE_BLOCK_SIZE_GIB} GiB blocks at ${formatNumber(STORAGE_BLOCK_HOURLY_RATE)} CU/h per block.`}
       >
         <div className="services-control">
           <Select
@@ -58,13 +63,11 @@ export default function ServicesSection() {
                     : undefined
                 }
               >
-                {key}
+                {key === 'None' ? 'Not using it' : key}
               </Option>
             ))}
           </Select>
-          <HelpLink docKey="redis" subtle>
-            Redis tiers
-          </HelpLink>
+          <HelpLink docKey="redis">Redis tiers</HelpLink>
         </div>
       </Field>
       {redis.storageGib > 0 && (

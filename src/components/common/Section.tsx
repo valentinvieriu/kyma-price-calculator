@@ -1,49 +1,70 @@
-import { ReactNode } from 'react';
-import { Card, CardHeader } from '@ui5/webcomponents-react';
-import { formatCU } from '../../utils/format';
+import { ReactNode, useId } from 'react';
+import { useAtomValue } from 'jotai';
+import { Title, Toolbar } from '@ui5/webcomponents-react';
+import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
+import { formatCurrency } from '../../utils/format';
 import './Section.css';
 
 interface Props {
   id: string;
   title: string;
-  subtitle: string;
-  subtotal: number;
+  // One line, sentence case: what the section is for and how it is billed.
+  description?: ReactNode;
+  // What the section adds to the total; omitted for sections that only show.
+  subtotal?: number;
   // Marks sections a cluster can do without, e.g. storage and services.
   optional?: boolean;
+  // `ToolbarButton`s that act on this section, shown top right.
+  actions?: ReactNode;
   children: ReactNode;
 }
 
-// A configuration area whose header always shows what it adds to the total.
+// A configuration area: one surface, a title with the actions that belong to
+// it, and what it adds to the total.
 export default function Section({
   id,
   title,
-  subtitle,
+  description,
   subtotal,
   optional,
+  actions,
   children,
 }: Props) {
+  const rate = useAtomValue(applyConversionRateState);
+  const titleId = useId();
   return (
-    <Card
-      id={id}
-      className="section"
-      accessibleName={title}
-      header={
-        <CardHeader
-          titleText={title}
-          subtitleText={subtitle}
-          action={
+    <section id={id} className="section" aria-labelledby={titleId}>
+      <div className="section-head">
+        <div className="section-head-text">
+          <Title id={titleId} level="H3" size="H4">
+            {title}
+          </Title>
+          {description && <p className="section-description">{description}</p>}
+        </div>
+        <div className="section-head-side">
+          {subtotal !== undefined && (
             <span className="section-action">
-              <span className="section-subtotal">
-                {formatCU(subtotal)}
+              <span
+                className={`section-subtotal${subtotal === 0 ? ' section-subtotal--zero' : ''}`}
+              >
+                {formatCurrency(subtotal * rate)}
                 <span className="section-subtotal-unit"> / month</span>
               </span>
-              {optional && <span className="section-optional">Optional</span>}
+              {optional && <span className="caption">Optional</span>}
             </span>
-          }
-        />
-      }
-    >
+          )}
+          {actions && (
+            <Toolbar
+              className="section-toolbar"
+              design="Transparent"
+              accessibleName={`${title} actions`}
+            >
+              {actions}
+            </Toolbar>
+          )}
+        </div>
+      </div>
       <div className="section-content">{children}</div>
-    </Card>
+    </section>
   );
 }

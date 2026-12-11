@@ -1,0 +1,12 @@
+.cluster-pool {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cluster-pool-caption {
+  margin: 0;
+  font-family: var(--sapFontFamily);
+  color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+}

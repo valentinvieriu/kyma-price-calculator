@@ -32,7 +32,7 @@ export const costCategoriesAtom = atom<CostCategory[]>((get) => {
   return [
     category(
       'nodes-cost',
-      'Worker node pools',
+      'Worker Node Pools',
       'nodeConfigCosts',
       CATEGORY_COLORS.nodes,
     ),
@@ -44,7 +44,7 @@ export const costCategoriesAtom = atom<CostCategory[]>((get) => {
     ),
     category(
       'additional-cost',
-      'Additional services',
+      'Additional Services',
       'additionalCosts',
       CATEGORY_COLORS.services,
     ),

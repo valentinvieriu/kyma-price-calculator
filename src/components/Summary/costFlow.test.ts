@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { buildCostFlow, CostFlowInput } from './costFlow';
-import { spreadShade } from './costLines';
+import { poolStep } from './costLines';
+import { BASE_STEP } from '../common/categoryColors';
 
 // The worked example from docs/pricing-explained.md ("Sam's team").
 const sam: CostFlowInput = {
@@ -10,7 +11,13 @@ const sam: CostFlowInput = {
       header: 'Worker node pools',
       color: 'blue',
       lines: [
-        { text: 'Base pool', description: '3 nodes', cu: 777.6, shade: 0 },
+        {
+          text: 'Base pool',
+          description: '3 nodes',
+          formula: '',
+          cu: 777.6,
+          color: 'blue',
+        },
       ],
     },
     {
@@ -21,18 +28,32 @@ const sam: CostFlowInput = {
         {
           text: 'Persistent volumes',
           description: '96 GiB',
+          formula: '',
           cu: 28.8,
-          shade: 0,
+          color: 'blue',
         },
         {
           text: 'Shared file storage (NFS)',
           shortText: 'Shared files (NFS)',
           description: '40 GiB',
+          formula: '',
           cu: 86.4,
-          shade: 0,
+          color: 'blue',
         },
-        { text: 'Volume snapshots', description: '33 GiB', cu: 28.8, shade: 0 },
-        { text: 'Extra node disk', description: 'pools', cu: 43.2, shade: 0 },
+        {
+          text: 'Volume snapshots',
+          description: '33 GiB',
+          formula: '',
+          cu: 28.8,
+          color: 'blue',
+        },
+        {
+          text: 'Extra node disk',
+          description: 'pools',
+          formula: '',
+          cu: 43.2,
+          color: 'blue',
+        },
       ],
     },
     {
@@ -40,7 +61,13 @@ const sam: CostFlowInput = {
       header: 'Additional services',
       color: 'green',
       lines: [
-        { text: 'Redis', description: 'S1 · 182 GiB', cu: 81.9, shade: 0 },
+        {
+          text: 'Redis',
+          description: 'S1 · 182 GiB',
+          formula: '',
+          cu: 81.9,
+          color: 'blue',
+        },
       ],
     },
   ],
@@ -60,10 +87,17 @@ describe('buildCostFlow', () => {
     expect(flowInto(graph, 'storage-cost')).toBeCloseTo(187.2);
     expect(
       graph.nodes.find(({ id }) => id === 'storage-cost/1')?.caption,
-    ).toEqual(['Shared files (NFS)', '86,40 CU']);
+    ).toEqual(['Shared files (NFS)', '69,12 €']);
     expect(
       graph.nodes.find(({ id }) => id === 'storage-cost')?.caption,
-    ).toEqual(['Storage', '187,20 CU · 18 %']);
+    ).toEqual(['Storage', '149,76 € · 18 %']);
+  });
+
+  test('compact: at a rate of 1 the captions stay in Capacity Units', () => {
+    const graph = buildCostFlow({ ...sam, conversionRate: 1 }, 'compact');
+    expect(
+      graph.nodes.find(({ id }) => id === 'storage-cost/1')?.caption,
+    ).toEqual(['Shared files (NFS)', '86,40 CU']);
   });
 
   test('full: categories add up to the CU total', () => {
@@ -92,11 +126,35 @@ describe('buildCostFlow', () => {
   });
 });
 
-describe('spreadShade', () => {
-  test('is neutral for a single item and spreads darkest first', () => {
-    expect(spreadShade(0, 1)).toBe(0);
-    expect(spreadShade(0, 3)).toBeCloseTo(-0.12);
-    expect(spreadShade(1, 3)).toBeCloseTo(0);
-    expect(spreadShade(2, 3)).toBeCloseTo(0.12);
+describe('buildCostFlow at exactly 1 per CU', () => {
+  test('full: ends at the total, which already is what you pay', () => {
+    const graph = buildCostFlow(
+      { ...sam, totalCosts: { CU: 1046.7, CC: 1046.7 }, conversionRate: 1 },
+      'full',
+    );
+    const ids = graph.nodes.map(({ id }) => id);
+    expect(ids).toContain('total');
+    expect(ids).not.toContain('pay');
+    expect(ids).not.toContain('discount');
+    expect(flowInto(graph, 'total')).toBeCloseTo(1046.7);
+  });
+});
+
+describe('poolStep', () => {
+  test('is the plain colour for a single item and spreads darkest first', () => {
+    expect(poolStep(0, 1)).toBe(BASE_STEP);
+    expect(poolStep(0, 3)).toBe(1);
+    expect(poolStep(1, 3)).toBe(3);
+    expect(poolStep(2, 3)).toBe(4);
+    expect(poolStep(0, 2)).toBeLessThan(poolStep(1, 2));
+  });
+});
+
+describe('buildCostFlow dense', () => {
+  test('full: two caption lines per charge', () => {
+    const graph = buildCostFlow(sam, 'full', true);
+    const charges = graph.nodes.filter(({ column }) => column === 0);
+    expect(charges.every(({ caption }) => caption.length === 2)).toBe(true);
+    expect(charges[0].caption[1]).toMatch(/^3 nodes · .*777/);
   });
 });

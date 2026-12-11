@@ -1,0 +1,93 @@
+/* The shared design language: every mode's cards, columns and text roles read
+   from here, so the three views look like one product. */
+:root {
+  /* layout */
+  --kpc-page-max: 90rem;
+  /* Follows the title's own inset: 1rem on phones, 2rem, 3rem from 1440px. */
+  --kpc-gutter: 3rem;
+  /* The sticky page title (heading and figures line), which content that
+     sticks or scrolls into view must clear. Fixed: phones show the compact
+     figures so the title keeps this height there too. */
+  --kpc-title-height: 4.75rem;
+  /* The inset that lines title, tabs, content and footer up on one left and
+     right edge: the gutter, or more once the page is wider than
+     --kpc-page-max, so everything is letterboxed together. */
+  --kpc-inset: max(
+    var(--kpc-gutter),
+    calc((100vw - var(--kpc-page-max)) / 2 + var(--kpc-gutter))
+  );
+  --kpc-col-gap: 1.5rem;
+  --kpc-stack-gap: 1rem;
+  /* The answer column, the same in every mode. */
+  --kpc-aside: minmax(22rem, 28rem);
+
+  /* cards */
+  --kpc-card-radius: var(--sapTile_BorderCornerRadius, 1rem);
+  --kpc-card-pad: 1.25rem;
+  /* The one card per view that holds the price. */
+  --kpc-card-pad-answer: 1.5rem;
+  --kpc-card-shadow: var(--sapContent_Shadow0);
+  /* Chips, strips and formula boxes inside a card. */
+  --kpc-inner-radius: var(--sapButton_BorderCornerRadius, 0.5rem);
+
+  /* SAP Blue palette at full strength, in the "Blue Categories" order (dark
+     and light alternate, so neighbours differ). Text: white on the dark
+     shades, --sapTextColor on the light ones. */
+  --kpc-app-1: var(--sapChart_Sequence_1_Minus4, #003b72);
+  --kpc-app-2: var(--sapChart_Sequence_1_Plus2, #62b3ff);
+  --kpc-app-3: var(--sapChart_Sequence_1_Minus2, #0065c3);
+  --kpc-app-4: var(--sapChart_Sequence_1_Plus3, #8bc7ff);
+  --kpc-app-5: var(--sapChart_Sequence_1_Minus1, #0074e2);
+  --kpc-app-6: var(--sapChart_Sequence_1_Plus1, #3fa2ff);
+  --kpc-app-7: var(--sapChart_Sequence_1_Minus3, #0055a5);
+  --kpc-app-8: var(--sapChart_Sequence_1, #168eff);
+  --kpc-app-9: var(--sapChart_Sequence_1_Minus5, #00305d);
+  /* The platform: IBCS neutrals. */
+  --kpc-modules: var(--sapChart_Sequence_Neutral_Plus1, #9aabbc);
+  --kpc-reserved-line: var(--sapChart_Sequence_Neutral, #758ca4);
+  --kpc-reserved-base: var(--sapChart_Sequence_Neutral_Plus3, #edf0f3);
+  --kpc-machine-border: var(--sapChart_Sequence_Neutral_Minus1, #5b728b);
+  --kpc-machine-peak: var(--sapChart_Sequence_Neutral_Plus1, #9aabbc);
+
+  /* text */
+  --kpc-accent-text: var(--sapInformativeTextColor, #0064d9);
+}
+
+@media (max-width: 1439px) {
+  :root {
+    --kpc-gutter: 2rem;
+  }
+}
+
+@media (max-width: 600px) {
+  :root {
+    --kpc-gutter: 1rem;
+  }
+}
+
+@media (max-width: 600px) {
+  :root {
+    --kpc-card-pad: 1rem;
+    --kpc-card-pad-answer: 1rem;
+  }
+}
+
+/* Type roles. Bold text uses the bold family at normal weight. */
+.helper {
+  font-size: var(--sapFontSize);
+  line-height: 1.5;
+  color: var(--sapContent_LabelColor);
+}
+
+.caption {
+  font-size: var(--sapFontSmallSize);
+  line-height: 1.4;
+  color: var(--sapContent_LabelColor);
+}
+
+/* A section's body on a white surface, where no card component provides one. */
+.kpc-surface {
+  background: var(--sapGroup_ContentBackground, #fff);
+  border-radius: var(--kpc-card-radius);
+  padding: var(--kpc-card-pad);
+}

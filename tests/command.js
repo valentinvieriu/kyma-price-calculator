@@ -61,7 +61,7 @@ Cypress.Commands.add('costShouldBe', (step) => {
     cy.get('#additional-cost .value').contains(
       `${formatCost(expectedPrice.Additional)} CU`,
     );
-    cy.get('#total-capacity-units').contains(
+    cy.get('#total-cost .value').contains(
       formatCost(expectedPrice.TotalCost.CapacityUnits),
     );
     cy.get('#total-in-currency').contains(

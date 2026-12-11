@@ -57,13 +57,14 @@ function withoutLoad() {
 }
 
 describe('default state', () => {
-  test('bills only the base pool: 3 nodes × 3 CU × 0.12 × 720 h, plus daily peaks', () => {
-    // 3 + 17 × 12 % = 5.04 nodes on average × 259.2
-    expect(store.get(nodeConfigCostsAtom)).toBeCloseTo(1306.368, 10);
+  test('bills only the base pool at its minimum: 3 nodes × 3 CU × 0.12 × 720 h', () => {
+    // A steady load keeps the pool at its 3 nodes; 3 × 259.2 = 777.6, the
+    // same price Guided starts from.
+    expect(store.get(nodeConfigCostsAtom)).toBeCloseTo(777.6, 10);
     expect(store.get(storageCostsAtom)).toBe(0);
     expect(store.get(additionalCostsAtom)).toBe(0);
-    expect(store.get(totalCostsAtom).CU).toBeCloseTo(1306.368, 10);
-    expect(store.get(totalCostsAtom).CC).toBeCloseTo(1306.368, 10);
+    expect(store.get(totalCostsAtom).CU).toBeCloseTo(777.6, 10);
+    expect(store.get(totalCostsAtom).CC).toBeCloseTo(777.6, 10);
     expect(store.get(costRangeAtom).min.CU).toBeCloseTo(777.6, 10);
   });
 
@@ -262,13 +263,13 @@ describe('autoscaling scenarios', () => {
       loadPercent,
     });
 
-  test('the base pool scales to 20 nodes with daily peaks by default', () => {
+  test('the base pool can scale to 20 nodes and is steady by default', () => {
     const range = store.get(costRangeAtom);
     expect(store.get(canScaleAtom)).toBe(true);
-    expect(store.get(baseMachineSetupState).loadPercent).toBe(12);
+    expect(store.get(baseMachineSetupState).loadPercent).toBe(0);
     expect(range.min.CU).toBeCloseTo(3 * node, 10);
-    // 3 + 17 × 12 % = 5.04 nodes on average
-    expect(range.estimated.CU).toBeCloseTo(5.04 * node, 10);
+    // Steady: the estimate is the minimum, the maximum shows the headroom.
+    expect(range.estimated.CU).toBeCloseTo(3 * node, 10);
     expect(range.max.CU).toBeCloseTo(20 * node, 10);
   });
 

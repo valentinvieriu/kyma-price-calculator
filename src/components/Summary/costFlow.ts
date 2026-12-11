@@ -10,6 +10,9 @@ import type {
 export const TOTAL_COLOR = 'var(--sapNeutralColor, #788fa6)';
 export const PAY_COLOR = 'var(--sapBrandColor, #0070f2)';
 export const DISCOUNT_COLOR = 'var(--sapPositiveColor, #256f3a)';
+// The bands into those nodes: a lighter step of the same palette hue.
+const PAY_LINK_COLOR = 'var(--sapChart_Sequence_1_Plus2, #62b3ff)';
+const DISCOUNT_LINK_COLOR = 'var(--sapChart_Sequence_Good_Plus2, #7fd09a)';
 
 export interface CostFlowInput {
   groups: CostLineGroup[];
@@ -20,52 +23,102 @@ export interface CostFlowInput {
 // Compact: each charge flowing into its category, sized for the summary card;
 // the category captions carry their value and share of the total.
 // Full: continues into the CU total and splits it into what you pay and the
-// discount from a price per CU below 1, like docs/pricing-explained.md.
+// discount from a price per CU below 1, like docs/pricing-explained.md. At
+// exactly 1 the total already is what you pay, so that stage is left out.
 export function buildCostFlow(
   { groups, totalCosts, conversionRate }: CostFlowInput,
   detail: 'compact' | 'full',
+  // Full detail with two caption lines per charge instead of three, for a
+  // chart that has to fit a dialog.
+  dense = false,
 ): SankeyGraph {
   const full = detail === 'full';
   const nodes: SankeyNodeInput[] = [];
   const links: SankeyLinkInput[] = [];
   const sumCU = (lines: CostLineGroup['lines']) =>
     lines.reduce((total, { cu }) => total + cu, 0);
+  // Money first, Capacity Units second; at a rate of 1 they are the same
+  // number, so only the units are shown.
+  const money = (cu: number) =>
+    conversionRate === 1
+      ? formatCU(cu)
+      : `${formatCurrency(cu * conversionRate)} · ${formatCU(cu)}`;
+  const moneyOnly = (cu: number) =>
+    conversionRate === 1 ? formatCU(cu) : formatCurrency(cu * conversionRate);
   const totalCU = groups.reduce((total, { lines }) => total + sumCU(lines), 0);
 
-  groups.forEach(({ id, header, color, lines }) => {
+  groups.forEach(({ id, header, color, linkColor, lines }) => {
     const categoryCU = sumCU(lines);
     const share = totalCU > 0 ? categoryCU / totalCU : 0;
     nodes.push({
       id,
       column: 1,
       caption: full
-        ? [header, formatCU(categoryCU)]
-        : [header, `${formatCU(categoryCU)} · ${formatPercent(share)}`],
+        ? // The captions of this column sit between two bands, so the money
+          // and the units go on lines of their own.
+          conversionRate === 1
+          ? [header, formatCU(categoryCU)]
+          : [
+              header,
+              formatCurrency(categoryCU * conversionRate),
+              formatCU(categoryCU),
+            ]
+        : [header, `${moneyOnly(categoryCU)} · ${formatPercent(share)}`],
       color,
     });
     lines.forEach(
-      ({ text, shortText, description, cu, shade, scaleOut }, index) => {
+      (
+        {
+          text,
+          shortText,
+          description,
+          cu,
+          color: lineColor,
+          linkColor: lineLink,
+          scaleOut,
+        },
+        index,
+      ) => {
         const lineId = `${id}/${index}`;
         nodes.push({
           id: lineId,
           column: 0,
           caption: full
-            ? [text, `${description} · ${formatCU(cu)}`]
-            : [shortText ?? text, formatCU(cu)],
-          color,
-          shade,
+            ? // Three short lines: a long machine description and the amounts
+              // on one line would need more room than the left margin has.
+              // Dense: the description and the amounts share the second line.
+              dense
+              ? [text, `${description} · ${money(cu)}`]
+              : [text, description, money(cu)]
+            : [shortText ?? text, moneyOnly(cu)],
+          color: lineColor,
           group: id,
           variant: scaleOut ? 'scale-out' : undefined,
         });
-        links.push({ source: lineId, target: id, value: cu });
+        links.push({ source: lineId, target: id, value: cu, color: lineLink });
       },
     );
-    if (full) links.push({ source: id, target: 'total', value: categoryCU });
+    if (full)
+      links.push({
+        source: id,
+        target: 'total',
+        value: categoryCU,
+        color: linkColor,
+      });
   });
 
   if (!full) return { nodes, links };
 
   const { CU, CC } = totalCosts;
+  if (conversionRate === 1) {
+    nodes.push({
+      id: 'total',
+      column: 2,
+      caption: ['Total', formatCU(CU)],
+      color: TOTAL_COLOR,
+    });
+    return { nodes, links };
+  }
   const discounted = conversionRate < 1;
   nodes.push(
     {
@@ -91,7 +144,7 @@ export function buildCostFlow(
     source: 'total',
     target: 'pay',
     value: discounted ? CC : CU,
-    color: PAY_COLOR,
+    color: PAY_LINK_COLOR,
   });
   if (discounted) {
     nodes.push({
@@ -104,7 +157,7 @@ export function buildCostFlow(
       source: 'total',
       target: 'discount',
       value: CU - CC,
-      color: DISCOUNT_COLOR,
+      color: DISCOUNT_LINK_COLOR,
     });
   }
 

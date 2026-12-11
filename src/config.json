@@ -191,7 +191,7 @@
     "Step": 1
   },
   "TimeAtMax": {
-    "Default": 12,
+    "Default": 0,
     "Min": 0,
     "Max": 100,
     "Step": 1

@@ -9,6 +9,12 @@
   grid-column: 1 / -1;
 }
 
+.field-label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .field-hint {
   color: var(--sapContent_LabelColor);
   font-size: var(--sapFontSmallSize);
@@ -16,7 +22,7 @@
 }
 
 .field-note {
-  color: var(--sapInformativeTextColor, var(--sapInformationColor));
+  color: var(--sapTextColor);
   font-size: var(--sapFontSmallSize);
   font-family: var(--sapFontBoldFamily);
 }

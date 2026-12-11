@@ -1,0 +1,811 @@
+<title>Kyma Calculator Restructure</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+/>
+<style>
+  /* Layout: one reading column; tables and the model diagram may run wider inside it. */
+  :root {
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --ink: #15212f;
+    --muted: #56667b;
+    --line: #d9e0ea;
+    --accent: #0a6ed1;
+    --accent-soft: #e6f1fc;
+    --high: #b3261e;
+    --medium: #8f5600;
+    --done: #1a7446;
+    --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      color-scheme: dark;
+      --bg: #0f161f;
+      --surface: #17212d;
+      --ink: #e7edf4;
+      --muted: #9dabbd;
+      --line: #2b3949;
+      --accent: #63b1ff;
+      --accent-soft: #16304a;
+      --high: #ff8f85;
+      --medium: #f1b458;
+      --done: #71d3a0;
+    }
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #0f161f;
+    --surface: #17212d;
+    --ink: #e7edf4;
+    --muted: #9dabbd;
+    --line: #2b3949;
+    --accent: #63b1ff;
+    --accent-soft: #16304a;
+    --high: #ff8f85;
+    --medium: #f1b458;
+    --done: #71d3a0;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .wrap {
+    max-width: 54rem;
+    margin: 0 auto;
+    padding-block: 3rem 5rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 3.5rem;
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    margin: 0;
+    line-height: 1.2;
+  }
+  h1 {
+    font-size: 2.25rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+  h3 {
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  p {
+    margin: 0;
+    max-width: 68ch;
+  }
+  a {
+    color: var(--accent);
+  }
+  code,
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+  }
+  code {
+    background: var(--accent-soft);
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  .lead {
+    font-size: 1.125rem;
+    color: var(--ink);
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  header {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  /* Three questions, one per mode. */
+  .questions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .questions > div {
+    background: var(--surface);
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .questions q {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 500;
+    quotes: '“' '”';
+    line-height: 1.3;
+  }
+  .questions span {
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .questions strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* One reviewed area: what it is, what works, what to change. */
+  .area {
+    border-top: 1px solid var(--line);
+    padding-top: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .area > p {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: 1rem 2rem;
+  }
+  .cols h4 {
+    margin: 0 0 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  li {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.05rem 0.4rem;
+    border-radius: 4px;
+    border: 1px solid currentColor;
+    margin-right: 0.35rem;
+    vertical-align: 0.08em;
+    white-space: nowrap;
+  }
+  .tag.high {
+    color: var(--high);
+  }
+  .tag.medium {
+    color: var(--medium);
+  }
+  .tag.low {
+    color: var(--muted);
+  }
+  .tag.done {
+    color: var(--done);
+  }
+
+  .scroll {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    min-width: 38rem;
+  }
+  th,
+  td {
+    text-align: left;
+    vertical-align: top;
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+  th:first-child,
+  td:first-child {
+    padding-left: 0;
+  }
+  thead th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  tbody th {
+    font-family: var(--font-display);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* The shared model: producers on the left, the configuration, the views. */
+  .model {
+    display: grid;
+    grid-template-columns: minmax(9rem, 1fr) auto minmax(9rem, 1fr) auto minmax(
+        9rem,
+        1fr
+      );
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 40rem;
+  }
+  .model .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .box {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.7rem 0.85rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+  .box b {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+  .box small {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+  .box.core {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .box.later {
+    border-style: dashed;
+  }
+  .arrow {
+    color: var(--muted);
+    font-size: 1.25rem;
+  }
+
+  pre {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+  pre .c {
+    color: var(--muted);
+  }
+
+  ol.steps {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+  ol.steps li {
+    font-size: 0.9375rem;
+  }
+  .decisions {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border-top: 1px solid var(--line);
+  }
+  .decisions > div {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .decisions p {
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Evaluation and restructure · 26 November 2026</span>
+    <h1>Kyma Calculator: Evaluation and Restructure</h1>
+    <p class="lead">
+      The calculator was a strong expert tool that every visitor had to use like
+      a cluster operator. It is now one model with three views, and the front
+      door asks what you run instead of how your cluster looks.
+    </p>
+  </header>
+
+  <section>
+    <h2>Summary</h2>
+    <p>
+      The old page showed 9 inputs, 11 documentation links and three units
+      (nodes, Capacity Units, euros) before a first-time visitor had said
+      anything about their workload. Its defaults, autoscaling from 3 to 20
+      nodes with daily peaks, put the first number 68 % above the smallest
+      cluster, because of a choice nobody made. Three different questions were
+      served by one screen.
+    </p>
+    <p>
+      The calculator is now split by question. Guided asks what you run, in
+      memory per application, and answers first with the Kyma cluster you need
+      (machine type, VM size, autoscaler minimum and maximum) and second with
+      its price. Advanced is the full calculator, as it was. Explain is a
+      read-only page that only another service, such as billing, can open with a
+      link. All three read and write one configuration in the URL, so a guided
+      estimate opens in Advanced unchanged and every older link still works. The
+      three modes share one design language: the same header, card, price
+      numerals and one emphasized button per view.
+    </p>
+  </section>
+
+  <section>
+    <h2>Three questions, three modes</h2>
+    <div class="questions">
+      <div>
+        <q>What will my applications cost on Kyma?</q
+        ><span
+          ><strong>Guided</strong> · someone moving from Cloud Foundry with a
+          few apps and services, who does not think in node pools</span
+        >
+      </div>
+      <div>
+        <q>What happens to the price if I change this?</q
+        ><span
+          ><strong>Advanced</strong> · someone who knows clusters and wants
+          every option, and shares the result as a link</span
+        >
+      </div>
+      <div>
+        <q>Why is my cost this number?</q
+        ><span
+          ><strong>Explain</strong> · someone holding a bill, arriving from the
+          billing service</span
+        >
+      </div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Mode</th>
+            <th>Opens with</th>
+            <th>In the mode switch</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Guided</th>
+            <td>The bare address, or <code>#mode=simple</code></td>
+            <td>Yes</td>
+          </tr>
+          <tr>
+            <th>Advanced</th>
+            <td>
+              <code>#mode=advanced</code>, or any link with
+              <code>#config=</code> and no mode
+            </td>
+            <td>Yes</td>
+          </tr>
+          <tr>
+            <th>Explain</th>
+            <td>
+              <code>#mode=explain&amp;config=…</code> or
+              <code>&amp;usage=…</code>
+            </td>
+            <td>No. No entry point anywhere in the app</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Architecture: one model, three views</h2>
+    <p>
+      A mode only decides what is asked and what is shown. The configuration and
+      the price model are shared, and the configuration is the only thing the
+      modes share. Guided keeps its answers to itself and writes a
+      configuration.
+    </p>
+    <div class="scroll">
+      <div class="model">
+        <div class="stack">
+          <div class="box">
+            <b>Guided questions</b><small>apps, peaks, data, services</small>
+          </div>
+          <div class="box later">
+            <b>A <code>guide=</code> link</b
+            ><small>from an assistant or a Cloud Foundry tool</small>
+          </div>
+          <div class="box">
+            <b>Advanced inputs</b><small>every option</small>
+          </div>
+          <div class="box later">
+            <b>A link from the billing service</b
+            ><small>the only way into Explain</small>
+          </div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="stack">
+          <div class="box core">
+            <b>Configuration</b><small>in the URL, shared by all modes</small>
+          </div>
+          <div class="box core">
+            <b>Price model</b><small>charges, categories, totals</small>
+          </div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="stack">
+          <div class="box">
+            <b>Guided result</b><small>a cluster and its price, in words</small>
+          </div>
+          <div class="box">
+            <b>Advanced summary</b
+            ><small>range, calculation, chart, export</small>
+          </div>
+          <div class="box">
+            <b>Explain</b><small>read-only, every charge</small>
+          </div>
+        </div>
+      </div>
+    </div>
+    <pre>src/
+  modes/
+    modes.ts            <span class="c">the three modes, the landing mode, which ones the switch lists</span>
+    simple/             <span class="c">questions, answers, sizing rule, import</span>
+    advanced/           <span class="c">the full calculator</span>
+    explain/            <span class="c">the read-only breakdown, the usage statement</span>
+  components/           <span class="c">shared: configurator, summary, header, mode switch, tokens.css</span>
+  state/
+    urlState.ts         <span class="c">what a link carries: mode, config, guide, usage</span>
+    urlSync.ts          <span class="c">link ⇄ state, Back and Forward</span></pre>
+    <p>
+      Modes never import from each other, and each loads on first use, so an
+      Explain link does not download the configurator.
+    </p>
+  </section>
+
+  <section>
+    <h2>The guided journey as built</h2>
+    <p>
+      One page with three sections and a live estimate card beside them. A
+      result view follows.
+    </p>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Part</th>
+            <th>What it does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Start</th>
+            <td>
+              Two starting points: moving from Cloud Foundry, or a new project.
+              This only changes the wording. The page opens with an example
+              system, marked as an example until it is edited.
+            </td>
+          </tr>
+          <tr>
+            <th>What you run</th>
+            <td>
+              A list of applications with instances and memory each, up to 30.
+              Or one number, for those who only know their total. Memory sizes
+              run from 128 MB to 64 GB.
+            </td>
+          </tr>
+          <tr>
+            <th>Busy times</th>
+            <td>
+              Steady, or a peak of 1.5×, 2× or 3× the capacity, with a load
+              pattern: daily peaks (12 % of the hours at maximum), business
+              hours (30 %) or heavy use (60 %).
+            </td>
+          </tr>
+          <tr>
+            <th>Data and services</th>
+            <td>
+              Volume data in GiB; the cluster's free 32 GiB is added for you.
+              Backing services (PostgreSQL, SAP HANA Cloud, Object Store,
+              messaging, other) are ticked and shown as billed separately.
+              Kyma's own Redis is marked legacy.
+            </td>
+          </tr>
+          <tr>
+            <th>Import</th>
+            <td>
+              Paste a <code>manifest.yml</code> or the output of
+              <code>cf apps</code>. Applications without a stated memory get 1
+              GiB and are flagged.
+            </td>
+          </tr>
+          <tr>
+            <th>Result</th>
+            <td>
+              The recommended cluster first, with its provisioning parameters:
+              machine type, VM size, autoscaler minimum and maximum. Then its
+              price, the cluster drawn to scale with the applications placed on
+              its machines, why it has that size, and what the price does not
+              include. From here: fine-tune in Advanced.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>The sizing rule</h3>
+    <p>
+      Sizing is by memory, as in Cloud Foundry. Each machine gives memory to
+      Kubernetes and the system, in tiers like GKE and Gardener: 25 % of the
+      first 4 GiB, 20 % of the next 4, 10 % up to 16, 6 % up to 128, 2 % above;
+      plus 0.1 GiB eviction threshold and 0.5 GiB for system daemons. A 16 GiB
+      machine keeps 3.2 GiB and offers 12.8 GiB to pods. The Kyma modules take
+      another 2 GiB, once per cluster.
+    </p>
+    <p>
+      Application instances are packed onto what is left. An instance must fit
+      on one machine whole, and replicas are spread across machines when that
+      works. The cluster has at least 3 machines of one General Purpose size,
+      the cheapest that holds everything. A peak scales the demand, not the
+      machine count: a cluster with room to spare does not grow. Machines added
+      at a peak are drawn as outlines, and the cluster can grow to 300 machines
+      at most. The full contract for tools that prefill Guided is in
+      <a href="guided-links.md">guided-links.md</a>.
+    </p>
+  </section>
+
+  <section>
+    <h2>Explain and the billing contract</h2>
+    <p>
+      Explain takes two inputs. <code>config=</code> explains an estimate: so
+      many nodes, for so many hours, at an assumed load.
+      <code>usage=</code> explains a bill. A bill has metered node-hours per
+      machine size, block-hours per storage kind, a rate and a period, and it
+      cannot be expressed as a configuration without rounding it into something
+      the customer was never charged.
+    </p>
+    <p>
+      The usage statement is versioned (<code>v: 1</code>) and parsed strictly.
+      A corrected value on a bill is a wrong bill, so an unknown VM size, a
+      negative quantity or an impossible period is refused, with a message, and
+      nothing is explained. If the statement carries <code>chargedCU</code>, the
+      page compares it with its own sum: within 0.5 % it says they match, beyond
+      that it shows both numbers. Guided is the opposite on purpose: it snaps
+      and clamps, because it is an estimate that the person then edits. The
+      format, the pricing of each quantity and a worked example are in
+      <a href="explain-links.md">explain-links.md</a>.
+    </p>
+  </section>
+
+  <section>
+    <h2>What was checked</h2>
+    <ul>
+      <li>
+        A UX review of the restructured app with Fable, on the running pages at
+        desktop and phone width.
+      </li>
+      <li>
+        A design specification measuring all three modes (price sizes, card
+        padding, link styles, units, buttons), then a pass to make them
+        consistent, then a verification pass against the specification.
+      </li>
+      <li>
+        274 unit tests pass: cost calculations, the sizing rule, the import,
+        link encoding, the usage statement, the guided state.
+      </li>
+      <li>The production build succeeds.</li>
+      <li>
+        Not checked: the Cypress suite does not cover Guided or Explain, and no
+        real billing payload has been tried.
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Decisions made</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Decision</th>
+            <th>Why</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>The bare address opens Guided</th>
+            <td>
+              First-timers should answer a few questions, not meet 9 inputs. It
+              is one constant in <code>modes.ts</code>.
+            </td>
+          </tr>
+          <tr>
+            <th>
+              A link with <code>#config=</code> and no mode opens Advanced
+            </th>
+            <td>
+              Every link shared before modes existed keeps working. Advanced
+              with the default configuration is <code>#mode=advanced</code>.
+            </td>
+          </tr>
+          <tr>
+            <th>The switch lists Guided and Advanced only</th>
+            <td>
+              Explain is for people holding a bill. It has no entry point and no
+              switch inside it.
+            </td>
+          </tr>
+          <tr>
+            <th>
+              Explain has two inputs, <code>config=</code> and
+              <code>usage=</code>
+            </th>
+            <td>
+              An estimate and a bill are different things. A bill is priced as
+              metered, never rounded into a configuration.
+            </td>
+          </tr>
+          <tr>
+            <th>Guided sizes by memory, with a reserve</th>
+            <td>
+              It matches how Cloud Foundry users already think, and Kubernetes
+              and the Kyma modules use real memory.
+            </td>
+          </tr>
+          <tr>
+            <th>Guided is one page with three sections and a live estimate</th>
+            <td>
+              A step-by-step wizard hides the price while it is being shaped.
+            </td>
+          </tr>
+          <tr>
+            <th>
+              Import from <code>manifest.yml</code> and <code>cf apps</code>
+            </th>
+            <td>
+              Typing the application list is the main friction for the Cloud
+              Foundry persona.
+            </td>
+          </tr>
+          <tr>
+            <th>
+              Advanced keeps Kyma's provisioning defaults (autoscaling 3 to 20,
+              daily peaks)
+            </th>
+            <td>
+              It mirrors what Kyma provisions. First-timers no longer land
+              there.
+            </td>
+          </tr>
+          <tr>
+            <th>One design language, in <code>tokens.css</code></th>
+            <td>
+              The three modes read as three apps: three price sizes, three card
+              paddings, two units. Now: the same header, title, card, price
+              numerals, euros before Capacity Units, one emphasized button per
+              view.
+            </td>
+          </tr>
+          <tr>
+            <th>
+              Guided answers “what Kyma cluster do I need for my CF apps”; no
+              Cloud Foundry price comparison
+            </th>
+            <td>
+              Cluster sizing is the question, the price comes second. Cloud
+              Foundry will be cheaper most of the time, so comparing prices
+              would answer a question nobody needs answered.
+            </td>
+          </tr>
+          <tr>
+            <th>Numbers follow the browser locale</th>
+            <td>
+              A German format on an English page reads as an error. The format
+              follows the reader.
+            </td>
+          </tr>
+          <tr>
+            <th>One platform name: “Kyma runtime service on SAP platform”</th>
+            <td>
+              The shell bar's name is used everywhere, including the disclaimer.
+            </td>
+          </tr>
+          <tr>
+            <th>Guided forgives bad values, Explain refuses them</th>
+            <td>An estimate is edited by the person; a bill is evidence.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Open questions for the owner</h2>
+    <div class="decisions">
+      <div>
+        <h3>(a) The sizing reserve</h3>
+        <p>
+          The reserve tiers, the 0.1 GiB eviction threshold, the 0.5 GiB for
+          daemons and the 2 GiB for the Kyma modules come from public Kubernetes
+          practice and our own estimate. The Kyma team should confirm them.
+        </p>
+      </div>
+      <div>
+        <h3>(b) The usage payload</h3>
+        <p>
+          The billing team has to confirm that the usage statement in
+          explain-links.md is what the billing service can produce.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Next steps</h2>
+    <ol class="steps">
+      <li>
+        <strong>Cypress end-to-end tests for Guided and Explain.</strong> The
+        suite covers Advanced only.
+      </li>
+      <li>
+        <strong>A billing integration test with a real payload</strong>, once
+        (b) is answered.
+      </li>
+      <li>
+        <strong
+          >An AI assistant that produces <code>guide=</code> answers.</strong
+        >
+        The contract exists; the assistant produces exactly that object.
+      </li>
+    </ol>
+  </section>
+</div>

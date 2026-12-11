@@ -1,6 +1,7 @@
 import { atom } from 'jotai';
 import config from '../config.json';
 import snapToStep from '../utils/snapToStep';
+import { decodeJson, encodeJson } from '../utils/base64url';
 import { REQUESTED_SIZE_STEP_GIB } from '../calculatorFunctions/storageCosts/storageBlocks';
 import {
   additionalMachineSetupState,
@@ -211,24 +212,12 @@ function sanitizeSnapshot(snapshot: ConfigSnapshot): ConfigSnapshot {
   };
 }
 
-export function encodeSnapshot(snapshot: ConfigSnapshot): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(snapshot));
-  return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-}
+export const encodeSnapshot = (snapshot: ConfigSnapshot) =>
+  encodeJson(snapshot);
 
-export function decodeSnapshot(encoded: string): ConfigSnapshot | null {
-  try {
-    const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
-    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-    const parsed = JSON.parse(new TextDecoder().decode(bytes));
-    return parsed && typeof parsed === 'object' ? parsed : null;
-  } catch {
-    return null;
-  }
-}
+// Any object decodes; setting it on configSnapshotAtom sanitizes the values.
+export const decodeSnapshot = (encoded: string) =>
+  decodeJson(encoded) as ConfigSnapshot | null;
 
 export function isDefaultSnapshot(snapshot: ConfigSnapshot): boolean {
   return JSON.stringify(snapshot) === JSON.stringify(DEFAULT_SNAPSHOT);

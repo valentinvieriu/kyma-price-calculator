@@ -8,8 +8,6 @@ export interface SankeyNodeInput {
   // One entry per text line, the first one is the node's name.
   caption: string[];
   color: string;
-  // OKLCH lightness offset from `color`, to tell apart nodes of one colour.
-  shade?: number;
   // Neighbours from different groups get extra space between them.
   group?: string;
   // Drawn differently, e.g. the cost of nodes added by the autoscaler.
@@ -20,9 +18,8 @@ export interface SankeyLinkInput {
   source: string;
   target: string;
   value: number;
-  // Defaults to the source node's colour and shade.
+  // Defaults to the source node's colour.
   color?: string;
-  shade?: number;
   // Defaults to the source node's variant.
   variant?: SankeyNodeInput['variant'];
 }
@@ -57,7 +54,6 @@ export interface SankeyNode extends SankeyNodeInput {
 
 export interface SankeyLink extends SankeyLinkInput {
   color: string;
-  shade?: number;
   width: number;
   path: string;
 }
@@ -212,7 +208,6 @@ export function layoutSankey(
       return {
         ...end.link,
         color: end.link.color ?? end.source.color,
-        shade: end.link.color ? end.link.shade : end.source.shade,
         variant: end.link.variant ?? end.source.variant,
         width: end.width,
         path: ribbonPath(

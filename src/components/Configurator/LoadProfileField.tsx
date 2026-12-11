@@ -33,7 +33,7 @@ export default function LoadProfileField({
 
   return (
     <Field
-      label="Estimated load"
+      label="Estimated Load"
       htmlFor={`${id}-load`}
       hint="How long the pool runs at its maximum. Billing counts node-hours, so this share sets the estimate between the minimum and the maximum."
       note={`≈ ${hoursAtMax} of ${hours} h at maximum`}

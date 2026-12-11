@@ -1,0 +1,113 @@
+/* The viewport below the fixed shell bar; the floorplan scrolls inside it.
+   `dvh` follows the phone's browser bars. */
+.floorplan {
+  height: calc(100dvh - var(--shell-height));
+  /* `clip`, not `hidden`: scrollIntoView must not move the frame itself. */
+  overflow: clip;
+  background: var(--sapBackgroundColor);
+}
+
+.floorplan > :first-child {
+  height: 100%;
+}
+
+/* F12: the title is not painted grey on hover; it stays the page's own
+   ground, in every mode. */
+.floorplan ui5-dynamic-page-title {
+  --_ui5_dynamic_page_title_hover_background: var(--sapObjectHeader_Background);
+  --_ui5_dynamic_page_title_hover_border: none;
+}
+
+/* Title: subtitle and links share one line, then wrap. */
+.page-title-subline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.5rem;
+}
+
+.page-title-subtitle {
+  color: var(--sapContent_LabelColor);
+}
+
+.page-title-subline ui5-link {
+  font-size: var(--sapFontSmallSize);
+}
+
+/* Phones: a smaller title, no subtitle, so the content starts sooner. */
+@media (max-width: 600px) {
+  .page-title-subtitle {
+    display: none;
+  }
+}
+
+/* The content's own inset is our gutter, which follows the title's. */
+.floorplan ui5-dynamic-page {
+  --_ui5_dynamic_page_content_padding_S: 0;
+  --_ui5_dynamic_page_content_padding_M: 0;
+  --_ui5_dynamic_page_content_padding_L: 0;
+  --_ui5_dynamic_page_content_padding_XL: 0;
+}
+
+/* The title's horizontal padding is the shared inset, so heading, figures
+   and actions line up with the letterboxed content below. The theme defines
+   these on the title element itself, so they are set there. */
+.floorplan ui5-dynamic-page-title {
+  --_ui5_dynamic_page_title_padding_S: 0.5rem var(--kpc-inset);
+  --_ui5_dynamic_page_title_padding_M: 0.5rem var(--kpc-inset);
+  --_ui5_dynamic_page_title_padding_L: 0.5rem var(--kpc-inset);
+  --_ui5_dynamic_page_title_padding_XL: 0.5rem var(--kpc-inset);
+}
+
+/* The page's key figures in the title: the amount in bold text colour, its
+   qualifiers in label colour. Shown in the expanded and the snapped title. */
+.page-title-figures {
+  font-size: var(--sapFontSize);
+  color: var(--sapContent_LabelColor);
+}
+
+.page-title-figures strong {
+  font-family: var(--sapFontBoldFamily);
+  font-weight: normal;
+  color: var(--sapTextColor);
+}
+
+/* Phones: a smaller heading, so it takes at most two lines beside the mode
+   select. The title's own CSS sets the heading size, hence the override. */
+@media (max-width: 600px) {
+  .floorplan ui5-dynamic-page-title ui5-title[level='H1'] {
+    font-size: var(--sapFontHeader4Size);
+  }
+}
+
+/* The footer (Guided's actions, Advanced's total on narrow screens) floats
+   over the content instead of following the scroll container. As a sticky
+   sibling after a full-height scroller it made the page's root scrollable,
+   so any scrollIntoView (a tab jump, a question scrolled into view) also
+   scrolled the root and pushed the title under the shell bar. UI5 keeps a
+   spacer at the end of the content, so the last card still clears it.
+   Its content lines up with the shared inset (the bar pads itself 1.25rem). */
+.floorplan ui5-dynamic-page {
+  position: relative;
+}
+
+.floorplan ui5-dynamic-page::part(footer) {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding-inline: max(0.5rem, calc(var(--kpc-inset) - 1.25rem));
+}
+
+/* An empty footer part still takes room; hide it when there is no footer. */
+.floorplan ui5-dynamic-page:not([show-footer])::part(footer) {
+  display: none;
+}
+
+/* Phones: 4px between the heading and the figures under it. */
+@media (max-width: 600px) {
+  .page-title-figures {
+    display: inline-block;
+    margin-top: 0.25rem;
+  }
+}

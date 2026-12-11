@@ -1,4 +1,102 @@
 .App {
-  /* The page header band starts right below the fixed shell bar. */
+  /* The floorplan starts right below the fixed shell bar. */
   margin-top: var(--shell-height);
+}
+
+/* While a mode's view loads: the title bar, the progress bar or tabs, and
+   the content of the floorplan it will become. */
+.skeleton {
+  background: var(--sapBackgroundColor);
+}
+
+.skeleton-title,
+.skeleton-steps {
+  background: var(--sapObjectHeader_Background);
+}
+
+.skeleton-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  height: var(--kpc-title-height);
+  padding: 1rem var(--kpc-inset) 0.75rem;
+}
+
+.skeleton-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: 4rem;
+  border-bottom: 1px solid var(--sapObjectHeader_BorderColor);
+}
+
+.skeleton-step {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--sapNeutralBackground, #eaecee);
+}
+
+.skeleton-tabs {
+  box-sizing: border-box;
+  height: 2.8125rem;
+  background: var(--sapObjectHeader_Background);
+  border-bottom: 1px solid var(--sapObjectHeader_BorderColor);
+}
+
+.skeleton-content {
+  padding: var(--kpc-stack-gap) var(--kpc-inset);
+}
+
+.skeleton-card {
+  height: 12rem;
+  border-radius: var(--kpc-card-radius);
+  background: var(--sapTile_Background, #fff);
+  box-shadow: var(--kpc-card-shadow);
+}
+
+.skeleton-card--tall {
+  height: 24rem;
+}
+
+.skeleton-bar {
+  height: 1rem;
+  border-radius: var(--kpc-inner-radius);
+  background: var(--sapNeutralBackground, #eaecee);
+}
+
+.skeleton-bar--title {
+  width: min(16rem, 60%);
+  height: 1.75rem;
+}
+
+.skeleton-bar--subtitle {
+  width: min(28rem, 80%);
+}
+
+.skeleton-bar,
+.skeleton-card,
+.skeleton-step {
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bar,
+  .skeleton-card,
+  .skeleton-step {
+    animation: none;
+  }
+}
+
+.skeleton-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kpc-stack-gap);
 }

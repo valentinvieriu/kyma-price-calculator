@@ -1,0 +1,74 @@
+/* Sticky needs the content as tall as what it holds: the stock box is as
+   tall as the viewport, which would end the stickiness after one screen. */
+.advanced-page::part(fit-content) {
+  position: static;
+}
+
+/* With no header band the title is always the same height: the heading and
+   one line of figures. */
+.advanced-page {
+  --advanced-title-height: var(--kpc-title-height);
+  --advanced-tabs-height: 2.8125rem;
+}
+
+/* The section tabs stay under the title while the page scrolls. */
+.advanced-tabs {
+  position: sticky;
+  top: var(--advanced-title-height);
+  /* The shadow covers any sub-pixel gap above the strip with the title's
+     colour. */
+  box-shadow: 0 -0.75rem 0 var(--sapObjectHeader_Background);
+  z-index: 2;
+  background: var(--sapObjectHeader_Background);
+  border-bottom: 1px solid var(--sapObjectHeader_BorderColor);
+  box-sizing: border-box;
+}
+
+/* The strip carries its own inset and rule; it takes the shared inset
+   instead, so the first tab lines up with the title and the cards, and the
+   container's full-width rule is the only one. */
+.advanced-tabs::part(tabstrip) {
+  padding-inline: var(--kpc-inset);
+  border-bottom: none;
+}
+
+.advanced-content {
+  /* Letterboxed on wide screens with the title, tabs and footer: all share
+     one inset, so their left and right edges line up. */
+  padding: var(--kpc-stack-gap) var(--kpc-inset) 2rem;
+}
+
+/* The breakdown stays beside the inputs, below the tabs, and only as tall as
+   the space left: a taller card scrolls inside itself, so its Total stays
+   reachable on a short screen (a static card would leave it below the fold for
+   the whole scroll). The padding and the negative margin leave room for the
+   card's shadow, which the scrolling box would clip. */
+@media (min-width: 961px) {
+  .advanced-side {
+    --advanced-side-top: calc(
+      var(--advanced-title-height) + var(--advanced-tabs-height) +
+        var(--kpc-stack-gap)
+    );
+    top: calc(var(--advanced-side-top) - 0.5rem);
+    max-height: calc(
+      100dvh - var(--shell-height) - var(--advanced-side-top) - 0.5rem
+    );
+    overflow-y: auto;
+    padding: 0.5rem;
+    margin: -0.5rem;
+  }
+}
+
+/* Jumps land below the sticky tab strip. UI5 already pads the scroller's
+   snap area by the title's height (scroll-padding-top), so only the tabs and
+   a gap are added here; counting the title again stopped jumps 76px short. */
+.advanced-page section[id],
+.advanced-page #assumptions {
+  scroll-margin-top: calc(var(--advanced-tabs-height) + var(--kpc-stack-gap));
+}
+
+/* The total in the footer of a narrow screen. */
+.advanced-footer-price {
+  font-family: var(--sapFontBoldFamily);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,29 +1,8 @@
-.storage-group + .storage-group {
-  margin-top: 1rem;
-}
-
-.storage-group-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-bottom: 0.375rem;
-  border-bottom: 1px solid var(--sapGroup_TitleBorderColor, #d9d9d9);
-}
-
-/* Secondary to the section subtotal in the card header. */
-.storage-group-subtotal {
-  white-space: nowrap;
-  font-size: var(--sapFontSize);
-  color: var(--sapContent_LabelColor);
-  font-variant-numeric: tabular-nums;
-}
-
 .storage-row {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 1fr);
   gap: 0.75rem 2rem;
-  padding: 0.875rem 0;
+  padding: 0.75rem 0;
 }
 
 .storage-row + .storage-row {
@@ -85,14 +64,23 @@
   color: var(--sapContent_LabelColor);
 }
 
-.storage-node-disk-value {
-  font-family: var(--sapFontBoldFamily);
-  font-size: var(--sapFontSize);
-  color: var(--sapTextColor);
-}
-
 @media (max-width: 760px) {
   .storage-row {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.storage-included {
+  color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+}
+
+.storage-row-summary {
+  font-size: var(--sapFontSmallSize);
+  color: var(--sapContent_LabelColor);
+  line-height: 1.5;
+}
+
+.storage-row-summary ui5-link {
+  font-size: var(--sapFontSmallSize);
 }

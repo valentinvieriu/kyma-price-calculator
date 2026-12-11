@@ -1,17 +1,72 @@
+import { ComponentType, lazy, Suspense } from 'react';
+import { useAtomValue } from 'jotai';
 import { setTheme } from '@ui5/webcomponents-base/dist/config/Theme.js';
 import '@ui5/webcomponents-react/dist/Assets.js';
 import '@ui5/webcomponents-icons/dist/AllIcons.js';
 import './App.css';
+import './components/PageLayout/Page.css';
 import Navbar from './components/Navigation/Navbar';
-import MainContentContainer from './components/PageLayout/MainContentContainer';
+import FloorplanFrame from './components/PageLayout/FloorplanFrame';
+import { Mode } from './modes/modes';
+import { modeAtom } from './state/modeState';
+
+// One view per mode, each loaded when it is first opened: a link into the
+// explanation does not download the configurator, and the other way round.
+const views: Record<Mode, ComponentType> = {
+  simple: lazy(() => import('./modes/simple/SimpleMode')),
+  advanced: lazy(() => import('./modes/advanced/AdvancedMode')),
+  explain: lazy(() => import('./modes/explain/ExplainMode')),
+};
+
+// What shows while a mode's view loads: the shape of that mode's floorplan,
+// in the same frame, so nothing jumps when the page arrives.
+function PageSkeleton({ mode }: { mode: Mode }) {
+  return (
+    <FloorplanFrame>
+      <div className="skeleton" aria-hidden="true">
+        <div className="skeleton-title">
+          <div className="skeleton-bar skeleton-bar--title" />
+          <div className="skeleton-bar skeleton-bar--subtitle" />
+        </div>
+        {/* No mode has a header band: the figures sit in the title line,
+            then come the wizard's steps or the section tabs. */}
+        {mode !== 'simple' && <div className="skeleton-tabs" />}
+        <div
+          className={`skeleton-content ${mode === 'explain' ? '' : 'page-grid'}`}
+        >
+          {/* Guided: the wizard bar sits in the first column, above the card. */}
+          {mode === 'simple' ? (
+            <div className="skeleton-column">
+              <div className="skeleton-steps">
+                {[0, 1, 2, 3].map((step) => (
+                  <span key={step} className="skeleton-step" />
+                ))}
+              </div>
+              <div className="skeleton-card skeleton-card--tall" />
+            </div>
+          ) : (
+            <div className="skeleton-card skeleton-card--tall" />
+          )}
+          {mode !== 'explain' && <div className="skeleton-card" />}
+        </div>
+      </div>
+    </FloorplanFrame>
+  );
+}
 
 export default function App() {
   void setTheme('sap_horizon');
+  const mode = useAtomValue(modeAtom);
+  const View = views[mode];
 
   return (
     <div className="App">
       <Navbar />
-      <MainContentContainer />
+      <main>
+        <Suspense fallback={<PageSkeleton mode={mode} />}>
+          <View />
+        </Suspense>
+      </main>
     </div>
   );
 }

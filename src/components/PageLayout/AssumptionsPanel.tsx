@@ -1,37 +1,34 @@
 import { ReactNode } from 'react';
-import { useSetAtom } from 'jotai';
+import { useAtomValue } from 'jotai';
 import { Icon, Link, Panel, Title } from '@ui5/webcomponents-react';
 import config from '../../config.json';
 import { STORAGE_BLOCK_SIZE_GIB } from '../../calculatorFunctions/storageCosts/storageBlocks';
 import scrollToElement from '../../utils/scrollTo';
 import HelpLink from '../common/HelpLink';
-import {
-  BillingSetting,
-  billingEditorState,
-  BILLING_OPENER_IDS,
-} from '../../state/uiState';
+import { modeAtom } from '../../state/modeState';
 import './AssumptionsPanel.css';
 
 const FREE_GIB = config.Storage.FreeStorageBlocks * STORAGE_BLOCK_SIZE_GIB;
 
-// Opens the editor for a billing assumption next to its value in the summary.
-// Scrolls instantly so the popover opens next to its (already visible) link.
+// Jumps to the field of a billing assumption. Only the advanced mode has
+// those fields; elsewhere the text stays plain.
+const BILLING_INPUTS = { hours: 'hours-input', rate: 'conversion-rate-input' };
+
 function SettingLink({
   setting,
   children,
 }: {
-  setting: BillingSetting;
+  setting: keyof typeof BILLING_INPUTS;
   children: string;
 }) {
-  const edit = useSetAtom(billingEditorState);
+  const mode = useAtomValue(modeAtom);
+  if (mode !== 'advanced') return children;
+
   return (
     <Link
       onClick={() => {
-        scrollToElement('cost-summary', {
-          block: 'start',
-          behavior: 'instant',
-        });
-        edit({ setting, opener: BILLING_OPENER_IDS[setting] });
+        scrollToElement('billing-section', { block: 'center' });
+        document.getElementById(BILLING_INPUTS[setting])?.focus();
       }}
     >
       {children}
@@ -48,7 +45,7 @@ interface Group {
 const groups: Group[] = [
   {
     icon: 'money-bills',
-    title: 'How you are billed',
+    title: 'How You Are Billed',
     items: [
       <>
         Usage is metered every hour in Capacity Units (CU), starting once the
@@ -82,6 +79,14 @@ const groups: Group[] = [
       <>
         The maximum shows the bill if every pool runs at its maximum all month.
       </>,
+      <>
+        Read how <HelpLink docKey="autoscaler-max">the autoscaler</HelpLink>{' '}
+        decides, and how to{' '}
+        <HelpLink docKey="workload-assignment">
+          assign workloads to pools
+        </HelpLink>
+        .
+      </>,
     ],
   },
   {
@@ -106,7 +111,7 @@ const groups: Group[] = [
   },
   {
     icon: 'performance',
-    title: "What the estimate doesn't cover",
+    title: "What the Estimate Doesn't Cover",
     items: [
       <>
         Every managed Kyma module runs in your cluster and uses part of its
@@ -122,16 +127,17 @@ const groups: Group[] = [
   },
   {
     icon: 'globe',
-    title: 'Limits and availability',
+    title: 'Limits and Availability',
     items: [
       <>
         A cluster runs at most {config.nodeConfig.AutoScalerMin.Max} virtual
-        machines in total, across the base pool and all worker node pools.
+        machines in total, across the base pool and all additional pools.
       </>,
       <>
         Machine types other than General Purpose are not available with every
         cloud provider, region, VM size or availability zone. Check{' '}
-        <HelpLink docKey="regions">Kyma regions</HelpLink>.
+        <HelpLink docKey="regions">Kyma regions</HelpLink> and{' '}
+        <HelpLink docKey="machine-types">machine types</HelpLink>.
       </>,
       <>EU Access landscapes are available at the same price.</>,
     ],
@@ -143,17 +149,11 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-export default function AssumptionsPanel({ open, onOpenChange }: Props) {
+// The groups of notes and the disclaimer, without a container: the panel of
+// the advanced mode and the assumptions section of the explanation wrap them.
+export function AssumptionsContent() {
   return (
-    <Panel
-      id="assumptions"
-      className="assumptions"
-      headerText="Assumptions and notes"
-      headerLevel="H3"
-      collapsed={!open}
-      noAnimation
-      onToggle={(event) => onOpenChange(!event.target.collapsed)}
-    >
+    <>
       <div className="assumptions-groups">
         {groups.map(({ icon, title, items }) => (
           <section key={title} className="assumptions-group">
@@ -173,10 +173,26 @@ export default function AssumptionsPanel({ open, onOpenChange }: Props) {
       </div>
       <p className="assumptions-disclaimer">
         This estimator is a free tool. It estimates the Capacity Units and{' '}
-        {config.CurrencyCode} for Kyma runtime on SAP Business AI Platform based
-        on the assumptions above. Actual pricing and consumption for your
-        specific use may vary.
+        {config.CurrencyCode} for Kyma runtime service on SAP platform based on
+        the assumptions above. Actual pricing and consumption for your specific
+        use may vary.
       </p>
+    </>
+  );
+}
+
+export default function AssumptionsPanel({ open, onOpenChange }: Props) {
+  return (
+    <Panel
+      id="assumptions"
+      className="assumptions"
+      headerText="Assumptions and Notes"
+      headerLevel="H3"
+      collapsed={!open}
+      noAnimation
+      onToggle={(event) => onOpenChange(!event.target.collapsed)}
+    >
+      <AssumptionsContent />
     </Panel>
   );
 }

@@ -1,0 +1,13 @@
+.provision-pools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.provision-pool {
+  min-width: 0;
+}
+
+.provision-pool .provision-rows {
+  margin-top: 0.5rem;
+}

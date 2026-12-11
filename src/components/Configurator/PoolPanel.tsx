@@ -1,7 +1,6 @@
-import { ReactNode } from 'react';
+import { useState } from 'react';
 import { useAtomValue } from 'jotai';
 import {
-  Button,
   Option,
   Panel,
   SegmentedButton,
@@ -9,6 +8,8 @@ import {
   Select,
   Tag,
   Title,
+  Toolbar,
+  ToolbarButton,
 } from '@ui5/webcomponents-react';
 import config from '../../config.json';
 import { MachineSetup, MachineType } from '../../state/nodes/machineSetupState';
@@ -25,7 +26,13 @@ import {
   STORAGE_BLOCK_SIZE_GIB,
   toBillableBlocks,
 } from '../../calculatorFunctions/storageCosts/storageBlocks';
-import { formatCU, formatNumber, plural } from '../../utils/format';
+import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
+import {
+  formatCU,
+  formatCurrency,
+  formatNumber,
+  plural,
+} from '../../utils/format';
 import billedSizeNote from '../common/billedSizeNote';
 import Field from '../common/Field';
 import Formula, { FormulaLine } from '../common/Formula';
@@ -34,6 +41,7 @@ import NumberInput from '../common/NumberInput';
 import LoadProfileField from './LoadProfileField';
 import { nodeResourcesLine, resourceSummary } from './PoolResources';
 import { poolResources } from '../../calculatorFunctions/resources/calculateResources';
+import '../common/Disclosure.css';
 import './PoolPanel.css';
 
 const machineTypes: MachineType[] = config.nodeConfig.MachineTypes;
@@ -47,26 +55,12 @@ interface Props {
   updateMachine: (machine: MachineSetup) => void;
   // Only additional pools can be removed or change machine type.
   onRemove?: () => void;
+  // Off while the pool is the only one: its cost is the section's subtotal.
+  showCost?: boolean;
 }
 
 export const vmSizeLabel = ({ VMSize }: MachineSetup) =>
   `${VMSize.vcpus} vCPU · ${VMSize.memoryGib} GiB RAM`;
-
-// Groups a pool's settings by what they decide: the node itself, or how many.
-function PoolGroup({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="pool-group" aria-label={title}>
-      <span className="section-subheading pool-group-title">{title}</span>
-      {children}
-    </section>
-  );
-}
 
 export default function PoolPanel({
   id,
@@ -74,10 +68,14 @@ export default function PoolPanel({
   pool,
   updateMachine,
   onRemove,
+  showCost = true,
 }: Props) {
   const { machine, computeCosts, scenarios } = pool;
   const isBase = !onRemove;
+  // The arithmetic is there to check the price, not to read on every edit.
+  const [formulaCollapsed, setFormulaCollapsed] = useState(true);
   const hours = useAtomValue(timeConsumptionState);
+  const conversionRate = useAtomValue(applyConversionRateState);
   const percent = machine.loadPercent;
   const update = (changes: Partial<MachineSetup>) =>
     updateMachine({ ...machine, ...changes });
@@ -147,229 +145,195 @@ export default function PoolPanel({
   }
 
   return (
-    <Panel
-      id={id}
-      className="pool-panel"
-      headerLevel="H4"
-      header={
-        <div className="pool-header">
-          <div className="pool-header-text">
-            <div className="pool-header-title">
-              <Title level="H4" size="H5">
-                {title}
-              </Title>
-              <Tag design="Neutral" hideStateIcon>
-                {machine.machineType.value}
-              </Tag>
-            </div>
-            <span className="pool-header-summary">
-              {resourceSummary(poolResources(machine))}
-              {canScale && ` · scales to ${machine.maxAutoscaler} nodes`}
-            </span>
+    <section id={id} className="pool" aria-labelledby={`${id}-title`}>
+      <div className="pool-header">
+        <div className="pool-header-text">
+          <div className="pool-header-title">
+            <Title id={`${id}-title`} level="H4" size="H6">
+              {title}
+            </Title>
+            <Tag design="Neutral" hideStateIcon>
+              {machine.machineType.value}
+            </Tag>
           </div>
-          <span className="pool-header-cost">
-            {formatCU(computeCosts)}
-            {canScale && (
-              <span className="pool-header-range">
-                up to {formatCU(scenarios.max.compute)}
-              </span>
-            )}
+          <span className="pool-header-summary">
+            {resourceSummary(poolResources(machine))}
+            {canScale && ` · scales to ${machine.maxAutoscaler} nodes`}
           </span>
-          {onRemove && (
-            <Button
+        </div>
+        {showCost && (
+          <span className="pool-header-cost">
+            {formatCurrency(computeCosts * conversionRate)}
+            <span className="pool-header-range">
+              {canScale
+                ? `up to ${formatCurrency(scenarios.max.compute * conversionRate)}`
+                : formatCU(computeCosts)}
+            </span>
+          </span>
+        )}
+        {/* The base pool cannot be deleted. */}
+        {onRemove && (
+          <Toolbar
+            className="pool-toolbar"
+            design="Transparent"
+            accessibleName={`${title} actions`}
+          >
+            <ToolbarButton
               icon="delete"
               design="Transparent"
-              tooltip="Remove worker node pool"
-              accessibleName="Remove worker node pool"
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemove();
+              overflowPriority="NeverOverflow"
+              text="Delete"
+              onClick={onRemove}
+            />
+          </Toolbar>
+        )}
+      </div>
+      <div className="pool-content">
+        <div className="pool-fields">
+          {/* The base pool's type is fixed; its header tag shows it. */}
+          {!isBase && (
+            <Field label="Machine Type" wide>
+              <SegmentedButton
+                id={`${id}-machine-type`}
+                className="pool-machine-type"
+                accessibleName="Machine type"
+                onSelectionChange={(event) => {
+                  const value = event.detail.selectedItems[0]?.dataset.value;
+                  const selected = machineTypes.find((t) => t.value === value);
+                  // VM sizes differ per machine type, so reset to the first one.
+                  if (selected) {
+                    update({
+                      machineType: selected,
+                      VMSize: selected.VMSizeOptions[0],
+                    });
+                  }
+                }}
+              >
+                {machineTypes.map(({ value }) => (
+                  <SegmentedButtonItem
+                    key={value}
+                    data-value={value}
+                    selected={value === machine.machineType.value}
+                    tooltip={value}
+                    accessibleName={value}
+                  >
+                    {/* Full names don't fit three-up on phones. */}
+                    <span className="machine-type-long">{value}</span>
+                    <span className="machine-type-short">
+                      {value.split(' ')[0]}
+                    </span>
+                  </SegmentedButtonItem>
+                ))}
+              </SegmentedButton>
+            </Field>
+          )}
+
+          <Field label="VM Size" htmlFor={`${id}-vm-size`}>
+            <Select
+              id={`${id}-vm-size`}
+              className="vm-size-select"
+              value={machine.VMSize.value}
+              onChange={(event) => {
+                const selected = machine.machineType.VMSizeOptions.find(
+                  ({ value }) => value === event.detail.selectedOption.value,
+                );
+                if (selected) update({ VMSize: selected });
               }}
+            >
+              {machine.machineType.VMSizeOptions.map((size) => (
+                <Option
+                  key={size.value}
+                  value={size.value}
+                  additionalText={`${calculateDefaultVolumeSize(size.vcpus, size.memoryGib)} GiB disk · ${formatNumber(nodeHourlyRate(size.computeUnits, machine.machineType.multiple))} CU/h`}
+                >
+                  {`${size.vcpus} vCPU · ${size.memoryGib} GiB RAM`}
+                </Option>
+              ))}
+            </Select>
+          </Field>
+
+          <Field label="Minimum Nodes" htmlFor={`${id}-nodes`}>
+            <NumberInput
+              id={`${id}-nodes`}
+              value={machine.minAutoscaler}
+              setValue={updateMin}
+              min={isBase ? AutoScalerMin.Min : AutoScalerMin.MinWorkerNodes}
+              max={AutoScalerMin.Max}
+              step={AutoScalerMin.Step}
+              unit="nodes"
+            />
+          </Field>
+
+          <Field label="Maximum Nodes" htmlFor={`${id}-max-nodes`}>
+            <NumberInput
+              id={`${id}-max-nodes`}
+              value={machine.maxAutoscaler}
+              setValue={(maxAutoscaler) => update({ maxAutoscaler })}
+              min={machine.minAutoscaler}
+              max={AutoScalerMax.Max}
+              step={AutoScalerMax.Step}
+              unit="nodes"
+            />
+          </Field>
+
+          <Field
+            label="Extra Disk per Node"
+            htmlFor={`${id}-volume`}
+            hint={
+              <>
+                For container images and logs beyond the included{' '}
+                {includedVolume} GiB. Application data goes in Storage.{' '}
+                <HelpLink docKey="additional-volume">
+                  About additional node disk
+                </HelpLink>
+              </>
+            }
+            note={billedSizeNote(machine.additionalVolumeGib)}
+          >
+            <NumberInput
+              id={`${id}-volume`}
+              value={machine.additionalVolumeGib}
+              setValue={(additionalVolumeGib) =>
+                update({ additionalVolumeGib })
+              }
+              min={AdditionalNodeVolume.Min}
+              max={AdditionalNodeVolume.Max}
+              step={AdditionalNodeVolume.Step}
+              snapStep={REQUESTED_SIZE_STEP_GIB}
+              unit="GiB"
+            />
+          </Field>
+
+          {/* Without room to scale, the load does not change the bill. */}
+          {canScale && (
+            <LoadProfileField
+              id={id}
+              percent={percent}
+              hours={hours}
+              setPercent={(loadPercent) => update({ loadPercent })}
             />
           )}
         </div>
-      }
-    >
-      <div className="pool-content">
-        <PoolGroup title="Each node">
-          <div className="pool-fields">
-            {/* The base pool's type is fixed; its header tag shows it. */}
-            {!isBase && (
-              <Field
-                label="Machine type"
-                wide
-                hint={
-                  <>
-                    Availability varies by cloud provider, region and zone.{' '}
-                    <HelpLink docKey="machine-types">
-                      Machine types and availability
-                    </HelpLink>
-                  </>
-                }
-              >
-                <SegmentedButton
-                  id={`${id}-machine-type`}
-                  className="pool-machine-type"
-                  accessibleName="Machine type"
-                  onSelectionChange={(event) => {
-                    const value = event.detail.selectedItems[0]?.dataset.value;
-                    const selected = machineTypes.find(
-                      (t) => t.value === value,
-                    );
-                    // VM sizes differ per machine type, so reset to the first one.
-                    if (selected) {
-                      update({
-                        machineType: selected,
-                        VMSize: selected.VMSizeOptions[0],
-                      });
-                    }
-                  }}
-                >
-                  {machineTypes.map(({ value }) => (
-                    <SegmentedButtonItem
-                      key={value}
-                      data-value={value}
-                      selected={value === machine.machineType.value}
-                      tooltip={value}
-                      accessibleName={value}
-                    >
-                      {/* Full names don't fit three-up on phones. */}
-                      <span className="machine-type-long">{value}</span>
-                      <span className="machine-type-short">
-                        {value.split(' ')[0]}
-                      </span>
-                    </SegmentedButtonItem>
-                  ))}
-                </SegmentedButton>
-              </Field>
-            )}
-
-            <Field
-              label="VM size"
-              htmlFor={`${id}-vm-size`}
-              hint={
-                <>
-                  Kyma modules use part of each node&apos;s capacity.{' '}
-                  <HelpLink docKey="module-sizing">Module sizing</HelpLink>
-                </>
-              }
+        <Panel
+          collapsed={formulaCollapsed}
+          noAnimation
+          accessibleName={`How ${title} is priced`}
+          onToggle={(event) => setFormulaCollapsed(event.target.collapsed)}
+          className="pool-formula disclosure"
+          header={
+            <button
+              type="button"
+              className="disclosure-title"
+              aria-expanded={!formulaCollapsed}
+              onClick={() => setFormulaCollapsed(!formulaCollapsed)}
             >
-              <Select
-                id={`${id}-vm-size`}
-                className="vm-size-select"
-                value={machine.VMSize.value}
-                onChange={(event) => {
-                  const selected = machine.machineType.VMSizeOptions.find(
-                    ({ value }) => value === event.detail.selectedOption.value,
-                  );
-                  if (selected) update({ VMSize: selected });
-                }}
-              >
-                {machine.machineType.VMSizeOptions.map((size) => (
-                  <Option
-                    key={size.value}
-                    value={size.value}
-                    additionalText={`${calculateDefaultVolumeSize(size.vcpus, size.memoryGib)} GiB disk · ${formatNumber(nodeHourlyRate(size.computeUnits, machine.machineType.multiple))} CU/h`}
-                  >
-                    {`${size.vcpus} vCPU · ${size.memoryGib} GiB RAM`}
-                  </Option>
-                ))}
-              </Select>
-            </Field>
-
-            <Field
-              label="Extra disk per node"
-              htmlFor={`${id}-volume`}
-              hint={
-                <>
-                  For container images and logs beyond the included{' '}
-                  {includedVolume} GiB. Application data goes in Storage.{' '}
-                  <HelpLink docKey="additional-volume">
-                    About additional node disk
-                  </HelpLink>
-                </>
-              }
-              note={billedSizeNote(machine.additionalVolumeGib)}
-            >
-              <NumberInput
-                id={`${id}-volume`}
-                value={machine.additionalVolumeGib}
-                setValue={(additionalVolumeGib) =>
-                  update({ additionalVolumeGib })
-                }
-                min={AdditionalNodeVolume.Min}
-                max={AdditionalNodeVolume.Max}
-                step={AdditionalNodeVolume.Step}
-                snapStep={REQUESTED_SIZE_STEP_GIB}
-                unit="GiB"
-              />
-            </Field>
-          </div>
-        </PoolGroup>
-
-        <PoolGroup title="Scaling">
-          <div className="pool-fields">
-            <Field
-              label="Minimum nodes"
-              htmlFor={`${id}-nodes`}
-              hint={
-                <>
-                  You always pay for at least this many; scaling up adds
-                  node-hours.{' '}
-                  <HelpLink docKey="autoscaler-min">
-                    How the minimum works
-                  </HelpLink>
-                </>
-              }
-            >
-              <NumberInput
-                id={`${id}-nodes`}
-                value={machine.minAutoscaler}
-                setValue={updateMin}
-                min={isBase ? AutoScalerMin.Min : AutoScalerMin.MinWorkerNodes}
-                max={AutoScalerMin.Max}
-                step={AutoScalerMin.Step}
-                unit="nodes"
-              />
-            </Field>
-
-            <Field
-              label="Maximum nodes"
-              htmlFor={`${id}-max-nodes`}
-              hint={
-                <>
-                  The autoscaler adds nodes up to this limit when load grows;
-                  each one is billed for the hours it runs.{' '}
-                  <HelpLink docKey="autoscaler-max">
-                    How the maximum works
-                  </HelpLink>
-                </>
-              }
-            >
-              <NumberInput
-                id={`${id}-max-nodes`}
-                value={machine.maxAutoscaler}
-                setValue={(maxAutoscaler) => update({ maxAutoscaler })}
-                min={machine.minAutoscaler}
-                max={AutoScalerMax.Max}
-                step={AutoScalerMax.Step}
-                unit="nodes"
-              />
-            </Field>
-
-            {/* Without room to scale, the load does not change the bill. */}
-            {canScale && (
-              <LoadProfileField
-                id={id}
-                percent={percent}
-                hours={hours}
-                setPercent={(loadPercent) => update({ loadPercent })}
-              />
-            )}
-          </div>
-        </PoolGroup>
-        <Formula lines={formula} />
+              How This Pool Is Priced
+            </button>
+          }
+        >
+          <Formula lines={formula} />
+        </Panel>
       </div>
-    </Panel>
+    </section>
   );
 }

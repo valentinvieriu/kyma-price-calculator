@@ -34,7 +34,7 @@ export default function ClusterResources() {
 
   return (
     <section id="cluster-resources" className="cluster-resources">
-      <h4 className="section-subheading">Your cluster</h4>
+      <h4 className="section-subheading">Your Cluster</h4>
       <dl>
         <Stat
           label="Nodes"

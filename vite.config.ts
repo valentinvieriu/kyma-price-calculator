@@ -90,5 +90,7 @@ export default defineConfig({
   base: './',
   test: {
     exclude: ['tests', 'node_modules'],
+    // Existing assertions are written in German number format.
+    setupFiles: ['./src/test/setup.ts'],
   },
 });

@@ -24,10 +24,10 @@ const LABEL_GAP = 8;
 // Between the last category caption, the rule and the total below it.
 const TOTAL_GAP = 6;
 
-// Shading happens in CSS (see CostSankey.css), where browsers without
-// relative colour syntax fall back to the plain colour.
-const fillStyle = (color: string, shade = 0) =>
-  ({ '--sankey-color': color, '--sankey-shade': shade }) as CSSProperties;
+// Every colour is a chart palette token (see categoryColors.ts); the links
+// are drawn semi-transparent in CSS.
+const fillStyle = (color: string) =>
+  ({ '--sankey-color': color }) as CSSProperties;
 
 // Room for the outer captions, estimated from their longest line so long pool
 // descriptions are not cut off, but never more than a share of the width.
@@ -48,10 +48,15 @@ function captionMargin(
   return Math.round(Math.min(needed, width * maxShare));
 }
 
-function layoutOptions(
+// The smallest share of its natural size the chart is scaled to; below that
+// its container scrolls.
+export const MIN_SCALE = 0.8;
+
+export function layoutOptions(
   graph: SankeyGraph,
   detail: Detail,
   width: number,
+  dense = false,
 ): SankeyLayoutOptions {
   const lastColumn = Math.max(0, ...graph.nodes.map(({ column }) => column));
   const margins = (left: number, right: number) => ({
@@ -66,16 +71,27 @@ function layoutOptions(
         // Two caption lines of 14 px plus a little air.
         nodePadding: 32,
         groupPadding: 12,
-        ...margins(0.45, 0.42),
+        ...margins(0.5, 0.42),
       }
-    : {
-        width,
-        valueHeight: 300,
-        nodeWidth: 12,
-        nodePadding: 42,
-        groupPadding: 20,
-        ...margins(0.38, 0.22),
-      };
+    : dense
+      ? {
+          width,
+          valueHeight: 200,
+          nodeWidth: 12,
+          // Two caption lines of 18 px plus air.
+          nodePadding: 38,
+          groupPadding: 8,
+          ...margins(0.4, 0.22),
+        }
+      : {
+          width,
+          valueHeight: 300,
+          nodeWidth: 12,
+          // Three caption lines of 17 px plus air.
+          nodePadding: 56,
+          groupPadding: 20,
+          ...margins(0.38, 0.22),
+        };
 }
 
 function NodeLabel({
@@ -90,8 +106,15 @@ function NodeLabel({
   const first = node.column === 0;
   const x = first ? node.x0 - LABEL_GAP : node.x1 + LABEL_GAP;
   const middle = node.column > 0 && node.column < columns - 1;
-  const top =
-    (node.y0 + node.y1) / 2 - ((node.caption.length - 1) * lineHeight) / 2;
+  // A caption taller than its node would be crossed by the band, so it goes
+  // above the node instead.
+  const above = middle && node.y1 - node.y0 < node.caption.length * lineHeight;
+  const top = above
+    ? node.y0 -
+      LABEL_GAP / 2 -
+      lineHeight / 2 -
+      (node.caption.length - 1) * lineHeight
+    : (node.y0 + node.y1) / 2 - ((node.caption.length - 1) * lineHeight) / 2;
   return (
     <text
       className={`cost-sankey-label${middle ? ' cost-sankey-label--over' : ''}`}
@@ -165,7 +188,14 @@ function TotalLine({
 // Where the cost comes from: each charge as a band whose width is its share
 // of the total, flowing into its category (and in full detail on to the total
 // and what you pay).
-export default function CostSankey({ detail }: { detail: Detail }) {
+export default function CostSankey({
+  detail,
+  dense = false,
+}: {
+  detail: Detail;
+  // Fit a dialog by layout (two caption lines, tighter rows), not by scaling.
+  dense?: boolean;
+}) {
   const groups = useAtomValue(costLineGroupsAtom);
   const { totalCosts } = useAtomValue(scenarioCategoriesAtom).estimated;
   const hatchId = `cost-sankey-hatch${useId().replace(/:/g, '')}`;
@@ -174,9 +204,13 @@ export default function CostSankey({ detail }: { detail: Detail }) {
   const [active, setActive] = useState<string | null>(null);
 
   const layout = useMemo(() => {
-    const graph = buildCostFlow({ groups, totalCosts, conversionRate }, detail);
-    return layoutSankey(graph, layoutOptions(graph, detail, width));
-  }, [groups, totalCosts, conversionRate, detail, width]);
+    const graph = buildCostFlow(
+      { groups, totalCosts, conversionRate },
+      detail,
+      dense,
+    );
+    return layoutSankey(graph, layoutOptions(graph, detail, width, dense));
+  }, [groups, totalCosts, conversionRate, detail, dense, width]);
 
   // Captions are centred on their node and can reach past the drawing.
   const lineHeight = LINE_HEIGHT[detail];
@@ -194,12 +228,17 @@ export default function CostSankey({ detail }: { detail: Detail }) {
         ),
       ) + TOTAL_GAP
     : 0;
+  // The last caption can reach below the last node: the container clips it.
+  const captionsBottom = Math.max(
+    layout.height,
+    ...layout.nodes.map((node) => captionBottom(node, lineHeight)),
+  );
   const bottom = showTotal
     ? Math.max(
-        layout.height,
+        captionsBottom,
         totalY + TOTAL_GAP + totalLines * lineHeight - inset,
       )
-    : layout.height;
+    : captionsBottom;
   const height = bottom + 2 * inset;
 
   const charges = layout.nodes.filter(({ column }) => column === 0);
@@ -222,6 +261,7 @@ export default function CostSankey({ detail }: { detail: Detail }) {
           aria-label={description}
           width={layout.width}
           height={height}
+          style={dense ? { minHeight: height * MIN_SCALE } : undefined}
           viewBox={`0 ${-inset} ${layout.width} ${height}`}
           onMouseLeave={() => setActive(null)}
         >
@@ -239,14 +279,14 @@ export default function CostSankey({ detail }: { detail: Detail }) {
           </defs>
           <g className="cost-sankey-links">
             {layout.links.map(
-              ({ source, target, path, color, shade, value, variant }) => {
+              ({ source, target, path, color, value, variant }) => {
                 const key = `${source}->${target}`;
                 const lit = isLit(source, target, key);
                 return (
                   <g key={key} onMouseEnter={() => setActive(key)}>
                     <path
                       d={path}
-                      style={fillStyle(color, shade)}
+                      style={fillStyle(color)}
                       className={lit ? undefined : 'cost-sankey-dim'}
                     >
                       <title>{`${value.toFixed(2)} CU`}</title>
@@ -272,7 +312,7 @@ export default function CostSankey({ detail }: { detail: Detail }) {
                   width={node.x1 - node.x0}
                   height={node.y1 - node.y0}
                   rx={2}
-                  style={fillStyle(node.color, node.shade)}
+                  style={fillStyle(node.color)}
                 >
                   <title>{node.caption.join('\n')}</title>
                 </rect>

@@ -1,0 +1,44 @@
+.snackbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.25rem 0.5rem 0.25rem 1rem;
+  border-radius: var(--sapElement_BorderCornerRadius, 0.5rem);
+  background: var(--sapTextColor);
+  color: var(--sapBackgroundColor);
+  box-shadow: var(--sapContent_Shadow3);
+  font-size: var(--sapFontSize);
+}
+
+/* The bar is dark in every theme, so the button takes the inverse colour. */
+.snackbar-action {
+  --sapButton_Lite_TextColor: var(--sapBackgroundColor);
+  --sapButton_Lite_Hover_Background: color-mix(
+    in srgb,
+    var(--sapBackgroundColor) 15%,
+    transparent
+  );
+  --sapButton_Lite_Hover_TextColor: var(--sapBackgroundColor);
+  font-family: var(--sapFontBoldFamily);
+}
+
+@media (max-width: 960px) {
+  /* Above the fixed total bar. */
+  .snackbar {
+    bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Above the floating footer (Guided's actions) on wide screens; the narrow
+   rule above already clears it. The page marks it with [show-footer]. */
+@media (min-width: 961px) {
+  body:has(.floorplan ui5-dynamic-page[show-footer]) .snackbar {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}

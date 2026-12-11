@@ -1,0 +1,8 @@
+/* Compact and pulled out of the flow so it doesn't make a label row taller. */
+.hint-toggle {
+  min-width: 1.5rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-block: -0.5rem;
+  flex: none;
+}

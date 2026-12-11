@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StepInput } from '@ui5/webcomponents-react';
+import { decimalSeparator } from '../../utils/format';
 import snapToStep from '../../utils/snapToStep';
 import './NumberInput.css';
 
@@ -44,8 +45,32 @@ export default function NumberInput({
     if (value !== emitted) setGeneration((g) => g + 1);
   }
 
+  // Someone typing 0,85 on an English keyboard setup, or 0.85 on a German
+  // one, means the same number. The field reads only its locale's separator,
+  // so the other one is swapped as it is typed.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = box.current;
+    if (!element || decimals === 0) return;
+    const swap = (event: Event) => {
+      const input = event.composedPath()[0];
+      if (!(input instanceof HTMLInputElement)) return;
+      const separator = decimalSeparator();
+      const text = input.value.replace(/[.,]/, separator);
+      if (text === input.value || !/^[^.,]*[.,]?[^.,]*$/.test(input.value)) {
+        return;
+      }
+      const { selectionStart, selectionEnd } = input;
+      input.value = text;
+      input.setSelectionRange(selectionStart, selectionEnd);
+    };
+    // Capturing, so it runs before the field's own handler reads the text.
+    element.addEventListener('input', swap, true);
+    return () => element.removeEventListener('input', swap, true);
+  }, [decimals]);
+
   return (
-    <div className="number-input">
+    <div className="number-input" ref={box}>
       <StepInput
         key={generation}
         id={id}

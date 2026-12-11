@@ -1,0 +1,58 @@
+/* Content width, shared by the header band and the configuration below it. */
+.page {
+  max-width: var(--kpc-page-max);
+  margin: 0 auto;
+  padding: 1.5rem var(--kpc-gutter) 2rem;
+}
+
+.page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--kpc-aside);
+  gap: var(--kpc-col-gap);
+  align-items: start;
+}
+
+.page-config {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kpc-stack-gap);
+  min-width: 0;
+}
+
+.page-summary {
+  /* Sticky only while it fits: a taller card scrolls with the page instead of
+     getting a scrollbar of its own that hides the end of it. */
+  position: sticky;
+  top: var(--page-top-offset);
+  align-self: start;
+}
+
+/* The cards of the advanced mode look like those of the other modes. */
+.section,
+.summary {
+  border-radius: var(--kpc-card-radius);
+  box-shadow: var(--kpc-card-shadow);
+}
+
+.summary {
+  box-shadow: var(--kpc-card-shadow);
+}
+
+@media (max-width: 960px) {
+  .page {
+    padding: 1rem var(--kpc-gutter) 6rem;
+  }
+
+  .page-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-summary {
+    position: static;
+  }
+}
+
+/* Keep in-page jump targets clear of the fixed navigation bar. */
+main [id] {
+  scroll-margin-top: var(--page-top-offset);
+}

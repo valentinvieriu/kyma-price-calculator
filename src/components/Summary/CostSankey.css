@@ -9,29 +9,29 @@
   overflow: visible;
 }
 
+/* In the dialog the chart scales to what the dialog has room for, but never
+   below the min-height set on it (0.8 of its size); the dialog scrolls then. */
+.cost-flow-dialog .cost-sankey--full svg {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(100dvh - 11rem);
+  margin-inline: auto;
+}
+
 .cost-sankey-links path:not(.cost-sankey-overlay),
 .cost-sankey-nodes rect:not(.cost-sankey-overlay) {
   fill: var(--sankey-color);
 }
 
-@supports (color: oklch(from red l c h)) {
-  .cost-sankey-links path:not(.cost-sankey-overlay),
-  .cost-sankey-nodes rect:not(.cost-sankey-overlay) {
-    fill: oklch(from var(--sankey-color) calc(l + var(--sankey-shade)) c h);
-  }
-}
-
 .cost-sankey-links path:not(.cost-sankey-overlay) {
-  fill-opacity: 0.4;
-  transition: fill-opacity 0.15s ease;
-}
-
-.cost-sankey-links g:hover path:not(.cost-sankey-overlay) {
-  fill-opacity: 0.65;
+  /* Bands are a lighter palette shade than their nodes, at full strength. */
+  fill-opacity: 1;
+  transition: opacity 0.15s ease;
 }
 
 .cost-sankey-links path.cost-sankey-dim {
-  fill-opacity: 0.1;
+  opacity: 0.25;
 }
 
 .cost-sankey-overlay {
@@ -59,6 +59,11 @@
   stroke: var(--sapTile_Background, #fff);
   stroke-width: 3px;
   stroke-linejoin: round;
+}
+
+/* Captions on a band are all in text colour: label grey is too faint there. */
+.cost-sankey-label--over tspan {
+  fill: var(--sapTextColor);
 }
 
 .cost-sankey--full .cost-sankey-label {

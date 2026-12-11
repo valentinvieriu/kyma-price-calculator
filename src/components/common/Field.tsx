@@ -1,19 +1,20 @@
-import { ReactNode } from 'react';
+import { ReactNode, useId, useState } from 'react';
 import { Label } from '@ui5/webcomponents-react';
+import HintToggle from './HintToggle';
 import './Field.css';
 
 interface Props {
   label: string;
   htmlFor?: string;
   hint?: ReactNode;
-  // Short, value-dependent remark shown above the hint.
+  // Short, value-dependent remark, always visible.
   note?: ReactNode;
   wide?: boolean;
   children: ReactNode;
 }
 
-// Label above a control, with an always-visible hint explaining how the value
-// is billed.
+// Label above a control, with a hint explaining how the value is billed that
+// is shown on demand.
 export default function Field({
   label,
   htmlFor,
@@ -22,14 +23,31 @@ export default function Field({
   wide,
   children,
 }: Props) {
+  const [open, setOpen] = useState(false);
+  const hintId = useId();
+
   return (
     <div className={`field${wide ? ' field--wide' : ''}`}>
-      <Label for={htmlFor} wrappingType="Normal">
-        {label}
-      </Label>
+      <div className="field-label">
+        <Label for={htmlFor} wrappingType="Normal">
+          {label}
+        </Label>
+        {hint && (
+          <HintToggle
+            subject={label}
+            open={open}
+            controls={hintId}
+            onToggle={() => setOpen(!open)}
+          />
+        )}
+      </div>
       {children}
       {note && <div className="field-note">{note}</div>}
-      {hint && <div className="field-hint">{hint}</div>}
+      {hint && open && (
+        <div className="field-hint" id={hintId}>
+          {hint}
+        </div>
+      )}
     </div>
   );
 }

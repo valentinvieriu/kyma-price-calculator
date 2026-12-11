@@ -31,6 +31,23 @@ npm run dev
 
 After a while, open the [http://localhost:3000/kyma/kyma-price-calculator](http://localhost:3000/kyma/kyma-price-calculator) address in your browser.
 
+## Modes and links
+
+The calculator has three modes over one shared configuration. The mode and the configuration live in the URL hash, so every state is a link, and nothing is sent to a server.
+
+| Mode     | Link                                                | For                                                                                                                                           |
+| -------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guided   | none (the bare address), or `#mode=simple`          | The front door: a few questions that produce a cluster and its price. A tool can prefill it, see [docs/guided-links.md](docs/guided-links.md) |
+| Advanced | `#mode=advanced`, or just `#config=<configuration>` | Every option, for experimenting. Links from before modes existed open here                                                                    |
+| Explain  | `#mode=explain&config=<configuration>`              | Read-only: where the cost of one estimate comes from. Link only, for other services such as billing                                           |
+| Explain  | `#mode=explain&usage=<usage statement>`             | Read-only: how a real bill adds up from metered usage. See [docs/explain-links.md](docs/explain-links.md)                                     |
+
+The mode switch lists Guided and Advanced. Explain has no entry point in the app: it is only reached through a link from another service.
+
+`<configuration>` is a `ConfigSnapshot` (see [configSnapshot.ts](src/state/configSnapshot.ts)) as URL-safe Base64 JSON. A guided link may carry the answers instead, as `guide=<answers>`, and opens the estimate they produce. Each mode is a folder under [src/modes](src/modes); [modes.ts](src/modes/modes.ts) lists them and where links without a mode open: the bare address opens Guided, a link with only a configuration opens Advanced.
+
+For the reasoning behind the three modes, see the [evaluation and restructure](docs/ui-review.html).
+
 ## Run tests
 
 Use the following command to start the unit-tests for the cost calculations:

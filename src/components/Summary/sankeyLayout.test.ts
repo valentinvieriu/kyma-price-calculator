@@ -91,10 +91,14 @@ describe('layoutSankey', () => {
     expect(grouped.height).toBe(150);
   });
 
-  test('links take the source shade unless they set their own colour', () => {
-    const shaded = layoutSankey(
+  test('links take the source colour unless they set their own', () => {
+    const coloured = layoutSankey(
       {
-        nodes: [{ ...node('s', 0), shade: -0.1 }, node('t', 1), node('u', 1)],
+        nodes: [
+          { ...node('s', 0), color: 'green' },
+          node('t', 1),
+          node('u', 1),
+        ],
         links: [
           { source: 's', target: 't', value: 1 },
           { source: 's', target: 'u', value: 1, color: 'blue' },
@@ -102,7 +106,7 @@ describe('layoutSankey', () => {
       },
       options,
     );
-    expect(shaded.links.map(({ shade }) => shade)).toEqual([-0.1, undefined]);
+    expect(coloured.links.map(({ color }) => color)).toEqual(['green', 'blue']);
   });
 
   test('keeps tiny values visible with a minimum node height', () => {

@@ -1,17 +1,12 @@
-import { ComponentType } from 'react';
 import { useAtom } from 'jotai';
-import {
-  ResponsivePopover,
-  SegmentedButton,
-  SegmentedButtonItem,
-} from '@ui5/webcomponents-react';
+import { SegmentedButton, SegmentedButtonItem } from '@ui5/webcomponents-react';
 import config from '../../config.json';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
-import { BillingSetting, billingEditorState } from '../../state/uiState';
-import './BillingSettingEditor.css';
 import Field from '../common/Field';
 import NumberInput from '../common/NumberInput';
+import Section from '../common/Section';
+import './BillingSection.css';
 
 const { TimeConsumption, ConversionRate, CurrencyCode } = config;
 
@@ -25,11 +20,7 @@ const HOUR_PRESETS = [
 function HoursField() {
   const [hours, setHours] = useAtom(timeConsumptionState);
   return (
-    <Field
-      label="Running hours per month"
-      htmlFor="hours-input"
-      hint={`A full month is ${TimeConsumption.Default} h. Lower it for clusters that don't run all month.`}
-    >
+    <Field label="Running Hours per Month" htmlFor="hours-input">
       <SegmentedButton
         className="hours-presets"
         accessibleName="Running time presets"
@@ -45,7 +36,6 @@ function HoursField() {
             selected={hours === presetHours}
           >
             {label}
-            <span className="hours-preset-detail"> · {presetHours} h</span>
           </SegmentedButtonItem>
         ))}
       </SegmentedButton>
@@ -65,11 +55,7 @@ function HoursField() {
 function ConversionRateField() {
   const [rate, setRate] = useAtom(applyConversionRateState);
   return (
-    <Field
-      label="Conversion rate"
-      htmlFor="conversion-rate-input"
-      hint={`What you pay for 1 CU, including any discount. If unsure, keep ${ConversionRate.Default.toFixed(2)} or ask your SAP sales specialist.`}
-    >
+    <Field label="Conversion Rate" htmlFor="conversion-rate-input">
       <NumberInput
         id="conversion-rate-input"
         value={rate}
@@ -84,40 +70,17 @@ function ConversionRateField() {
   );
 }
 
-const editors: Record<
-  BillingSetting,
-  { title: string; field: ComponentType; input: string }
-> = {
-  hours: { title: 'Running hours', field: HoursField, input: 'hours-input' },
-  rate: {
-    title: 'Conversion rate',
-    field: ConversionRateField,
-    input: 'conversion-rate-input',
-  },
-};
-
-// Edits a billing assumption in place, next to whatever opened it.
-export default function BillingSettingEditor() {
-  const [editor, setEditor] = useAtom(billingEditorState);
-  const {
-    title,
-    field: EditorField,
-    input,
-  } = editors[editor?.setting ?? 'hours'];
-
+export default function BillingSection() {
   return (
-    <ResponsivePopover
-      opener={editor?.opener}
-      open={editor !== null}
-      headerText={title}
-      initialFocus={input}
-      placement="Bottom"
-      className="billing-setting-editor"
-      onClose={() => setEditor(null)}
+    <Section
+      id="billing-section"
+      title="Billing"
+      description={`A full month is ${TimeConsumption.Default} h; lower it for clusters that don't run all month. The conversion rate is what you pay for 1 CU, including any discount: keep ${ConversionRate.Default.toFixed(2)} if unsure, or ask your SAP sales specialist.`}
     >
-      <div className="billing-setting-editor-content">
-        {editor && <EditorField />}
+      <div className="billing-fields">
+        <HoursField />
+        <ConversionRateField />
       </div>
-    </ResponsivePopover>
+    </Section>
   );
 }

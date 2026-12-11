@@ -9,7 +9,7 @@ import { formatCU, formatCurrency, formatNumber } from '../../utils/format';
 
 // How far the bill can move when the autoscaler adds nodes: from every pool
 // at its minimum to every pool at its maximum, with the estimate marked.
-export default function CostRange() {
+export default function CostRange({ readOnly }: { readOnly?: boolean }) {
   const range = useAtomValue(costRangeAtom);
   const canScale = useAtomValue(canScaleAtom);
   const pools = useAtomValue(poolCostsAtom);
@@ -27,9 +27,10 @@ export default function CostRange() {
       aria-label="Cost range with autoscaling"
     >
       <div className="cost-range-head">
-        <span className="cost-range-title">With autoscaling</span>
+        <span className="cost-range-title">With Autoscaling</span>
         <span className="cost-range-load">
-          Estimated load: {load} · set in each pool
+          Estimated load: {load}
+          {!readOnly && load !== 'Set per pool' && ' · set in each pool'}
         </span>
       </div>
       <div className="cost-range-track" aria-hidden="true">

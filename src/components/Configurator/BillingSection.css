@@ -1,0 +1,9 @@
+.billing-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.hours-presets {
+  width: 100%;
+}

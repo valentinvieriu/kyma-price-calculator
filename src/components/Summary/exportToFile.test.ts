@@ -65,61 +65,61 @@ describe('buildExportRows', () => {
 
   test('writes one block per node pool with its compute cost', () => {
     const labels = rows.map((row) => row[0]);
-    expect(labels).toContain('Base Worker Node Pool');
-    expect(labels).toContain('Worker Node Pool 1');
+    expect(labels).toContain('Base Pool');
+    expect(labels).toContain('Additional Pool 1');
 
-    const poolCosts = rows.filter((row) => row[0] === 'Pool Cost');
+    const poolCosts = rows.filter((row) => row[0] === 'Pool cost');
     // base: 3 × 3 CU × 0.12 × 720; pool 1: 2 × 3 CU × 0.12 × 720
     expect(poolCosts).toEqual([
-      ['Pool Cost', '777.60 CU'],
-      ['Pool Cost', '518.40 CU'],
+      ['Pool cost', '777.60 CU'],
+      ['Pool cost', '518.40 CU'],
     ]);
   });
 
   test('lists inputs with units', () => {
-    expect(valueOf(rows, 'Machine Type')).toBe('General Purpose');
-    expect(valueOf(rows, 'Additional Volume')).toBe('0 GiB');
-    expect(valueOf(rows, 'Time Consumption')).toBe('720 hrs');
-    expect(valueOf(rows, 'Standard Storage')).toBe('64 GiB');
-    expect(valueOf(rows, 'Redis Tier')).toBe('Standard1');
-    expect(valueOf(rows, 'Conversion Rate')).toBe(0.5);
+    expect(valueOf(rows, 'Machine type')).toBe('General Purpose');
+    expect(valueOf(rows, 'Extra node disk')).toBe('0 GiB');
+    expect(valueOf(rows, 'Running hours')).toBe('720 h');
+    expect(valueOf(rows, 'Persistent volumes')).toBe('64 GiB');
+    expect(valueOf(rows, 'Redis tier')).toBe('Standard1');
+    expect(valueOf(rows, 'Conversion rate')).toBe(0.5);
   });
 
   test('summarises costs in CU and currency, rounded to cents', () => {
     // nodes 1296 + storage 14.4 + Redis 81.9 = 1392.3
-    expect(valueOf(rows, 'Worker Nodes')).toBe('1296.00 CU');
+    expect(valueOf(rows, 'Worker node pools')).toBe('1296.00 CU');
     expect(valueOf(rows, 'Storage')).toBe('14.40 CU');
-    expect(valueOf(rows, 'Redis Cost')).toBe('81.90 CU');
-    expect(valueOf(rows, 'Additional Services')).toBe('81.90 CU');
+    expect(valueOf(rows, 'Redis cost')).toBe('81.90 CU');
+    expect(valueOf(rows, 'Additional services')).toBe('81.90 CU');
     expect(valueOf(rows, 'Total (CU)')).toBe('1392.30 CU');
     expect(valueOf(rows, 'Total (€)')).toBe('696.15 €');
   });
 
   test('shows how far autoscaling can take the bill', () => {
     // The base pool scales to Kyma's default of 20 nodes, pool 1 is fixed.
-    const maxima = rows.filter((row) => row[0] === 'Autoscaler Max');
+    const maxima = rows.filter((row) => row[0] === 'Maximum nodes');
     expect(maxima).toEqual([
-      ['Autoscaler Max', 20],
-      ['Autoscaler Max', 2],
+      ['Maximum nodes', 20],
+      ['Maximum nodes', 2],
     ]);
     // 20 × 3 CU × 0.12 × 720
-    expect(rows.find((row) => row[0] === 'Pool Cost at Max')).toEqual([
-      'Pool Cost at Max',
+    expect(rows.find((row) => row[0] === 'Pool cost at maximum')).toEqual([
+      'Pool cost at maximum',
       '5184.00 CU',
     ]);
     const loads = rows.filter(([label]) =>
-      ['Load Profile', 'Time at Maximum'].includes(String(label)),
+      ['Load profile', 'Time at maximum'].includes(String(label)),
     );
     expect(loads).toEqual([
-      ['Load Profile', '0 % at maximum'],
-      ['Time at Maximum', '0 %'],
-      ['Load Profile', 'Daily peaks'],
-      ['Time at Maximum', '12 %'],
+      ['Load profile', 'Steady'],
+      ['Time at maximum', '0 %'],
+      ['Load profile', 'Steady'],
+      ['Time at maximum', '0 %'],
     ]);
-    expect(valueOf(rows, 'Minimum Total (CU)')).toBe('1392.30 CU');
+    expect(valueOf(rows, 'Minimum total (CU)')).toBe('1392.30 CU');
     // + 17 nodes × 0.36 CU/h × 720 h = 4406.4
-    expect(valueOf(rows, 'Maximum Total (CU)')).toBe('5798.70 CU');
-    expect(valueOf(rows, 'Maximum Total (€)')).toBe('2899.35 €');
+    expect(valueOf(rows, 'Maximum total (CU)')).toBe('5798.70 CU');
+    expect(valueOf(rows, 'Maximum total (€)')).toBe('2899.35 €');
   });
 });
 

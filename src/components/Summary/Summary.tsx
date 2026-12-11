@@ -1,67 +1,68 @@
 import { useAtomValue } from 'jotai';
-import {
-  AnalyticalCardHeader,
-  Card,
-  NumericSideIndicator,
-} from '@ui5/webcomponents-react';
-import config from '../../config.json';
-import {
-  canScaleAtom,
-  costRangeAtom,
-  poolCostsAtom,
-  totalCostsAtom,
-} from '../../state/costState';
-import { poolsLoadLabel } from '../../state/nodes/loadProfiles';
-import { formatCost, formatCU, formatCurrency } from '../../utils/format';
-import CostBar from './CostBar';
-import ExportButtons from './ExportButtons';
+import { Card, Link, Title } from '@ui5/webcomponents-react';
+import { canScaleAtom } from '../../state/costState';
+import HelpLink from '../common/HelpLink';
+import CostBar, { CostFlowAction } from './CostBar';
 import CalculationPanel from './CalculationPanel';
 import CostRange from './CostRange';
 import './Summary.css';
 
-// Kept short so the total and its make-up stay visible together; every charge
-// is in the cost flow and in the exports.
-export default function Summary() {
-  const totalCosts = useAtomValue(totalCostsAtom);
-  const canScale = useAtomValue(canScaleAtom);
-  const range = useAtomValue(costRangeAtom);
-  const pools = useAtomValue(poolCostsAtom);
-  const subtitle = canScale
-    ? `Load: ${poolsLoadLabel(pools.map(({ machine }) => machine))} · up to ${formatCurrency(range.max.CC)} with autoscaling`
-    : 'Pools have a fixed size';
+interface Props {
+  // Opens the assumptions behind the estimate, wherever the page keeps them.
+  onShowAssumptions?: () => void;
+  // Inside a dialog that already has a title: no card surface, no heading.
+  embedded?: boolean;
+}
 
-  return (
-    <Card
-      id="cost-summary"
-      className="summary"
-      accessibleName="Cost estimate"
-      header={
-        <AnalyticalCardHeader
-          id="total-in-currency"
-          titleText="Estimated monthly cost"
-          subtitleText={subtitle}
-          value={formatCost(totalCosts.CC)}
-          scale={config.CurrencyCode}
-        >
-          <NumericSideIndicator
-            id="total-capacity-units"
-            titleText="Capacity units"
-            // The component renders number and unit without a space between.
-            number={formatCU(totalCosts.CU)}
-          />
-        </AnalyticalCardHeader>
-      }
-    >
-      <div className="summary-body">
-        <CostRange />
-        <CalculationPanel />
-        <section aria-label="Cost by category" className="summary-composition">
-          <CostBar />
+// The make-up of the total, beside the inputs: the range with autoscaling,
+// the calculation and where the cost goes. The total itself is in the
+// page title, which stays in view.
+export default function Summary({ onShowAssumptions, embedded }: Props) {
+  const canScale = useAtomValue(canScaleAtom);
+
+  const body = (
+    <div className="summary-body">
+      {/* The same heading as the guided estimate, so the side cards of both
+          modes look alike. */}
+      {!embedded && (
+        <div className="summary-head">
+          <Title level="H2" size="H5">
+            Cost Breakdown
+          </Title>
+          <CostFlowAction />
+        </div>
+      )}
+      {!canScale && (
+        <section aria-label="Fixed size">
+          <span className="caption">
+            Fixed-size pools: the cost does not change with load.
+          </span>
         </section>
-        <section aria-label="Export">
-          <ExportButtons />
-        </section>
+      )}
+      <CostRange />
+      <CalculationPanel />
+      <div className="summary-help">
+        <HelpLink docKey="metering">How Capacity Units are calculated</HelpLink>
+        {onShowAssumptions && (
+          <Link design="Default" onClick={onShowAssumptions}>
+            Assumptions and Notes
+          </Link>
+        )}
       </div>
+      <CostBar />
+    </div>
+  );
+
+  if (embedded) {
+    return (
+      <div id="cost-summary" className="summary summary--embedded">
+        {body}
+      </div>
+    );
+  }
+  return (
+    <Card id="cost-summary" className="summary" accessibleName="Cost breakdown">
+      {body}
     </Card>
   );
 }

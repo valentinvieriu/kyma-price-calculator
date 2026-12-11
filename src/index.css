@@ -1,7 +1,7 @@
 :root {
   /* Fixed shell bar height, and where content below it starts (shell bar + gap); shared
      by the .App margin, the sticky panel's `top` and jump targets so they can't desync. */
-  --shell-height: 3.5rem;
+  --shell-height: 3.25rem;
   --page-top-offset: calc(var(--shell-height) + 20px);
 }
 
