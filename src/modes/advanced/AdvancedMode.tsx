@@ -13,6 +13,7 @@ import {
 import Configurator from '../../components/Configurator/Configurator';
 import ExportButtons from '../../components/Summary/ExportButtons';
 import Summary from '../../components/Summary/Summary';
+import LegalDisclaimer from '../../components/PageLayout/LegalDisclaimer';
 import AssumptionsPanel from '../../components/PageLayout/AssumptionsPanel';
 import FloorplanFrame from '../../components/PageLayout/FloorplanFrame';
 import { LinkProblemStrip } from '../../components/PageLayout/PageTitle';
@@ -40,10 +41,11 @@ import useMediaQuery from '../../components/common/useMediaQuery';
 import { useDocumentTitle } from '../../utils/documentTitle';
 import { TABS } from './activeSection';
 import useActiveSection from './useActiveSection';
+import useAnnounceTotal from './useAnnounceTotal';
 import './AdvancedMode.css';
 
 // The total of the inspected autoscaling scenario with its billing period,
-// named when it is not the estimate: "Maximum: 5.184,00 € per month".
+// named when it is not the estimate: "Maximum: 5.184,00 EUR per month".
 function useTotalFigure() {
   const { totalCosts } = useAtomValue(activeScenarioCategoriesAtom);
   const scenario = useAtomValue(effectiveScenarioAtom);
@@ -127,6 +129,7 @@ export default function AdvancedMode() {
   };
 
   useDocumentTitle('Cluster Configuration');
+  useAnnounceTotal();
 
   return (
     <FloorplanFrame>
@@ -206,6 +209,7 @@ export default function AdvancedMode() {
               </aside>
             )}
           </div>
+          <LegalDisclaimer />
         </div>
       </DynamicPage>
       {compact && (

@@ -1,3 +1,4 @@
+import LegalDisclaimer from '../../components/PageLayout/LegalDisclaimer';
 import { useCallback, useRef, useState } from 'react';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import {
@@ -276,6 +277,7 @@ export default function SimpleMode() {
               )}
             </aside>
           )}
+          {summary && <LegalDisclaimer />}
         </div>
       </DynamicPage>
       {compact && answers && (

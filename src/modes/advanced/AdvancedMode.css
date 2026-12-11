@@ -67,6 +67,14 @@
   padding: var(--kpc-stack-gap) var(--kpc-inset) 2rem;
 }
 
+/* The floating footer bar (total and Cost Breakdown) would cover the legal
+   disclaimer at the end of the page: leave room for it. */
+@media (max-width: 960px) {
+  .advanced-content {
+    padding-bottom: 5rem;
+  }
+}
+
 /* The breakdown stays beside the inputs, below the strip, and only as tall as
    the space left: a taller card scrolls inside itself, so its Total stays
    reachable on a short screen (a static card would leave it below the fold for

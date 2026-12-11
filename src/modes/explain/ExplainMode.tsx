@@ -23,6 +23,7 @@ import CopyLinkButton from '../../components/PageLayout/CopyLinkButton';
 import HeaderKpi from '../../components/PageLayout/HeaderKpi';
 import FloorplanFrame from '../../components/PageLayout/FloorplanFrame';
 import Section from '../../components/common/Section';
+import LegalDisclaimer from '../../components/PageLayout/LegalDisclaimer';
 import { AssumptionsContent } from '../../components/PageLayout/AssumptionsPanel';
 import CostRange from '../../components/Summary/CostRange';
 import CostSankey from '../../components/Summary/CostSankey';
@@ -552,6 +553,7 @@ export default function ExplainMode() {
               </Section>
             )}
           </div>
+          {!billed && <LegalDisclaimer />}
         </div>
       </DynamicPage>
     </FloorplanFrame>

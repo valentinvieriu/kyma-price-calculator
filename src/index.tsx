@@ -7,6 +7,7 @@ import '@ui5/webcomponents-icons/dist/AllIcons.js';
 import { getDefaultStore } from 'jotai';
 import App from './App';
 import { syncConfigWithUrl } from './state/urlSync';
+import './print.css';
 
 // Restore a shared estimate before the first render, then keep the URL current.
 syncConfigWithUrl(getDefaultStore());

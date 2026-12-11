@@ -36,12 +36,14 @@ One configuration cannot describe limits that changed during the period. If a po
 
 The page has the same shape as Guided's result and Advanced: a heading with Copy Link at the end of its line, cards on the left, and one answer card on the right. The answer card stays in view while the page scrolls only when it fits under the shell bar; a taller card scrolls with the page, whole. On a narrow screen it comes first. There is no mode switch, tabs or collapsible header.
 
+An estimate ends with the legal disclaimer (the same text as in Guided's result and Advanced); a bill does not, because it already says that the invoice remains the reference.
+
 The heading names the page, with one line under it: "Cost Statement · <runtime name>" and the billing period for a bill, "Cost Explanation" and "Estimate, not an invoice" for an estimate. A bill whose charged total differs from the calculator's shows a warning strip under it that gives both figures and the difference.
 
 The **answer card** holds:
 
 - the total as the large figure: "Estimated Cost" with "per month · 3,006.72 CU" (or per week, per day, per N h, following the running hours) for an estimate; "Amount Billed" for a bill that matches its charge; "Cost at Calculator Prices" for a bill without a charged total or one that differs (the Calculation ends in the same words);
-- for a bill, its status: "Matches the amount charged", "45.90 € less than charged" (or "more than charged") or "No charged amount to compare". When it differs, one row "Charged" below it gives the charged Capacity Units and amount;
+- for a bill, its status: "Matches the amount charged", "45.90 EUR less than charged" (or "more than charged") or "No charged amount to compare". When it differs, one row "Charged" below it gives the charged Capacity Units and amount;
 - for a bill with a configuration, "Range for This Period" (see above);
 - for an estimate, the cost range between minimum and maximum when a pool can scale, or a note that the cluster has a fixed size; it is read only, the estimated figure is only emphasised;
 - **Calculation**: the total as a sum, from the hourly usage and the running hours (an estimate) or from the metered usage (a bill), times the conversion rate. For a bill, a caption says that each metered quantity is explained with this calculator's prices and that the invoice remains the reference. The link to how Capacity Units are calculated closes it;
@@ -113,7 +115,7 @@ A corrected value on a bill is a wrong bill, so the page refuses a statement ins
 
 ### Checking against the charge
 
-When `chargedCU` is given, the page compares it with its own sum. Within 0.5 % it says the statement matches the charge. Beyond that it shows a warning with both numbers, says in the status by how much and in which direction ("45.90 € less than charged"), and explains the bill with the calculator's prices (the figure is then "Cost at Calculator Prices", never "Amount Billed"), so a difference is visible instead of hidden.
+When `chargedCU` is given, the page compares it with its own sum. Within 0.5 % it says the statement matches the charge. Beyond that it shows a warning with both numbers, says in the status by how much and in which direction ("45.90 EUR less than charged"), and explains the bill with the calculator's prices (the figure is then "Cost at Calculator Prices", never "Amount Billed"), so a difference is visible instead of hidden.
 
 ### Versioning
 

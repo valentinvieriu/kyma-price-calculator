@@ -1,0 +1,97 @@
+/* Printing: the page scrolls inside the dynamic page on screen, so left alone
+   a printout is one viewport cut at the scroll position. Here the page flows
+   and the browser paginates it. Mode styles load later than this file, so the
+   rules that must win say !important. Screen rendering is untouched. */
+@media print {
+  /* Colour carries meaning (range and share bars, the flow, category dots,
+     the cluster picture): print it. */
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* The shell bar stays, as the page's masthead: in the flow, not fixed
+     (it would repeat on every page or cover the content). */
+  ui5-shellbar::part(root) {
+    position: static !important;
+    box-shadow: none;
+  }
+
+  .App {
+    margin-top: 0 !important;
+  }
+
+  .floorplan {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .floorplan > :first-child,
+  .floorplan ui5-dynamic-page,
+  .floorplan ui5-wizard {
+    height: auto !important;
+  }
+
+  /* Guided's footer holds only its actions. */
+  .floorplan ui5-dynamic-page.guided-page::part(footer) {
+    display: none !important;
+  }
+
+  /* A page that fits its content (Guided) lays it out absolutely inside the
+     scroller, which would leave the flow with no height. */
+  .floorplan ui5-dynamic-page::part(fit-content) {
+    position: static !important;
+  }
+
+  /* Nothing sticks on paper. */
+  .page-summary,
+  .guided-layout--result .guided-aside,
+  .explain-side--sticky {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  /* Controls that mean nothing on paper. Only the mode switch goes: every
+     other select or segmented button shows a choice the estimate is made of. */
+  #mode-switch,
+  .copy-link,
+  .copy-cu,
+  .advanced-strip,
+  .snackbar,
+  ui5-toast,
+  [slot='footerArea'] ui5-button {
+    display: none !important;
+  }
+
+  /* The floating footer ends the page instead. Advanced's narrow layout has
+     no breakdown card, so its footer's total is the only total on paper; the
+     footers' buttons are hidden above. */
+  .floorplan ui5-dynamic-page::part(footer) {
+    position: static !important;
+  }
+
+  /* A card or a row is not cut across two pages; a heading stays with what
+     it heads. */
+  ui5-card,
+  .section,
+  .summary,
+  .guided-card,
+  .charges tr,
+  .charges li,
+  .summary-calc-row {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  ui5-title {
+    break-after: avoid;
+  }
+}

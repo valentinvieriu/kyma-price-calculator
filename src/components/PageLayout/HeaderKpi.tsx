@@ -10,6 +10,8 @@ export default function HeaderKpi({
   label,
   value,
   caption,
+  captionAction,
+  note,
   state,
   showDefaultIcon,
   hero,
@@ -19,6 +21,10 @@ export default function HeaderKpi({
   label: string;
   value: ReactNode;
   caption?: ReactNode;
+  // Right after the caption, on its line: e.g. a button that copies the figure.
+  captionAction?: ReactNode;
+  // A second caption line under the first.
+  note?: ReactNode;
   state?: ComponentProps<typeof ObjectStatus>['state'];
   showDefaultIcon?: boolean;
   // The answer of a card: the value at 2rem instead of the page header's size.
@@ -36,7 +42,13 @@ export default function HeaderKpi({
       >
         {value}
       </ObjectStatus>
-      {caption && <Label className="header-kpi-caption">{caption}</Label>}
+      {caption && (
+        <div className="header-kpi-caption-line">
+          <Label className="header-kpi-caption">{caption}</Label>
+          {captionAction}
+        </div>
+      )}
+      {note && <Label className="header-kpi-caption">{note}</Label>}
     </div>
   );
 }

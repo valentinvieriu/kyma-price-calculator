@@ -10,6 +10,20 @@
   color: var(--sapContent_LabelColor);
 }
 
+/* The caption with its action: the button is compact and its negative margin
+   keeps it from making the line taller than the text. */
+.header-kpi-caption-line {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.header-kpi-caption-line ui5-button {
+  min-width: 1.5rem;
+  height: 1.5rem;
+  margin-block: -0.25rem;
+}
+
 /* The figures of a header, in a row that wraps. */
 .header-kpis {
   display: flex;

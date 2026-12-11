@@ -20,7 +20,7 @@ flowchart LR
     B["💾 Lockers<br/>(storage)"] --> SUM
     C["☁️ Ready-made service<br/>(Redis)"] --> SUM
     SUM["Add up<br/>cost per hour"] --> H["× hours you run<br/>(default 720)"]
-    H --> R["× price of one token<br/>(default €1)"]
+    H --> R["× price of one token<br/>(default 1 EUR)"]
     R --> BILL["💶 Your estimate for the period"]
 ```
 
@@ -30,9 +30,9 @@ flowchart LR
 
 Every resource is priced in **tokens called Capacity Units (CU)**. A CU is not a CPU, a GB, or a euro — it's just a common currency so different things can be added together, like arcade tokens that work on every machine.
 
-The last step converts tokens to euros. The **price per token** defaults to **€1.00**; lower it (e.g. €0.80) to reflect a discount. It's _your_ token price, **not** a currency exchange rate.
+The last step converts tokens to euros (EUR). The **price per token** defaults to **1.00 EUR**; lower it (e.g. 0.80 EUR) to reflect a discount. It's _your_ token price, **not** a currency exchange rate.
 
-**Starting point:** the default cluster (3 small machines of 2 vCPU · 8 GiB, autoscaling up to 20) is **777.60 CU = €777.60 a month** with the default _Steady_ load profile (0 % of the time at maximum). The range runs up to **5,184.00 CU** if every pool sat at its maximum all month.
+**Starting point:** the default cluster (3 small machines of 2 vCPU · 8 GiB, autoscaling up to 20) is **777.60 CU = 777.60 EUR a month** with the default _Steady_ load profile (0 % of the time at maximum). The range runs up to **5,184.00 CU** if every pool sat at its maximum all month.
 
 ---
 
@@ -192,10 +192,10 @@ Standard vs Premium adds **no extra multiplier**; only the tier's size differs.
 
 ## 6. Time and money
 
-| Setting                      | Default         | What it does                                                                                                                                                             |
-| ---------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Running hours**            | 720 (= 30 days) | Multiplies every charge. Use 24 for one day, 168 for one week, or fewer hours if you switch the cluster off. Labels follow it: "monthly", "weekly", "daily" or "per N h" |
-| **Price per token (CU → €)** | €1.00           | Multiplies the final CU total. Use your discounted rate. Range €0.01–€1.20                                                                                               |
+| Setting                        | Default         | What it does                                                                                                                                                             |
+| ------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Running hours**              | 720 (= 30 days) | Multiplies every charge. Use 24 for one day, 168 for one week, or fewer hours if you switch the cluster off. Labels follow it: "monthly", "weekly", "daily" or "per N h" |
+| **Price per token (CU → EUR)** | 1.00 EUR        | Multiplies the final CU total. Use your discounted rate. Range 0.01–1.20 EUR                                                                                             |
 
 Changing the hours changes **every** charge proportionally. Changing the token price changes the **euros only** — never the CU.
 
@@ -203,7 +203,7 @@ Changing the hours changes **every** charge proportionally. Changing the token p
 
 ## 7. A complete example, step by step
 
-**Meet Sam's team.** They run for a full month (720 h) at **€0.80 per token**:
+**Meet Sam's team.** They run for a full month (720 h) at **0.80 EUR per token**:
 
 - 3 default machines (2 vCPU, Base Pool)
 - 10 GiB extra disk on every machine
@@ -212,15 +212,15 @@ Changing the hours changes **every** charge proportionally. Changing the token p
 - 33 GiB of snapshots
 - Redis Standard 1
 
-| Step | What Sam adds         | Calculation                                 |     CU | Running total |
-| ---- | --------------------- | ------------------------------------------- | -----: | ------------: |
-| 1    | 🖥️ 3 machines         | 3 × 3 points × 0.12 × 720                   | 777.60 |        777.60 |
-| 2    | 📦 Persistent volumes | 96 GiB = 3 lockers, 1 free → 2 × 0.02 × 720 |  28.80 |        806.40 |
-| 3    | 🏢 Shared files       | 40 GiB = 2 lockers × 3 × 0.02 × 720         |  86.40 |        892.80 |
-| 4    | 🗄️ Snapshots          | 33 GiB = 2 lockers × 0.02 × 720             |  28.80 |        921.60 |
-| 5    | 🧰 Extra node disk    | 1 locker × 3 machines × 0.02 × 720          |  43.20 |        964.80 |
-| 6    | ☁️ Redis Standard 1   | 182 ÷ 32 × 0.02 × 720                       |  81.90 |  **1,046.70** |
-| 7    | 💶 Convert to euros   | 1,046.70 × €0.80                            |        |   **€837.36** |
+| Step | What Sam adds         | Calculation                                 |     CU |  Running total |
+| ---- | --------------------- | ------------------------------------------- | -----: | -------------: |
+| 1    | 🖥️ 3 machines         | 3 × 3 points × 0.12 × 720                   | 777.60 |         777.60 |
+| 2    | 📦 Persistent volumes | 96 GiB = 3 lockers, 1 free → 2 × 0.02 × 720 |  28.80 |         806.40 |
+| 3    | 🏢 Shared files       | 40 GiB = 2 lockers × 3 × 0.02 × 720         |  86.40 |         892.80 |
+| 4    | 🗄️ Snapshots          | 33 GiB = 2 lockers × 0.02 × 720             |  28.80 |         921.60 |
+| 5    | 🧰 Extra node disk    | 1 locker × 3 machines × 0.02 × 720          |  43.20 |         964.80 |
+| 6    | ☁️ Redis Standard 1   | 182 ÷ 32 × 0.02 × 720                       |  81.90 |   **1,046.70** |
+| 7    | 💶 Convert to euros   | 1,046.70 × 0.80 EUR                         |        | **837.36 EUR** |
 
 ### Where the tokens go
 

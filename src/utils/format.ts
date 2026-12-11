@@ -46,6 +46,11 @@ export function formatNumber(num: number, maxDecimals = 4): string {
   });
 }
 
+// The Discovery Center estimator takes whole Capacity Units only. Round to the
+// cent first so float noise (778.0000000001) does not cost a unit, then up.
+export const wholeCapacityUnits = (cu: number) =>
+  Math.ceil(Math.round(cu * 100) / 100);
+
 export const formatCU = (num: number) => `${formatCost(num)} CU`;
 
 export const formatCurrency = (num: number) =>

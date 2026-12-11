@@ -8,6 +8,8 @@ import {
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
 import { formatCost, formatCurrency } from '../../utils/format';
 import HeaderKpi from '../PageLayout/HeaderKpi';
+import CopyCuButton from './CopyCuButton';
+import { HERO_LABELS } from './heroLabels';
 import HelpLink from '../common/HelpLink';
 import CostBar, { CostFlowAction } from './CostBar';
 import CalculationPanel from './CalculationPanel';
@@ -25,12 +27,6 @@ interface Props {
 // hero, the range with autoscaling, then the math (where the cost goes and
 // how it is calculated). The card sticks beside the inputs; narrow screens
 // show the total in the footer, which carries the currency total's id there.
-const HERO_LABELS = {
-  min: 'Minimum Cost',
-  estimated: 'Estimated Cost',
-  max: 'Maximum Cost',
-};
-
 export default function Summary({ onShowAssumptions, embedded }: Props) {
   const canScale = useAtomValue(canScaleAtom);
   const scenario = useAtomValue(effectiveScenarioAtom);
@@ -53,6 +49,7 @@ export default function Summary({ onShowAssumptions, embedded }: Props) {
               </span>
             </>
           }
+          captionAction={<CopyCuButton cu={totalCosts.CU} />}
         />
       </section>
       {!canScale && (

@@ -221,7 +221,8 @@ export default function LinkBuilder({
             onChange={(event) => setRates(event.target.value)}
           />
           <span className="caption">
-            € per CU, in the statement and the configuration. Empty: list price.
+            EUR per CU, in the statement and the configuration. Empty: list
+            price.
           </span>
         </Field>
         <Field label="Billing Period" htmlFor="examples-start">

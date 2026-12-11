@@ -104,10 +104,13 @@ function NodeLabel({
   node,
   columns,
   lineHeight,
+  plateId,
 }: {
   node: SankeyNode;
   columns: number;
   lineHeight: number;
+  // The backing plate of captions that sit on a band.
+  plateId: string;
 }) {
   const first = node.column === 0;
   const x = first ? node.x0 - LABEL_GAP : node.x1 + LABEL_GAP;
@@ -128,6 +131,7 @@ function NodeLabel({
       y={top}
       textAnchor={first ? 'end' : 'start'}
       dominantBaseline="middle"
+      filter={middle ? `url(#${plateId})` : undefined}
     >
       {node.caption.map((line, index) => (
         <tspan
@@ -219,6 +223,7 @@ export default function CostSankey({
   );
   const totals = input ? costFlowTotals(input) : estimateTotals;
   const hatchId = `cost-sankey-hatch${useId().replace(/:/g, '')}`;
+  const plateId = `cost-sankey-plate${useId().replace(/:/g, '')}`;
   const [ref, width] = useWidth(detail === 'compact' ? 360 : 900);
   const [active, setActive] = useState<string | null>(null);
 
@@ -290,6 +295,15 @@ export default function CostSankey({
             >
               <rect width="2" height="6" className="cost-sankey-hatch" />
             </pattern>
+            {/* A light plate behind captions on a band: it reads better on
+                dark bands than an outline around the letters does. */}
+            <filter id={plateId} x="-4%" y="-8%" width="108%" height="116%">
+              <feFlood className="cost-sankey-plate" result="plate" />
+              <feMerge>
+                <feMergeNode in="plate" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
           </defs>
           <g className="cost-sankey-links">
             {layout.links.map(
@@ -351,6 +365,7 @@ export default function CostSankey({
                 node={node}
                 columns={layout.columns}
                 lineHeight={lineHeight}
+                plateId={plateId}
               />
             ))}
           </g>

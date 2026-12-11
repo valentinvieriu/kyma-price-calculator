@@ -53,12 +53,11 @@
   fill: var(--sapTextColor);
 }
 
-/* Captions between columns sit on top of the bands. */
-.cost-sankey-label--over {
-  paint-order: stroke;
-  stroke: var(--sapTile_Background, #fff);
-  stroke-width: 3px;
-  stroke-linejoin: round;
+/* Captions between columns sit on top of the bands, on a light plate (the
+   chart's filter) in the card's colour. */
+.cost-sankey-plate {
+  flood-color: var(--sapTile_Background, #fff);
+  flood-opacity: 0.85;
 }
 
 /* Captions on a band are all in text colour: label grey is too faint there. */

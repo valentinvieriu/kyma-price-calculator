@@ -97,10 +97,10 @@ describe('buildCostFlow', () => {
     expect(flowInto(graph, 'storage-cost')).toBeCloseTo(187.2);
     expect(
       graph.nodes.find(({ id }) => id === 'storage-cost/1')?.caption,
-    ).toEqual(['Shared Files (NFS)', '69,12 €']);
+    ).toEqual(['Shared Files (NFS)', '69,12 EUR']);
     expect(
       graph.nodes.find(({ id }) => id === 'storage-cost')?.caption,
-    ).toEqual(['Storage', '149,76 € · 18 %']);
+    ).toEqual(['Storage', '149,76 EUR · 18 %']);
   });
 
   test('compact: at a rate of 1 the captions stay in Capacity Units', () => {
@@ -131,7 +131,7 @@ describe('buildCostFlow', () => {
     expect(graph.nodes.map(({ id }) => id)).not.toContain('discount');
     expect(flowInto(graph, 'pay')).toBeCloseTo(1046.7);
     expect(graph.nodes.find(({ id }) => id === 'pay')?.caption[1]).toBe(
-      '1.256,04 €',
+      '1.256,04 EUR',
     );
   });
 });
@@ -195,7 +195,7 @@ describe('describeCostFlow', () => {
         showPaid: true,
       }),
     ).toBe(
-      'Cost flow: Base pool 3 nodes · 777,60 CU, Redis 81,90 CU. Total 859,50 CU, you pay 687,60 €.',
+      'Cost flow: Base pool 3 nodes · 777,60 CU, Redis 81,90 CU. Total 859,50 CU, you pay 687,60 EUR.',
     );
   });
 });

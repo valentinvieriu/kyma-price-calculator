@@ -5,6 +5,7 @@ import {
   formatNumber,
   formatPercent,
   setLocale,
+  wholeCapacityUnits,
 } from './format';
 
 afterEach(() => setLocale('de-DE'));
@@ -24,6 +25,22 @@ describe('format follows the locale', () => {
 
   test('the currency stays the one of the price list', () => {
     setLocale('en-US');
-    expect(formatCurrency(10)).toBe('10.00 €');
+    expect(formatCurrency(10)).toBe('10.00 EUR');
+  });
+});
+
+describe('wholeCapacityUnits', () => {
+  test('rounds up to the next whole unit', () => {
+    expect(wholeCapacityUnits(777.6)).toBe(778);
+    expect(wholeCapacityUnits(1010.88)).toBe(1011);
+  });
+
+  test('float noise does not cost a unit', () => {
+    expect(wholeCapacityUnits(778.0000000001)).toBe(778);
+    expect(wholeCapacityUnits(778)).toBe(778);
+  });
+
+  test('zero stays zero', () => {
+    expect(wholeCapacityUnits(0)).toBe(0);
   });
 });

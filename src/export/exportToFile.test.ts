@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { LEGAL_DISCLAIMER } from '../components/PageLayout/LegalDisclaimer';
 import { createStore } from 'jotai';
 import {
   afterEach,
@@ -63,6 +64,26 @@ describe('buildExportRows', () => {
     expect(rows[1]).toEqual(['Platform', 'SAP Business AI Platform']);
   });
 
+  test('rounds the total up to whole CU for the Discovery Center estimator', () => {
+    expect(
+      valueOf(rows, 'Total (whole CU, for the SAP Discovery Center estimator)'),
+    ).toBe(1393);
+  });
+
+  test('says where it came from only when told', () => {
+    expect(rows.map((row) => row[0])).not.toContain('Estimate link');
+    expect(rows.map((row) => row[0])).not.toContain('Exported on');
+
+    const withMeta = buildExportRows(reportFromStore(), {
+      link: 'https://example.com/#mode=advanced',
+      date: new Date('2026-12-11T23:30:00Z'),
+    });
+    expect(withMeta.slice(2, 4)).toEqual([
+      ['Estimate link', 'https://example.com/#mode=advanced'],
+      ['Exported on', '2026-12-11'],
+    ]);
+  });
+
   test('writes one block per node pool with its compute cost', () => {
     const labels = rows.map((row) => row[0]);
     expect(labels).toContain('Base Pool');
@@ -92,7 +113,7 @@ describe('buildExportRows', () => {
     expect(valueOf(rows, 'Redis cost')).toBe('81.90 CU');
     expect(valueOf(rows, 'Additional services')).toBe('81.90 CU');
     expect(valueOf(rows, 'Total (CU)')).toBe('1392.30 CU');
-    expect(valueOf(rows, 'Total (€)')).toBe('696.15 €');
+    expect(valueOf(rows, 'Total (EUR)')).toBe('696.15 EUR');
   });
 
   test('shows how far autoscaling can take the bill', () => {
@@ -119,7 +140,14 @@ describe('buildExportRows', () => {
     expect(valueOf(rows, 'Minimum total (CU)')).toBe('1392.30 CU');
     // + 17 nodes × 0.36 CU/h × 720 h = 4406.4
     expect(valueOf(rows, 'Maximum total (CU)')).toBe('5798.70 CU');
-    expect(valueOf(rows, 'Maximum total (€)')).toBe('2899.35 €');
+    expect(valueOf(rows, 'Maximum total (EUR)')).toBe('2899.35 EUR');
+  });
+
+  test('ends with the legal disclaimer, after an empty row', () => {
+    expect(rows.slice(-2)).toEqual([
+      [''],
+      ['Legal disclaimer', LEGAL_DISCLAIMER],
+    ]);
   });
 });
 
@@ -139,6 +167,19 @@ describe('exportToFile', () => {
   afterEach(() => {
     vi.clearAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  test('the file says which estimate it is and when it was exported', () => {
+    exportToFile(reportFromStore(), ExportFormat.XLSX);
+
+    const sheetRows = vi.mocked(utils.aoa_to_sheet).mock
+      .calls[0][0] as unknown[][];
+    expect(sheetRows.find((row) => row[0] === 'Estimate link')?.[1]).toBe(
+      window.location.href,
+    );
+    expect(sheetRows.find((row) => row[0] === 'Exported on')?.[1]).toMatch(
+      /^\d{4}-\d{2}-\d{2}$/,
+    );
   });
 
   test('XLSX writes a workbook named Kyma-Price-Calculations.xlsx', () => {

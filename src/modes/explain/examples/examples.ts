@@ -264,7 +264,7 @@ export const EXAMPLES: ExplainExample[] = [
     group: 'bill',
     title: 'Bill with a Discount Rate',
     exercises:
-      'A small runtime at 0.80 € per CU: the sentence on what the discount saves.',
+      'A small runtime at 0.80 EUR per CU: the sentence on what the discount saves.',
     usage: devUs10(0.8),
     charge: 'matches',
   },
@@ -448,7 +448,7 @@ export const EXAMPLES: ExplainExample[] = [
     group: 'estimate',
     title: 'Two Scaling Pools with Storage and a Discount',
     exercises:
-      'Both pools autoscale under load, with extra node disk, volumes, NFS, snapshots, Redis and 0.85 € per CU.',
+      'Both pools autoscale under load, with extra node disk, volumes, NFS, snapshots, Redis and 0.85 EUR per CU.',
     config: {
       pools: [
         {
@@ -577,7 +577,7 @@ export const EXAMPLES: ExplainExample[] = [
     group: 'refused',
     title: 'Rate Out of Range',
     exercises:
-      'A rate of 95, a percentage sent where € per CU belongs: refused, never divided by 100.',
+      'A rate of 95, a percentage sent where EUR per CU belongs: refused, never divided by 100.',
     usage: { ...prodEu10, rate: 95 },
     problem: 'invalid',
     details: ['The rate must be more than 0 and at most 10 per CU.'],

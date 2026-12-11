@@ -34,7 +34,7 @@ export interface Statement {
   hours?: number;
   // Billed period, usage only.
   period?: string;
-  // € per CU.
+  // EUR per CU.
   rate: number;
   totalCU: number;
   groups: CostLineGroup[];

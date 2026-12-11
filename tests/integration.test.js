@@ -90,7 +90,7 @@ context('Billing details users can verify', () => {
       'None',
     );
 
-    // 777.60 CU × 0.80 = 622.08 €, CU unchanged
+    // 777.60 CU × 0.80 = 622.08 EUR, CU unchanged
     cy.get('#total-in-currency').contains('622,08');
     cy.get('#total-cost .value').contains('777,60 CU');
   });

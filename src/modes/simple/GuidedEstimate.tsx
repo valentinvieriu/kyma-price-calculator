@@ -17,11 +17,12 @@ import {
   totalCostsAtom,
 } from '../../state/costState';
 import {
-  formatCost,
+  formatCU,
   formatCurrency,
   formatNumber,
   plural,
 } from '../../utils/format';
+import CopyCuButton from '../../components/Summary/CopyCuButton';
 import ClusterPicture from '../../components/Cluster/ClusterPicture';
 import ClusterWhy from './ClusterWhy';
 import {
@@ -87,10 +88,12 @@ export default function GuidedEstimate({
         id="guided-total"
         label={isUntouched(answers) ? 'Example Cost' : 'Estimated Cost'}
         value={formatCurrency(total.CC)}
-        caption={
+        caption={`per ${period.unit} · ${formatCU(total.CU)}`}
+        captionAction={<CopyCuButton cu={total.CU} />}
+        note={
           canScale
-            ? `per ${period.unit} · ${formatCost(range.min.CC)} – ${formatCurrency(range.max.CC)}`
-            : `per ${period.unit}`
+            ? `Between ${formatCurrency(range.min.CC)} and ${formatCurrency(range.max.CC)}, depending on load`
+            : undefined
         }
       />
 

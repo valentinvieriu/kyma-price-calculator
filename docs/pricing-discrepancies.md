@@ -246,14 +246,14 @@ The calculator still has no provider selector, so provider scope is stated in te
 
 These matches are limited to the stated scope; they are not a blanket validation of production billing.
 
-| Item                                | Result / qualification                                                                                                                    |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| General Purpose node rates          | 2, 4, 8, 16, and 32 vCPU match explicit rows in M. The 48-/64-vCPU values extend the same pattern but are not explicitly tabulated there. |
-| Included operational storage        | Its existence and stated size agree. Whether the calculator subtracts it from the right input is D07.                                     |
-| Standard block rate                 | The nominal 0.02 CU per 32-unit block per hour agrees, subject to D09.                                                                    |
-| Standard/NFS partial-block rounding | Single-resource rounding agrees with the published examples. Multi-resource aggregation remains D08.                                      |
-| NFS rate                            | The calculator's 3× multiplier gives 0.06 CU per block per hour, or 43.20 CU for one block over 720 hours.                                |
-| Monthly duration assumption         | 720 hours corresponds to the 30-day examples. Actual consumption can differ over time.                                                    |
+| Item                                | Result / qualification                                                                                                                                                                                                                                                 |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| General Purpose node rates          | 2, 4, 8, 16, and 32 vCPU match explicit rows in M. The 48-/64-vCPU values extend the same pattern but are not explicitly tabulated there.                                                                                                                              |
+| Included operational storage        | Its existence and stated size agree. Whether the calculator subtracts it from the right input is D07.                                                                                                                                                                  |
+| Standard block rate                 | The nominal 0.02 CU per 32-unit block per hour agrees, subject to D09.                                                                                                                                                                                                 |
+| Standard/NFS partial-block rounding | Single-resource rounding agrees with the published examples. Multi-resource aggregation remains D08.                                                                                                                                                                   |
+| NFS rate                            | The calculator's 3× multiplier gives 0.06 CU per block per hour, or 43.20 CU for one block over 720 hours.                                                                                                                                                             |
+| Monthly duration assumption         | 720 hours corresponds to the 30-day examples. Actual consumption can differ over time. Other SAP estimators (SAP Cloud Logging, SAP HANA Cloud) default to 730 hours per month; this calculator keeps 720 because the Kyma documentation's examples are 30-day months. |
 
 ## Investigation completion checklist
 

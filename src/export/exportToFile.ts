@@ -2,6 +2,8 @@ import { utils, writeFile } from 'xlsx';
 import { CostReport } from '../state/costState';
 import config from '../config.json';
 import { canScaleOut } from '../state/nodes/machineSetupState';
+import { wholeCapacityUnits } from '../utils/format';
+import { LEGAL_DISCLAIMER } from '../components/PageLayout/LegalDisclaimer';
 import { loadProfileLabel } from '../state/nodes/loadProfiles';
 
 export type ExportRow = (string | number)[];
@@ -19,12 +21,26 @@ const cu = (num: number) => `${(Math.round(num * 100) / 100).toFixed(2)} CU`;
 const currency = (num: number) =>
   `${(Math.round(num * 100) / 100).toFixed(2)} ${config.CurrencyCode}`;
 
-export function buildExportRows(report: CostReport): ExportRow[] {
+// Where the file came from: the link reopens the estimate, the date says
+// how fresh it is.
+export interface ExportMeta {
+  link?: string;
+  date?: Date;
+}
+
+export function buildExportRows(
+  report: CostReport,
+  meta: ExportMeta = {},
+): ExportRow[] {
   const rows: ExportRow[] = [
     ['Kyma runtime service on SAP platform - Cost Estimation'],
     ['Platform', 'SAP Business AI Platform'],
-    [''],
   ];
+  if (meta.link) rows.push(['Estimate link', meta.link]);
+  if (meta.date) {
+    rows.push(['Exported on', meta.date.toISOString().slice(0, 10)]);
+  }
+  rows.push(['']);
 
   // Node pools — one block per pool. Volume is billed under Storage, so pool
   // cost is compute only, estimated with the pool's load profile.
@@ -67,6 +83,10 @@ export function buildExportRows(report: CostReport): ExportRow[] {
     ['Storage', cu(report.storageCosts)],
     ['Additional services', cu(report.additionalCosts)],
     ['Total (CU)', cu(report.totalCosts.CU)],
+    [
+      'Total (whole CU, for the SAP Discovery Center estimator)',
+      wholeCapacityUnits(report.totalCosts.CU),
+    ],
     [`Total (${config.CurrencyCode})`, currency(report.totalCosts.CC)],
     [''],
     ['Range with autoscaling'],
@@ -80,6 +100,8 @@ export function buildExportRows(report: CostReport): ExportRow[] {
       `Maximum total (${config.CurrencyCode})`,
       currency(report.costRange.max.CC),
     ],
+    [''],
+    ['Legal disclaimer', LEGAL_DISCLAIMER],
   );
 
   return rows;
@@ -95,7 +117,10 @@ export function toCSV(rows: ExportRow[]): string {
 }
 
 export default function exportToFile(report: CostReport, format: ExportFormat) {
-  const rows = buildExportRows(report);
+  const rows = buildExportRows(report, {
+    link: window.location.href,
+    date: new Date(),
+  });
 
   if (format === ExportFormat.XLSX) {
     exportToXLSX(rows);

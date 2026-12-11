@@ -157,7 +157,7 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-// The groups of notes and the disclaimer, without a container: the panel of
+// The groups of notes, without a container: the panel of
 // the advanced mode and the assumptions section of the explanation wrap them.
 export function AssumptionsContent() {
   return (
@@ -179,12 +179,6 @@ export function AssumptionsContent() {
           </section>
         ))}
       </div>
-      <p className="assumptions-disclaimer">
-        This estimator is a free tool. It estimates the Capacity Units and{' '}
-        {config.CurrencyCode} for Kyma runtime service on SAP platform based on
-        the assumptions above. Actual pricing and consumption for your specific
-        use may vary.
-      </p>
     </>
   );
 }

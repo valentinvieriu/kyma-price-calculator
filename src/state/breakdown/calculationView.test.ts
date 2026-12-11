@@ -9,16 +9,16 @@ describe('buildCalculationView', () => {
   test('lays out the equation from hourly usage to the cost', () => {
     expect(buildCalculationView(720, 0.5, { CU: 1080, CC: 540 })).toEqual({
       hoursLabel: '720 h',
-      rateLabel: '0,50 €/CU',
+      rateLabel: '0,50 EUR/CU',
       rows: [
         { label: 'Your Cluster, per Hour', value: '1,50 CU/h' },
         { operator: '×', label: 'Running Hours per Month', value: '720 h' },
         { operator: '=', label: 'Monthly Usage', value: '1.080,00 CU' },
-        { operator: '×', label: 'Conversion Rate', value: '0,50 €/CU' },
+        { operator: '×', label: 'Conversion Rate', value: '0,50 EUR/CU' },
         {
           operator: '=',
           label: 'Monthly Cost',
-          value: '540,00 €',
+          value: '540,00 EUR',
           result: true,
         },
       ],
@@ -53,11 +53,11 @@ describe('calculationViewAtom', () => {
     store.set(applyConversionRateState, 0.5);
     const view = store.get(calculationViewAtom);
     expect(view.hoursLabel).toBe('24 h');
-    expect(view.rateLabel).toBe('0,50 €/CU');
+    expect(view.rateLabel).toBe('0,50 EUR/CU');
     expect(view.rows[1]).toMatchObject({ label: 'Running Hours per Day' });
     // Minimum: 777.6 CU a month over 24 h at 0.5 per CU.
     expect(view.rows.at(-1)?.value).toBe(
-      `${(((777.6 / 720) * 24) / 2).toFixed(2).replace('.', ',')} €`,
+      `${(((777.6 / 720) * 24) / 2).toFixed(2).replace('.', ',')} EUR`,
     );
   });
 });

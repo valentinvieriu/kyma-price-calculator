@@ -1,5 +1,5 @@
 {
-  "CurrencyCode": "€",
+  "CurrencyCode": "EUR",
   "ConversionRate": {
     "Default": 1.0,
     "Min": 0.01,
