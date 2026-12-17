@@ -9,7 +9,7 @@
     "dev": "vp dev",
     "build": "INLINE_RUNTIME_CHUNK=false GENERATE_SOURCEMAP=false NODE_OPTIONS=--max-old-space-size=8192 vp build",
     "preview": "vp preview --port 3000",
-    "deploy": "gh-pages -d build",
+    "deploy": "vp run build && gh-pages -d build",
     "test": "vp test",
     "typecheck": "tsc --noEmit",
     "check": "vp check",
