@@ -10,8 +10,9 @@ import useMediaQuery from '../common/useMediaQuery';
 import ModeSwitch, { ModeSelect } from '../PageLayout/ModeSwitch';
 import './Navbar.css';
 
-// The product bar: branding, the tool's name and, in the modes that allow it,
-// the mode switch. Sharing is not here: the address bar carries the page's
+// The product bar: the logo with the tool's name, one label as SAP's other
+// tools have it (Kyma Dashboard, SAP AI Core Calculator), and, in the modes
+// that allow it, the mode switch. Sharing is not here: the address bar carries the page's
 // state, and the pages where a link is worth passing on offer Copy Link
 // themselves (Guided's result, Advanced's Share menu, Explain). The switch is
 // the last content item because the shell bar hides its last content item
@@ -33,23 +34,10 @@ export default function Navbar() {
           href="#"
           logo={<img alt="Kyma Cost Estimator" src="./kyma-logo.png" />}
         >
-          Kyma runtime service on SAP platform
+          Kyma Cost Estimator
         </ShellBarBranding>
       }
     >
-      {/* ShellBar's secondaryTitle is not rendered beside the branding slot,
-            so the tool's name is a content item before the spacer. It hides
-            first (data-hide-order 0, the switch is the last item and so
-            the last to go) and is left out on phones. */}
-      {!phone && (
-        <span
-          slot="content"
-          className="shell-product-title"
-          data-hide-order="0"
-        >
-          Cost Estimator
-        </span>
-      )}
       {showSwitch && <ShellBarSpacer slot="content" />}
       {showSwitch &&
         (phone ? <ModeSelect slot="content" /> : <ModeSwitch slot="content" />)}

@@ -5,12 +5,17 @@
   box-shadow: var(--kpc-card-shadow);
 }
 
+/* A compact title bar, ruled off from the content as a Fiori panel header:
+   the rule, not extra space, tells where one area's controls begin. */
 .section-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1rem;
-  padding: var(--kpc-card-pad) var(--kpc-card-pad) 0.5rem;
+  min-height: 3rem;
+  box-sizing: border-box;
+  padding: 0.5rem var(--kpc-card-pad);
+  border-bottom: 1px solid var(--sapGroup_TitleBorderColor);
 }
 
 .section-head-text {
@@ -19,7 +24,7 @@
 }
 
 .section-description {
-  margin: 0.25rem 0 0;
+  margin: 0;
   max-width: 48rem;
   color: var(--sapContent_LabelColor);
   font-size: var(--sapFontSize);
@@ -48,10 +53,12 @@
   padding-block: 0;
 }
 
+/* One line in the bar: "Optional" before the subtotal it qualifies. */
 .section-action {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  gap: 0.75rem;
 }
 
 .section-subtotal {
@@ -80,7 +87,7 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  padding: 0.5rem var(--kpc-card-pad) var(--kpc-card-pad);
+  padding: var(--kpc-card-pad);
 }
 
 /* Phones: the subtotal goes below the title. */
@@ -99,10 +106,8 @@
     align-items: center;
   }
 
-  .section-action {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 0.75rem;
+  .section-head {
+    padding-block: 0.75rem;
   }
 }
 

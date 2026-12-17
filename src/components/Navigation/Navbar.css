@@ -27,17 +27,3 @@ ui5-shellbar::part(root) {
   width: 100%;
   z-index: 999;
 }
-
-/* The tool's name after the product's, in the shell bar's own label style:
-   normal weight, the sub-brand colour, a hairline between the two. */
-.shell-product-title {
-  margin-inline-start: 0.5rem;
-  padding-inline-start: 0.75rem;
-  border-inline-start: 1px solid var(--sapShell_BorderColor);
-  color: var(--sapShell_SubBrand_TextColor, var(--sapShell_TextColor));
-  font-family: var(--sapFontFamily);
-  font-size: var(--sapFontSize);
-  font-weight: normal;
-  line-height: 1.5rem;
-  white-space: nowrap;
-}

@@ -33,7 +33,7 @@ Every page has the same frame: a fixed **shell bar** and, below it, a **floorpla
 flowchart TB
   subgraph Shell["ShellBar (fixed, --shell-height)"]
     direction LR
-    B["Branding: Kyma logo + 'Kyma runtime service on SAP platform'"] --- T["'Cost Estimator'"] --- S["Mode switch (SegmentedButton, Select on phones)"]
+    B["Branding: Kyma logo + 'Kyma Cost Estimator'"] --- S["Mode switch (SegmentedButton, Select on phones)"]
   end
   subgraph Floor["Floorplan (DynamicPage or Wizard, scrolls inside FloorplanFrame)"]
     direction LR
@@ -98,29 +98,29 @@ Use `useMediaQuery('(max-width: 960px)')` and `useMediaQuery('(max-width: 600px)
 
 Pick the UI5 component that SAP uses for the job. These are the patterns already in the code; extend them before adding new ones.
 
-| Need                     | Use                                                                                             | Where it lives / example                                |
-| ------------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Product bar              | `ShellBar` + `ShellBarBranding` + `ShellBarSpacer`                                              | `components/Navigation/Navbar.tsx`                      |
-| Switch between modes     | `SegmentedButton` (desktop), `Select` (phone)                                                   | `PageLayout/ModeSwitch.tsx`                             |
-| Guided process           | `Wizard` / `WizardStep`                                                                         | `modes/simple/SimpleMode.tsx`                           |
-| Page with sticky footer  | `DynamicPage` + `Bar design="FloatingFooter"`                                                   | Guided, Advanced                                        |
-| Jump between sections    | `TabContainer` / `Tab`                                                                          | Advanced                                                |
-| Configuration area       | `Section` (title `H3`/size `H4`, one-line description, subtotal, `Toolbar` of `ToolbarButton`s) | `components/common/Section.tsx`                         |
-| Collapsible detail       | `Panel` (`headerLevel`, `noAnimation`)                                                          | `AssumptionsPanel`, `PoolPanel`, `CalculationPanel`     |
-| Headline figure          | `HeaderKpi`: `Label` + large `ObjectStatus` + caption (Fiori header KPI)                        | `PageLayout/HeaderKpi.tsx` (`hero` for the answer card) |
-| Answer / summary         | `Card` with `accessibleName`                                                                    | `Summary/Summary.tsx`, Explain answer                   |
-| Numbers                  | `StepInput` via `NumberInput` (locale-aware decimal separator)                                  | `components/common/NumberInput.tsx`                     |
-| Choose one of few / many | `SegmentedButton` / `Select` + `Option`, `RadioButton`, `List`                                  | Billing, pool type, Guided answers                      |
-| Tabular detail           | `Table` (`TableHeaderRow`, `TableRow`, `TableGroupRow`)                                         | Explain charges, Examples, Guided apps                  |
-| Status / tags            | `ObjectStatus`, `Tag`                                                                           | Explain status, pool tags                               |
-| Secondary action set     | `Menu` / `MenuItem` (export, overflow)                                                          | `Summary/ExportButtons.tsx`, Guided footer              |
-| Modal task               | `Dialog` with a `Bar design="Footer"` and one `Emphasized` button                               | CF import, narrow-screen breakdown                      |
-| Link to SAP Help         | `HelpLink`: `Link`, new tab, `endIcon="action"`                                                 | `components/common/HelpLink.tsx`                        |
-| Copy link / copy figure  | `Button design="Transparent"` + `Toast`                                                         | `CopyLinkButton`, `CopyCuButton`                        |
-| Undoable action          | `Snackbar` (custom, because `Toast` has no action button)                                       | Start Over, Reset                                       |
-| Page-level warning       | `MessageStrip design="Critical"`                                                                | Link problems, Guided drift, bill mismatch              |
-| Nothing to show          | `IllustratedMessage` (`UnableToLoad`) with one `Emphasized` way out                             | Explain with a refused link                             |
-| End-of-page notice       | `LegalDisclaimer` (`Label` + `Text`, not a dialog)                                              | Guided result, Advanced, Explain                        |
+| Need                     | Use                                                                                                                                                                                  | Where it lives / example                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| Product bar              | `ShellBar` + `ShellBarBranding` + `ShellBarSpacer`                                                                                                                                   | `components/Navigation/Navbar.tsx`                      |
+| Switch between modes     | `SegmentedButton` (desktop), `Select` (phone)                                                                                                                                        | `PageLayout/ModeSwitch.tsx`                             |
+| Guided process           | `Wizard` / `WizardStep`                                                                                                                                                              | `modes/simple/SimpleMode.tsx`                           |
+| Page with sticky footer  | `DynamicPage` + `Bar design="FloatingFooter"`                                                                                                                                        | Guided, Advanced                                        |
+| Jump between sections    | `TabContainer` / `Tab`                                                                                                                                                               | Advanced                                                |
+| Configuration area       | `Section`: compact title bar (title `H3`/size `H4`, subtotal, `Toolbar`) ruled off from content that opens with a one-line description; node pools are bordered item cards inside it | `components/common/Section.tsx`                         |
+| Collapsible detail       | `Panel` (`headerLevel`, `noAnimation`)                                                                                                                                               | `AssumptionsPanel`, `PoolPanel`, `CalculationPanel`     |
+| Headline figure          | `HeaderKpi`: `Label` + large `ObjectStatus` + caption (Fiori header KPI)                                                                                                             | `PageLayout/HeaderKpi.tsx` (`hero` for the answer card) |
+| Answer / summary         | `Card` with `accessibleName`                                                                                                                                                         | `Summary/Summary.tsx`, Explain answer                   |
+| Numbers                  | `StepInput` via `NumberInput` (locale-aware decimal separator)                                                                                                                       | `components/common/NumberInput.tsx`                     |
+| Choose one of few / many | `SegmentedButton` / `Select` + `Option`, `RadioButton`, `List`                                                                                                                       | Billing, pool type, Guided answers                      |
+| Tabular detail           | `Table` (`TableHeaderRow`, `TableRow`, `TableGroupRow`)                                                                                                                              | Explain charges, Examples, Guided apps                  |
+| Status / tags            | `ObjectStatus`, `Tag`                                                                                                                                                                | Explain status, pool tags                               |
+| Secondary action set     | `Menu` / `MenuItem` (export, overflow)                                                                                                                                               | `Summary/ExportButtons.tsx`, Guided footer              |
+| Modal task               | `Dialog` with a `Bar design="Footer"` and one `Emphasized` button                                                                                                                    | CF import, narrow-screen breakdown                      |
+| Link to SAP Help         | `HelpLink`: `Link`, new tab, `endIcon="action"`                                                                                                                                      | `components/common/HelpLink.tsx`                        |
+| Copy link / copy figure  | `Button design="Transparent"` + `Toast`                                                                                                                                              | `CopyLinkButton`, `CopyCuButton`                        |
+| Undoable action          | `Snackbar` (custom, because `Toast` has no action button)                                                                                                                            | Start Over, Reset                                       |
+| Page-level warning       | `MessageStrip design="Critical"`                                                                                                                                                     | Link problems, Guided drift, bill mismatch              |
+| Nothing to show          | `IllustratedMessage` (`UnableToLoad`) with one `Emphasized` way out                                                                                                                  | Explain with a refused link                             |
+| End-of-page notice       | `LegalDisclaimer` (`Label` + `Text`, not a dialog)                                                                                                                                   | Guided result, Advanced, Explain                        |
 
 ### Buttons
 

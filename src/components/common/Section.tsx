@@ -21,8 +21,9 @@ interface Props {
   children: ReactNode;
 }
 
-// A configuration area: one surface, a title with the actions that belong to
-// it, and what it adds to the total.
+// A configuration area: one surface with a compact title bar (title, what it
+// adds to the total, its actions) ruled off from the content, so each area
+// reads as its own panel. The description opens the content, not the bar.
 export default function Section({
   id,
   title,
@@ -42,7 +43,6 @@ export default function Section({
           <Title id={titleId} level="H3" size="H4">
             {title}
           </Title>
-          {description && <p className="section-description">{description}</p>}
         </div>
         <div className="section-head-side">
           {subtotal !== undefined && (
@@ -67,7 +67,10 @@ export default function Section({
           )}
         </div>
       </div>
-      <div className="section-content">{children}</div>
+      <div className="section-content">
+        {description && <p className="section-description">{description}</p>}
+        {children}
+      </div>
     </section>
   );
 }
