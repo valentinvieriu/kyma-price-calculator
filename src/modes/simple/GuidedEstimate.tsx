@@ -78,7 +78,7 @@ function AdvancedButton() {
   return (
     <Button
       className="guided-handoff"
-      design="Emphasized"
+      design="Transparent"
       endIcon="arrow-right"
       onClick={() => setMode('advanced')}
     >
@@ -160,7 +160,6 @@ export default function GuidedEstimate({
         >
           <PricingAssumptions />
         </HeaderKpi>
-        {!embedded && <AdvancedButton />}
       </div>
 
       {plan && inSync ? (
@@ -233,6 +232,11 @@ export default function GuidedEstimate({
         {backingServicesNote(answers.services)} Network egress and support are
         excluded.
       </p>
+      {!embedded && (
+        <div className="guided-estimate-footer">
+          <AdvancedButton />
+        </div>
+      )}
     </section>
   );
 }

@@ -82,7 +82,7 @@ flowchart TB
 
 ### Retained Fiori surfaces
 
-[Navbar](src/components/Navigation/Navbar.tsx) uses the [UI5 ShellBar](https://ui5.github.io/webcomponents/components/fiori/ShellBar/). ShellBarBranding links home. ShellBarSpacer keeps Settings at the end of the bar. Let the shell condense the brand on phones. Entry choices belong on Home and the handoff sits next to the live Guided estimate.
+[Navbar](src/components/Navigation/Navbar.tsx) uses the [UI5 ShellBar](https://ui5.github.io/webcomponents/components/fiori/ShellBar/). ShellBarBranding links home. ShellBarSpacer keeps Settings at the end of the bar. Let the shell condense the brand on phones. Entry choices belong on Home and the handoff closes the live Guided estimate.
 
 DynamicPage owns scrolling and Bar lays out footer content.
 
@@ -202,7 +202,7 @@ Use [GuidedChoice](src/modes/simple/GuidedChoice.tsx) for `list` (load profiles 
 
 [SimpleMode](src/modes/simple/SimpleMode.tsx) keeps the live estimate beside the form on desktop. On narrow screens the price sits above Applications and opens **Your Estimate**. Put the optional provisioning values and manual copy command in [Provision This Cluster](src/modes/simple/GuidedProvision.tsx) below the inputs. Hide it when the current configuration differs from the Guided answers.
 
-Place **Fine-Tune in Advanced** beside the price at every width. Enter or WebMCP `press` changes only `modeAtom`. Check the same total, hours and price per CU in Advanced. Browser Back restores the Guided answers and price. Home starts a fresh estimate.
+Fine-tuning is optional, so **Fine-Tune in Advanced** is a Transparent button, not the area's emphasized action. On desktop it closes the estimate card as a footer after the layout and notes. On narrow screens it sits beside the compact price. Enter or WebMCP `press` changes only `modeAtom`. Check the same total, hours and price per CU in Advanced. Browser Back restores the Guided answers and price. Home starts a fresh estimate.
 
 ### Advanced configuration and scenarios
 

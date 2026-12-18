@@ -160,6 +160,15 @@
   gap: var(--ds-space-2);
 }
 
+/* Fine-tuning is optional, so the handoff is a quiet footer action after the
+   layout and notes rather than a primary button competing with the price. */
+.guided-estimate-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-block-start: var(--ds-space-2);
+  border-block-start: 1px solid var(--ds-rule);
+}
+
 .guided-price {
   font-variant-numeric: tabular-nums;
 }

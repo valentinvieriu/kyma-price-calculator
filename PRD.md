@@ -105,7 +105,7 @@ flowchart LR
 
 - Sizing is memory-based on General Purpose machines (minimum 3 nodes), after per-node reserves (kubelet, eviction, Gardener daemons, Istio CNI) and per-cluster module overhead.
 - Autoscaler maximum follows the peak factor; storage is billed in 32 GiB blocks with one block free.
-- **Fine-Tune in Advanced** beside the price opens the same configuration, running hours and price per CU. Back returns to the Guided estimate. Choose a different starting point from Home.
+- **Fine-Tune in Advanced** at the end of the estimate opens the same configuration, running hours and price per CU. Back returns to the Guided estimate. Choose a different starting point from Home.
 
 Guided and Advanced share **Settings → Pricing**. The estimate shows running hours and price per CU with an **Edit Pricing** shortcut. The preview updates as inputs change. Both values travel with the estimate, survive edits to Guided answers and reset with the estimate. **Display** precision stays local to the browser.
 
