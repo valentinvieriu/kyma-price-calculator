@@ -169,6 +169,8 @@ The SDK exposes a single `segmented-control` with `setValue`. Its enabled option
 
 ### Guided questions and results
 
+The [cluster diagram](src/components/Cluster/ClusterPicture.tsx) illustrates one possible placement. Show the total spare memory across the nodes at normal load only when the workload fits. Explain the even split for total-only sizing. Keep the diagram out of Advanced, where the configuration has no application placement. Show [Your Cluster](src/components/Configurator/ClusterResources.tsx) totals below the worker pools instead.
+
 **Starting point** uses [ListChoice](src/ui/fields/ListChoice.tsx) with [UI5 standard list items](https://ui5.github.io/webcomponents/components/ListItemStandard/). Show navigation chevrons while choosing a path advances the wizard. On return, mark the current answer with a check and allow edits in place. Arrows move focus. Space, Enter or WebMCP `setValue` chooses a row.
 
 Use [GuidedChoice](src/modes/simple/GuidedChoice.tsx) for `list` (load profiles with descriptions), `segments` (short options) and `radios` (longer choices). Arrows select radio choices directly. For segments, press Space or Enter after moving focus. WebMCP uses `setValue` for either. Number the Instances and Memory controls by row. Application names and paste contents stay private. [ImportDialog](src/modes/simple/ImportDialog.tsx) is manual.

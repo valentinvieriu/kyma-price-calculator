@@ -12,14 +12,13 @@ describe('sections', () => {
   test('every section of a tab is listed in page order', () => {
     expect(SECTIONS.map(({ id }) => id)).toEqual([
       'node-pools-section',
-      'cluster-section',
       'storage-section',
       'services-section',
       'billing-section',
       'provision-section',
     ]);
-    expect(SECTIONS.find(({ id }) => id === 'cluster-section')?.tab).toBe(
-      TABS[0].id,
+    expect(SECTIONS.find(({ id }) => id === 'services-section')?.tab).toBe(
+      TABS[1].id,
     );
   });
 });

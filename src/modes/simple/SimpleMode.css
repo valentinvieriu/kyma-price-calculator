@@ -22,11 +22,6 @@
   background: var(--dot-color);
 }
 
-.guided-preview-caption {
-  color: var(--ds-text-muted);
-  font-size: var(--ds-size-small);
-}
-
 /* Cloud Foundry import, above the list it fills. */
 .guided-import-body {
   display: flex;

@@ -1,11 +1,9 @@
-// Four tabs for the six sections, to jump to them: the page is long. A tab
-// also stays marked while a section it covers is being read: the Cluster
-// picture shows the pools, and Storage and Services are read together.
+// Storage and Services share a tab while scrolling through either section.
 export const TABS = [
   {
     id: 'node-pools-section',
     text: 'Node Pools',
-    covers: ['node-pools-section', 'cluster-section'],
+    covers: ['node-pools-section'],
   },
   {
     id: 'storage-section',

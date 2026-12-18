@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test';
 import config from '../../config.json';
-import { MachineSetup } from '../../state/nodes/machineSetupState';
 import {
   allocatableGib,
   Instance,
@@ -14,8 +13,8 @@ import {
   planForTotal,
   reservedGib,
   SIZING,
+  spareMemoryGib,
 } from './planCluster';
-import { planForPool } from './planPools';
 
 const sizes = config.nodeConfig.MachineTypes[0].VMSizeOptions;
 const { Min: MIN_NODES, Max: MAX_NODES } = config.nodeConfig.AutoScalerMin;
@@ -106,14 +105,55 @@ describe('planForInstances', () => {
     expect(placed).toBe(6);
   });
 
-  test('spreads the copies of an application over the machines', () => {
+  test('keeps each application on one node when the chosen nodes allow it', () => {
+    const plan = planForInstances([
+      ...instances(0, 2, 1),
+      ...instances(1, 2, 1),
+      ...instances(2, 1, 1),
+    ]);
+    expect(shape(plan)).toBe('3 × 8 GiB');
+    expect(plan.machines.map(({ parts }) => parts.slice(1))).toEqual([
+      [{ app: 0, gib: 1, count: 2 }],
+      [{ app: 1, gib: 1, count: 2 }],
+      [{ app: 2, gib: 1, count: 1 }],
+    ]);
+  });
+
+  test('splits an application across nodes only between whole instances', () => {
     const plan = planForInstances(instances(0, 3, 2));
 
     expect(
       plan.machines.map(
-        ({ parts }) => parts.find(({ app }) => app === 0)?.count,
+        ({ parts }) => parts.find(({ app }) => app === 0)?.count ?? 0,
       ),
-    ).toEqual([1, 1, 1]);
+    ).toEqual([2, 1, 0]);
+    expect(plan.usedGib).toBe(6);
+    expect(spareMemoryGib(plan)).toBeCloseTo(8.48125);
+  });
+
+  test('shares nodes without growing the cluster to separate applications', () => {
+    const plan = planForInstances(
+      Array.from({ length: 4 }, (_, app) => ({ app, gib: 1 })),
+    );
+    expect(shape(plan)).toBe('3 × 8 GiB');
+    expect(plan.fits).toBe(true);
+    expect(plan.usedGib).toBe(4);
+  });
+
+  test('spare memory across nodes cannot be pooled for one more instance', () => {
+    const apps = [
+      ...instances(0, 2, 1),
+      ...instances(1, 3, 2),
+      ...instances(2, 1, 4),
+    ];
+    const plan = planForInstances(apps);
+    expect(spareMemoryGib(plan)).toBeCloseTo(2.48125);
+    for (const machine of plan.machines) {
+      expect(plan.allocatableGib - machine.usedGib).toBeLessThan(1);
+    }
+    expect(shape(planForInstances([...apps, { app: 0, gib: 1 }]))).toBe(
+      '3 × 16 GiB',
+    );
   });
 
   test('picks machines large enough for the largest instance', () => {
@@ -297,38 +337,11 @@ describe('planForTotal', () => {
   });
 });
 
-describe('planForPool', () => {
-  const setup = (memoryGib: number) =>
-    ({
-      VMSize: sizes.find((size) => size.memoryGib === memoryGib),
-    }) as MachineSetup;
-
-  test('the base pool carries the modules on every machine', () => {
-    const plan = planForPool(setup(8), 4, true);
-
-    expect(plan.machines).toHaveLength(4);
-    for (const machine of plan.machines) {
-      expect(machine.parts).toEqual([
-        { app: KYMA_APP, gib: clusterBandGib() / 4, count: 1 },
-      ]);
-    }
-  });
-
-  test('additional pools have no band, only what every machine keeps', () => {
-    const plan = planForPool(setup(8), 4, false);
-
-    expect(plan.machines).toHaveLength(4);
-    expect(plan.machines.every(({ parts }) => parts.length === 0)).toBe(true);
-    expect(plan.reservedGib).toBeCloseTo(2.1, 10);
-    expect(plan.allocatableGib).toBeCloseTo(5.9, 10);
-  });
-
-  test('the base band is lighter with the SAP BTP Operator only', () => {
-    const plan = planForPool(setup(8), 4, true, 'minimal');
-
-    expect(plan.reservedGib).toBeCloseTo(1.6, 10);
-    expect(plan.machines[0].parts).toEqual([
-      { app: KYMA_APP, gib: clusterBandGib('minimal') / 4, count: 1 },
-    ]);
+describe('spareMemoryGib', () => {
+  test('deducts the chosen modules once, even when only total memory is known', () => {
+    const plan = planForTotal(12, 'minimal');
+    expect(spareMemoryGib(plan)).toBeCloseTo(
+      plan.memoryGib - clusterReservedGib(plan.nodes, 'minimal') - 12,
+    );
   });
 });

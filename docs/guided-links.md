@@ -74,7 +74,7 @@ Guided turns the answers into one pool of General Purpose machines and a storage
 - Per machine, on every machine of every pool: 1 GiB `kubeReserved` and 0.1 GiB eviction threshold (the Gardener kubelet defaults), 0.5 GiB for Gardener's node daemons (an estimate), and, with the default modules, 0.5 GiB for the Istio CNI that runs on every node.
 - Per cluster, spread evenly over the machines of the base pool: the Kyma modules (istiod 2 replicas of 0.5 GiB, the Istio ingress gateway 3 replicas of 0.125 GiB, the module controllers and the SAP BTP Operator) plus 1.5 GiB of cluster services such as DNS and metrics (an estimate). With `modules` set to `minimal` only the SAP BTP Operator remains.
 - These figures are calibrated so that the smallest cluster, 3 machines of 2 vCPU and 8 GiB, keeps roughly 40 % of its memory for the infrastructure, as SAP documents: 9.5 of 24 GiB, 39.7 %.
-- An instance must fit on one machine whole. Replicas are spread across machines when that works.
+- Each listed instance must fit on one node. Guided tries the largest instances first and places each on the first node with enough memory. The illustration groups each application's instances on its own node if they all fit that way on the chosen cluster. This example makes no redundancy guarantee. With only a total, Guided assumes the memory can be divided evenly across the nodes.
 - At least 3 machines. The cheapest size that holds everything wins; at the same price, the one with more memory.
 - With `peakFactor` above 1, the cluster may grow to the machines that `peakFactor` times as many instances need, for `loadPercent` of the running hours. The machines the autoscaler adds run applications only, so they carry the per-machine reserve but none of the per-cluster modules.
 

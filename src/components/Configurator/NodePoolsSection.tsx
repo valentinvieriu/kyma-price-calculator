@@ -18,6 +18,7 @@ import { activeScenarioCategoriesAtom } from '../../state/scenarioState';
 import HelpLink from '../common/HelpLink';
 import Section from '../common/Section';
 import scrollToElement from '../../utils/scrollTo';
+import ClusterResources from './ClusterResources';
 import PoolPanel from './PoolPanel';
 
 export default function NodePoolsSection() {
@@ -95,6 +96,7 @@ export default function NodePoolsSection() {
           {warning.text}
         </MessageStrip>
       )}
+      <ClusterResources />
     </Section>
   );
 }

@@ -146,65 +146,62 @@ const price = ({ vmSize, nodes }: { vmSize: VMSize; nodes: number }) =>
 const largestFirst = (instances: Instance[]) =>
   instances.toSorted((a, b) => b.gib - a.gib);
 
-// First fit: whether the instances, in the order given, fit onto machines with
-// these rooms. Each instance has to fit on one machine as a whole; an
-// application cannot be split across two.
-export function fitsOn(ordered: Instance[], rooms: number[]): boolean {
-  const free = [...rooms];
-  for (const { gib } of ordered) {
-    const index = free.findIndex((room) => room + EPSILON >= gib);
-    if (index === -1) return false;
-    free[index] -= gib;
+// Each instance needs one node. Multiple instances can share a node.
+function packInstances(
+  ordered: Instance[],
+  free: number[],
+  placed?: Instance[][],
+): boolean {
+  let fits = true;
+  for (const instance of ordered) {
+    const index = free.findIndex((room) => room + EPSILON >= instance.gib);
+    if (index === -1) {
+      // Only a partial illustration of the largest cluster needs to continue.
+      if (!placed) return false;
+      fits = false;
+      continue;
+    }
+    free[index] -= instance.gib;
+    placed?.[index].push(instance);
   }
-  return true;
+  return fits;
 }
 
-// Puts every instance on a machine. Spread out when that works: each onto a
-// machine that has the fewest copies of its application, then the most room,
-// which is roughly what Kubernetes does. Packed tightly otherwise, the way the
-// machines were counted, so everything that can fit does.
-function place(ordered: Instance[], roomGib: number, nodes: number) {
-  const attempt = (spread: boolean) => {
-    const machines = Array.from({ length: nodes }, () => ({
-      free: roomGib,
-      parts: new Map<number, MachinePart>(),
-    }));
-    let fits = true;
+// All instances of an application have the same memory request.
+function byApplication(instances: Instance[]): MachinePart[] {
+  const apps = new Map<number, MachinePart>();
+  for (const { app, gib } of instances) {
+    const entry = apps.get(app) ?? { app, gib, count: 0 };
+    entry.count += 1;
+    apps.set(app, entry);
+  }
+  return [...apps.values()];
+}
 
-    for (const { app, gib } of ordered) {
-      const roomy = machines.filter(({ free }) => free + EPSILON >= gib);
-      if (roomy.length === 0) {
-        fits = false;
-        continue;
-      }
-      const copies = (machine: (typeof machines)[number]) =>
-        machine.parts.get(app)?.count ?? 0;
-      const target = spread
-        ? roomy.reduce((best, machine) =>
-            copies(machine) < copies(best) ||
-            (copies(machine) === copies(best) && machine.free > best.free)
-              ? machine
-              : best,
-          )
-        : roomy[0];
-      target.free -= gib;
-      const part = target.parts.get(app) ?? { app, gib, count: 0 };
-      part.count += 1;
-      target.parts.set(app, part);
-    }
+function layout(ordered: Instance[], nodes: number, room: number) {
+  // Keep each app together when the chosen nodes allow it. Otherwise
+  // illustrate the same first fit that sized the cluster.
+  const apps = byApplication(ordered);
+  if (
+    apps.length <= nodes &&
+    apps.every(({ gib, count }) => gib * count <= room + EPSILON)
+  ) {
+    const parts = Array.from({ length: nodes }, (_, i) =>
+      apps[i] ? [apps[i]] : [],
+    );
+    return { parts, fits: true };
+  }
+  const placed = Array.from({ length: nodes }, (): Instance[] => []);
+  const fits = packInstances(ordered, Array(nodes).fill(room), placed);
+  return { parts: placed.map(byApplication), fits };
+}
 
-    return {
-      fits,
-      machines: machines.map(({ free, parts }) => ({
-        usedGib: roomGib - free,
-        // The modules at the bottom, then the applications in list order.
-        parts: [...parts.values()].toSorted((a, b) => a.app - b.app),
-      })),
-    };
-  };
-
-  const spread = attempt(true);
-  return spread.fits ? spread : attempt(false);
+// Machine usage already includes its share of Kyma modules and services.
+export function spareMemoryGib(cluster: ClusterPlan): number {
+  return cluster.machines.reduce(
+    (sum, { usedGib }) => sum + Math.max(0, cluster.allocatableGib - usedGib),
+    0,
+  );
 }
 
 // The applications placed on `nodes` machines of one size, with the Kyma
@@ -217,19 +214,21 @@ function plan(
 ): ClusterPlan {
   const allocatable = allocatableGib(vmSize.memoryGib, modules);
   const modulesGib = clusterBandGib(modules) / nodes;
-  const { machines, fits } = place(ordered, allocatable - modulesGib, nodes);
-  const apps = machines.reduce((sum, { usedGib }) => sum + usedGib, 0);
+  const { parts, fits } = layout(ordered, nodes, allocatable - modulesGib);
+  const appMemory = parts.map((items) =>
+    items.reduce((sum, { count, gib }) => sum + count * gib, 0),
+  );
   return {
     vmSize,
     nodes,
     memoryGib: nodes * vmSize.memoryGib,
     vcpus: nodes * vmSize.vcpus,
-    usedGib: apps,
+    usedGib: appMemory.reduce((sum, gib) => sum + gib, 0),
     reservedGib: reservedGib(modules),
     allocatableGib: allocatable,
-    machines: machines.map(({ usedGib, parts }) => ({
-      usedGib: usedGib + modulesGib,
-      parts: [{ app: KYMA_APP, gib: modulesGib, count: 1 }, ...parts],
+    machines: parts.map((items, index) => ({
+      usedGib: modulesGib + appMemory[index],
+      parts: [{ app: KYMA_APP, gib: modulesGib, count: 1 }, ...items],
     })),
     fits,
   };
@@ -261,7 +260,8 @@ export function planForInstances(
     for (let nodes = MIN_NODES; nodes <= MAX_NODES; nodes++) {
       const room = allocatable - clusterBandGib(modules) / nodes;
       if (room + EPSILON < largest) continue;
-      if (fitsOn(ordered, Array(nodes).fill(room))) return [{ vmSize, nodes }];
+      if (packInstances(ordered, Array(nodes).fill(room)))
+        return [{ vmSize, nodes }];
     }
     return [];
   });
@@ -287,16 +287,8 @@ export function peakMachines(
   peakFactor: number,
   modules: KymaModules = 'default',
 ): number {
-  // Every instance of an application is the same size, so scale per
-  // application.
-  const apps = new Map<number, { gib: number; count: number }>();
-  for (const { app, gib } of instances) {
-    const entry = apps.get(app) ?? { gib, count: 0 };
-    entry.count += 1;
-    apps.set(app, entry);
-  }
   const scaled = largestFirst(
-    [...apps].flatMap(([app, { gib, count }]) =>
+    byApplication(instances).flatMap(({ app, gib, count }) =>
       Array.from({ length: Math.ceil(count * peakFactor) }, () => ({
         app,
         gib,
@@ -310,7 +302,7 @@ export function peakMachines(
     const rooms = Array.from({ length: total }, (_, index) =>
       index < base.nodes ? baseRoom : allocatable,
     );
-    if (fitsOn(scaled, rooms)) {
+    if (packInstances(scaled, rooms)) {
       needed = total;
       break;
     }

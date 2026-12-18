@@ -150,8 +150,11 @@ context('Resources', () => {
     cy.get('#base-pool').contains('3 nodes × 2 blocks (64 GiB)');
 
     cy.contains('ui5-button', 'Add Pool').click();
-    cy.get('#cluster-resources').contains('4');
-    cy.get('#cluster-resources').contains('440 GiB');
+    cy.get('#node-pools-section #cluster-resources').within(() => {
+      cy.contains('4–21');
+      cy.contains('440 GiB');
+    });
+    cy.get('.cluster-machine').should('not.exist');
   });
 });
 

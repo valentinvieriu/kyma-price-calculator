@@ -11,11 +11,8 @@ import {
 const MIN_MACHINES = config.nodeConfig.AutoScalerMin.Min;
 // The Istio sidecar proxy's request, per pod in an injected namespace.
 const SIDECAR_MIB = 192;
-// The minimum cluster: how much of its memory is kept for the infrastructure.
 const MIN_SIZE_GIB =
   config.nodeConfig.MachineTypes[0].VMSizeOptions[0].memoryGib;
-const MIN_RESERVED_SHARE =
-  clusterReservedGib(MIN_MACHINES, 'default') / (MIN_MACHINES * MIN_SIZE_GIB);
 
 // The rules behind the picture in plain words, with the numbers of this
 // cluster, so the sizing can be checked instead of trusted.
@@ -33,46 +30,36 @@ export default function ClusterWhy({
     <Disclosure className="cluster-why" title="Why This Cluster">
       <ul className="cluster-why-list">
         <li>
-          Sized by memory, the way Cloud Foundry sizes applications. CPU follows
-          the machine size.
+          We size the cluster by memory with a minimum of {MIN_MACHINES} nodes.
+          Actual placement can vary with CPU requests and scheduling rules.
         </li>
         <li>
-          Each {size} GiB machine keeps {formatNumber(plan.reservedGib, 2)} GiB
-          for Kubernetes and the system
-          {istio && ', Istio CNI included'}, leaving{' '}
-          {formatNumber(plan.allocatableGib, 2)} GiB for pods.
+          On each {size} GiB node we allow {formatNumber(plan.reservedGib, 2)}{' '}
+          GiB for Kubernetes and the system{istio && ', including Istio CNI'}.
+          That leaves {formatNumber(plan.allocatableGib, 2)} GiB for pods.
         </li>
         <li>
-          Kyma&apos;s modules and the cluster services take about{' '}
-          {formatNumber(clusterBandGib(modules), 2)} GiB in total, spread across
-          the {plan.nodes} machines, on top of your applications.
+          We allow about {formatNumber(clusterBandGib(modules), 2)} GiB for Kyma
+          modules and cluster services and divide it evenly across the{' '}
+          {plural(plan.nodes, 'node')}.
         </li>
         <li>
           That is {formatNumber(clusterReservedGib(plan.nodes, modules), 2)} GiB
-          of {formatNumber(plan.memoryGib)} GiB kept for the infrastructure. SAP
-          documents roughly 40% reserved on its minimum cluster of{' '}
-          {MIN_MACHINES} machines with {MIN_SIZE_GIB} GiB each; the default
-          modules keep {formatNumber(MIN_RESERVED_SHARE * 100)}% there.
+          of {formatNumber(plan.memoryGib)} GiB for infrastructure. SAP
+          estimates about 40 % on its smallest cluster of {MIN_MACHINES} nodes
+          with {MIN_SIZE_GIB} GiB each.
         </li>
         {istio && (
           <li>
-            Applications in namespaces with Istio sidecar injection need about{' '}
-            {formatNumber(SIDECAR_MIB)} MiB more per instance.
+            If you use Istio sidecar injection, allow about{' '}
+            {formatNumber(SIDECAR_MIB)} MiB more per instance. This estimate
+            excludes sidecars.
           </li>
         )}
         <li>
-          Replicas of one application are spread across machines, so one machine
-          failing does not take an application down.
-        </li>
-        <li>
-          {MIN_MACHINES} machines is the minimum, for high availability.
-          {plan.nodes === MIN_MACHINES &&
-            ' This cluster is at the minimum, so there is room to spare.'}
-        </li>
-        <li>
           {plan.fits
-            ? `Of the machine sizes that hold every instance, ${plan.vmSize.vcpus} vCPU and ${size} GiB with ${plural(plan.nodes, 'machine')} is the cheapest.`
-            : 'This is the largest cluster there is, and it is still not enough.'}
+            ? `The lowest-cost option we found is ${plural(plan.nodes, 'node')} with ${plan.vmSize.vcpus} vCPU and ${size} GiB each.`
+            : 'The requested workload exceeds the largest cluster we can size.'}
         </li>
       </ul>
     </Disclosure>

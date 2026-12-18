@@ -4,6 +4,7 @@ import Link from '../../ui/actions/Link';
 import ListChoice from '../../ui/fields/ListChoice';
 import config from '../../config.json';
 import calculateNodeConfigCosts from '../../calculatorFunctions/nodeConfigCosts/calculateNodeConfigCosts';
+import { clusterReservedGib } from '../../calculatorFunctions/sizing/planCluster';
 import {
   configSnapshotAtom,
   isDefaultSnapshot,
@@ -11,14 +12,9 @@ import {
 import { totalCostsAtom } from '../../state/costState';
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
 import { modeAtom } from '../../state/modeState';
-import { formatCurrency } from '../../utils/format';
+import { formatCurrency, formatNumber, plural } from '../../utils/format';
 import ClusterPicture from '../../components/Cluster/ClusterPicture';
-import {
-  EXAMPLE_APPS,
-  GuidedOrigin,
-  guidedPlan,
-  startingAnswers,
-} from './guidedState';
+import { GuidedOrigin, guidedPlan, startingAnswers } from './guidedState';
 
 const STARTING_POINTS: {
   value: GuidedOrigin;
@@ -43,7 +39,13 @@ const STARTING_POINTS: {
 
 // What the example applications would cost, to show what an estimate looks
 // like before anything is entered.
-export const examplePlan = guidedPlan(startingAnswers('cloud-foundry'));
+const example = startingAnswers('cloud-foundry');
+export const examplePlan = guidedPlan(example);
+const exampleInstances = example.apps.reduce(
+  (sum, app) => sum + app.instances,
+  0,
+);
+const exampleReserved = clusterReservedGib(examplePlan.nodes, example.modules);
 export const examplePrice =
   calculateNodeConfigCosts({
     timeConsumption: config.TimeConsumption.Default,
@@ -75,8 +77,9 @@ export function StartingPointStep({
         Which Kyma cluster do your applications need?
       </Title>
       <Text className="guided-help">
-        Tell us what you run on Cloud Foundry, or what you plan to run. You get
-        the cluster it needs, drawn to scale, and what it costs per month.
+        Tell us what you run on Cloud Foundry or what you plan to run. We’ll
+        show how your applications could fit on Kyma and estimate the monthly
+        cost.
       </Text>
       <ListChoice
         accessibleName="Starting point"
@@ -102,18 +105,19 @@ export function StartingPointStep({
 // the steps lead to.
 export function ExamplePreview() {
   return (
-    <div className="guided-estimate guided-preview" aria-hidden="true">
+    <div className="guided-estimate">
       <Title level="H2" size="H5">
         Example Layout
       </Title>
       <ClusterPicture
-        size="compact"
         plan={examplePlan}
-        names={EXAMPLE_APPS['cloud-foundry'].map(({ name }) => name)}
+        names={example.apps.map(({ name }) => name)}
       />
-      <span className="guided-preview-caption">
-        Three applications, six instances, placed on the machines they need.
-      </span>
+      <p className="guided-estimate-note">
+        Each box represents one node. The {plural(exampleInstances, 'instance')}{' '}
+        request {formatNumber(examplePlan.usedGib, 2)} GiB. Kyma and the system
+        need about {formatNumber(exampleReserved, 2)} GiB.
+      </p>
     </div>
   );
 }

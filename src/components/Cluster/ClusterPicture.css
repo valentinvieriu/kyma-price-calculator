@@ -1,53 +1,56 @@
-/* Machines side by side, each as tall as its memory. Three sizes of drawing:
-   a few machines get labels inside, many become a grid of small boxes. */
-.cluster {
-  --machine-height: 11rem;
-  --machine-width: minmax(4.5rem, 9rem);
-  display: grid;
-  grid-template-columns: repeat(auto-fit, var(--machine-width));
-  gap: 0.75rem;
-  align-items: end;
+.cluster-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-gap-inline);
 }
 
-.cluster--medium {
-  --machine-height: 8rem;
-  --machine-width: minmax(2.5rem, 1fr);
-  gap: 0.5rem;
+.cluster-memory {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ds-space-1) var(--ds-space-3);
+  font-size: var(--ds-size-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.cluster-memory span + span {
+  font-family: var(--ds-font-bold);
+}
+
+.cluster {
+  --machine-height: 6rem;
+  --machine-width: 2.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--machine-width), 1fr));
+  gap: var(--ds-gap-inline);
 }
 
 .cluster--small {
-  --machine-height: 4.5rem;
-  --machine-width: minmax(1.5rem, 1fr);
-  gap: 0.25rem;
+  --machine-height: 3rem;
+  --machine-width: 1.25rem;
+  gap: var(--ds-space-1);
 }
 
+/* Absolute shares of each node keep unused space visible even when many
+   small applications fit on the same node. */
 .cluster-machine {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  min-width: 0;
-}
-
-/* Filled from the bottom: what the system keeps (hatched), the Kyma modules,
-   then the applications. What stays empty is free room. Heights are shares of
-   the box, so the blocks add up without gaps. */
-.cluster-machine-body {
   display: flex;
   flex-direction: column-reverse;
   height: var(--machine-height);
+  min-width: 0;
   border: 1.5px solid var(--kpc-machine-border);
   border-radius: var(--kpc-inner-radius);
   background: var(--ds-surface-raised);
   overflow: hidden;
 }
 
-.cluster--small .cluster-machine-body {
+.cluster--small .cluster-machine {
   border-width: 1px;
   border-radius: var(--kpc-track-radius);
 }
 
-/* Hatched: the share the system keeps, not yours to use. */
-.cluster-reserved {
+.cluster-reserved,
+.cluster-swatch--reserved {
   flex: none;
   background: repeating-linear-gradient(
     -45deg,
@@ -56,31 +59,21 @@
   );
 }
 
-/* Solid colour, separated by a thin line; the label colour comes with it. */
 .cluster-part {
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 2px;
   background: var(--part-color);
-  outline: 1px solid var(--ds-surface-raised);
-  outline-offset: -1px;
   overflow: hidden;
 }
 
-/* The modules are often a few pixels tall; a band this high still reads as a
-   band and not as a divider line. */
-.cluster-part--modules {
-  min-height: 0.375rem;
-}
-
-.cluster--compact .cluster-part--modules {
-  min-height: 0.25rem;
+.cluster-part + .cluster-part {
+  box-shadow: inset 0 -1px var(--ds-surface-raised);
 }
 
 .cluster-part-label {
-  padding: 0 0.25rem;
+  padding: 0 var(--ds-space-1);
   color: var(--part-text);
   font-family: var(--ds-font-bold);
   font-size: var(--ds-size-small);
@@ -90,26 +83,9 @@
   overflow: hidden;
 }
 
-.cluster-machine-caption {
-  color: var(--ds-text-muted);
-  font-size: var(--ds-size-small);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  white-space: nowrap;
-}
-
-/* Machine captions only where there is room to read them; labels inside the
-   blocks are left out by the component when a block is too short. */
-.cluster--medium .cluster-machine-caption,
-.cluster--small .cluster-machine-caption {
-  display: none;
-}
-
-/* Machines the autoscaler adds at busy times: outlined, not yet there. */
-.cluster-machine--peak .cluster-machine-body {
-  border-style: dashed;
-  border-color: var(--kpc-machine-peak);
-  background: none;
+.cluster-machine--peak,
+.cluster-swatch--peak {
+  border: 1px dashed var(--kpc-machine-peak);
 }
 
 .cluster-more {
@@ -120,27 +96,10 @@
   white-space: nowrap;
 }
 
-.cluster-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.cluster-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .cluster-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  gap: var(--ds-space-1) var(--ds-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -151,6 +110,7 @@
   display: flex;
   align-items: center;
   gap: 0.375rem;
+  overflow-wrap: anywhere;
 }
 
 .cluster-swatch {
@@ -158,52 +118,9 @@
   width: 0.75rem;
   height: 0.75rem;
   border-radius: var(--kpc-dot-radius);
-  background: var(--part-color);
+  background-color: var(--part-color);
 }
 
 .cluster-swatch--modules {
   --part-color: var(--kpc-modules);
-}
-
-.cluster-swatch--reserved {
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--kpc-reserved-line) 0 1px,
-    var(--kpc-reserved-base) 1px 3px
-  );
-}
-
-/* Compact: a strip for a side card. Machines stay in one row (they wrap only
-   when there are many), about 80px tall, with the free-room captions left out
-   and the legend tightened. */
-.cluster--compact {
-  --machine-height: 5rem;
-  --machine-width: minmax(2.5rem, 1fr);
-  gap: 0.5rem;
-}
-
-.cluster--compact.cluster--small {
-  --machine-height: 3rem;
-  --machine-width: minmax(1.25rem, 1fr);
-  gap: 0.25rem;
-}
-
-.cluster--compact .cluster-machine-caption {
-  display: none;
-}
-
-.cluster-wrap--compact {
-  gap: 0.5rem;
-}
-
-.cluster-wrap--compact .cluster-legend {
-  gap: 0.125rem 0.75rem;
-}
-
-.cluster--compact.cluster--large {
-  --machine-width: minmax(2.5rem, 7rem);
-  /* Up to four machines share one row, each as wide as the room allows:
-     `auto-fit` counts the columns by their maximum, so a narrow card would
-     wrap them. */
-  grid-template-columns: repeat(var(--machines), var(--machine-width));
 }

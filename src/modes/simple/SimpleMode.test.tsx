@@ -19,7 +19,12 @@ import { timeConsumptionState } from '../../state/additionalConfig/timeConsumpti
 import { totalCostsAtom } from '../../state/costState';
 import { formatCU, formatCurrency } from '../../utils/format';
 import { allow, pageAgent } from '../../ui/agent/policy';
-import { guidedAnswersAtom, guidedViewAtom } from './guidedState';
+import {
+  GUIDED_LIMITS,
+  guidedAnswersAtom,
+  guidedViewAtom,
+  startingAnswers,
+} from './guidedState';
 import SimpleMode from './SimpleMode';
 
 // jsdom has no UI5 layout. Keep the actual controls in the Wizard and footer slots.
@@ -83,6 +88,49 @@ async function change(label: string, value?: string | number) {
       : { ref, action: 'setValue', args: [value] };
   expect(await agent.act({ steps: [step] })).toMatchObject({ ok: true });
 }
+
+test('the example and the edited layout show spare memory for the base nodes', async () => {
+  const store = createStore();
+  render(
+    <Provider store={store}>
+      <SimpleMode />
+    </Provider>,
+  );
+  expect(screen.getByText('3 nodes × 8 GiB')).toBeTruthy();
+  expect(screen.getByText('2,48 GiB spare in total')).toBeTruthy();
+  expect(screen.getByText(/6 instances request 12 GiB/)).toBeTruthy();
+  await change('Starting point', 'cloud-foundry');
+  await change('Instances of application 1', 3);
+  expect(screen.getByText('3 nodes × 16 GiB')).toBeTruthy();
+  expect(screen.getByText('25,48 GiB spare in total')).toBeTruthy();
+  expect(screen.getByText(/Each instance must fit on one node/)).toBeTruthy();
+  await change('Next Step');
+  await change('Load', '12');
+  await change(
+    'How Much Capacity Does a Peak Need, Compared with Normal?',
+    '3',
+  );
+  expect(screen.getByText('25,48 GiB spare at normal load')).toBeTruthy();
+  act(() => store.set(timeConsumptionState, 168));
+  expect(screen.getByText('Estimate from Advanced')).toBeTruthy();
+  expect(screen.queryByText(/GiB spare/)).toBeNull();
+});
+
+test('a workload that exceeds cluster capacity has no spare memory claim', () => {
+  const store = createStore();
+  store.set(guidedAnswersAtom, {
+    ...startingAnswers('new'),
+    sizing: 'total',
+    memoryGib: GUIDED_LIMITS.memoryGib.max,
+  });
+  render(
+    <Provider store={store}>
+      <SimpleMode />
+    </Provider>,
+  );
+  expect(screen.getByText(/more than one cluster holds/)).toBeTruthy();
+  expect(screen.queryByText(/GiB spare/)).toBeNull();
+});
 
 test('Guided choices update the same estimate through Review and Edit', async () => {
   const store = createStore();
@@ -174,6 +222,9 @@ test('A phone exposes only the current step and one estimate', async () => {
   const { value } = estimates()[0];
   expect(value).toContain(formatCurrency(store.get(totalCostsAtom).CC));
   await change('Your Estimate');
+  expect(
+    screen.getByText(/48 GiB .*split evenly across the nodes/),
+  ).toBeTruthy();
   expect(estimates().map((item) => item.value)).toEqual([value]);
   expect(control('Next Step')).toBeUndefined();
   await user.keyboard('{Escape}');

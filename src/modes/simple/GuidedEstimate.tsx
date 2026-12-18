@@ -93,23 +93,16 @@ export default function GuidedEstimate({
         <div className="guided-estimate-cluster">
           {!embedded && (
             <Title level="H2" size="H5">
-              {isUntouched(answers) ? 'Example Layout' : 'Cluster Layout'}
+              {isUntouched(answers) ? 'Example Layout' : 'Estimated Layout'}
             </Title>
           )}
-          <ClusterPicture
-            size="compact"
-            plan={plan}
-            names={names}
-            peakNodes={peak}
-          />
+          <ClusterPicture plan={plan} names={names} peakNodes={peak} />
           <p className="guided-estimate-note">
             {plan.fits ? (
               <>
-                Your applications ask for {formatNumber(plan.usedGib, 2)} GiB.
-                Kubernetes, the system and Kyma&apos;s modules need a share of
-                every machine too.{' '}
-                {plan.nodes === config.nodeConfig.AutoScalerMin.Min &&
-                  `${config.nodeConfig.AutoScalerMin.Min} machines is the minimum, for high availability. `}
+                {answers.sizing === 'total'
+                  ? `We assume the ${formatNumber(plan.usedGib, 2)} GiB your applications need can be split evenly across the nodes.`
+                  : `Your applications request ${formatNumber(plan.usedGib, 2)} GiB in total. Each instance must fit on one node. Several instances can share a node.`}{' '}
                 <HelpLink docKey="module-sizing">Module Sizing</HelpLink>
               </>
             ) : (
