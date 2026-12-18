@@ -42,7 +42,7 @@ The last step multiplies your Capacity Units by the **price per CU**. The calcul
 | ----------------------- | --------------------------------------------------- | ------------------------------- | ------------------------- | ---------------------- |
 | 🖥️ **Compute**          | Workstations in the workshop                        | Worker nodes (virtual machines) | Machine size and count    | Size × count × hours   |
 | 💾 **Storage**          | Lockers, shelves and archives                       | Disks, shared drives, backups   | How many GiB of each kind | Lockers rented × hours |
-| ☁️ **Managed services** | Hiring a ready-made kitchen instead of building one | Redis cache                     | A tier (size)             | Tier size × hours      |
+| ☁️ **Managed services** | Hiring a ready-made kitchen instead of building one | Redis cache                     | A tier (size) per cache   | Tier size × hours      |
 
 **Running hours** and **price per CU** apply to every charge.
 
@@ -134,14 +134,16 @@ flowchart TD
     Q --> Q4{"Machines need more<br/>local disk room?"} -- Yes --> ND["🧰 Extra node disk<br/>standard locker, per machine"]
 ```
 
-| Kind                      | Analogy                                     |   Price per locker | Free allowance        | How the count works                        |
-| ------------------------- | ------------------------------------------- | -----------------: | --------------------- | ------------------------------------------ |
-| 📦 **Persistent volumes** | A personal locker for one app               |          0.02 CU/h | **First locker free** | Round the **total** up to lockers, minus 1 |
-| 🏢 **Shared files (NFS)** | A shared warehouse everyone can walk into   | **0.06 CU/h** (3×) | None                  | Round the **total** up to lockers          |
-| 🗄️ **Volume snapshots**   | Photocopies in the archive                  |          0.02 CU/h | None                  | Round the **total** up to lockers          |
-| 🧰 **Extra node disk**    | A bigger drawer built into each workstation |          0.02 CU/h | None                  | Round **per machine**, then × machines     |
+| Kind                      | Analogy                                     |   Price per locker | Free allowance       | How the count works                    |
+| ------------------------- | ------------------------------------------- | -----------------: | -------------------- | -------------------------------------- |
+| 📦 **Persistent volumes** | A personal locker for one app               |          0.02 CU/h | Cluster's own locker | Round **each volume** up to lockers    |
+| 🏢 **Shared files (NFS)** | A shared warehouse everyone can walk into   | **0.06 CU/h** (3×) | None                 | Round **each share** up to lockers     |
+| 🗄️ **Volume snapshots**   | Photocopies in the archive                  |          0.02 CU/h | None                 | Round **each snapshot** up to lockers  |
+| 🧰 **Extra node disk**    | A bigger drawer built into each workstation |          0.02 CU/h | None                 | Round **per machine**, then × machines |
 
-> ⚠️ **Persistent volumes** use one free locker for cluster operations. In Guided and Advanced enter just the **application data**. If your apps need 64 GiB, enter **64 GiB**. The calculator adds the included 32 GiB and stores 96 GiB in the configuration (3 lockers − 1 free = 2 paid).
+> ⚠️ **Persistent volumes:** the cluster keeps one 32 GiB locker of its own for operations, free; Advanced shows it as the **Cluster** row. Enter just the **application data**, one row per volume. If your apps need 64 GiB, that is 2 paid lockers.
+>
+> **Every volume, share and snapshot is rented on its own.** Two volumes of 16 GiB are two lockers, not one. Add one row per volume claim, NFS share or retained snapshot; if you believe they share lockers, enter the total in one row (see the [discrepancy tracker](./pricing-discrepancies.md), D08).
 
 ### Extra node disk: why it's different
 
@@ -166,10 +168,10 @@ Don't double count it: the summary shows it once under Storage.
 
 ## 5. Managed services — Redis
 
-Redis is a ready-made cache that Kyma runs for you. You don't pick a machine; you pick a **tier** (Standard 1–8 or Premium 1–6). Each tier has a fixed size and is priced **like storage, by size — without rounding up**:
+Redis is a ready-made cache that Kyma runs for you. You don't pick a machine; you pick a **tier** (Standard 1–8 or Premium 1–6) for each cache, and a cluster can have several. Each tier has a fixed size and is priced **like storage, by size — without rounding up**:
 
 ```text
-Redis cost = tier size ÷ 32 × 0.02 × hours
+Redis cost = tier size ÷ 32 × 0.02 × hours   (per cache, then added up)
 ```
 
 **Analogy:** buying a ready-made dish by weight instead of renting a kitchen — you pay for exactly the portion, not for whole lockers.
@@ -209,20 +211,20 @@ Changing the hours changes **every** charge proportionally. Changing the price p
 
 - 3 default machines (2 vCPU, Base Pool)
 - 10 GiB extra disk on every machine
-- 96 GiB persistent volumes (64 GiB of their own + the 32 GiB housekeeping)
+- one 64 GiB persistent volume (plus the cluster's own free 32 GiB)
 - 40 GiB shared files (NFS)
 - 33 GiB of snapshots
 - Redis Standard 1
 
-| Step | What Sam adds         | Calculation                                 |     CU |  Running total |
-| ---- | --------------------- | ------------------------------------------- | -----: | -------------: |
-| 1    | 🖥️ 3 machines         | 3 × 3 points × 0.12 × 720                   | 777.60 |         777.60 |
-| 2    | 📦 Persistent volumes | 96 GiB = 3 lockers, 1 free → 2 × 0.02 × 720 |  28.80 |         806.40 |
-| 3    | 🏢 Shared files       | 40 GiB = 2 lockers × 3 × 0.02 × 720         |  86.40 |         892.80 |
-| 4    | 🗄️ Snapshots          | 33 GiB = 2 lockers × 0.02 × 720             |  28.80 |         921.60 |
-| 5    | 🧰 Extra node disk    | 1 locker × 3 machines × 0.02 × 720          |  43.20 |         964.80 |
-| 6    | ☁️ Redis Standard 1   | 182 ÷ 32 × 0.02 × 720                       |  81.90 |   **1,046.70** |
-| 7    | 💶 Convert to euros   | 1,046.70 × 0.80 EUR                         |        | **837.36 EUR** |
+| Step | What Sam adds         | Calculation                         |     CU |  Running total |
+| ---- | --------------------- | ----------------------------------- | -----: | -------------: |
+| 1    | 🖥️ 3 machines         | 3 × 3 points × 0.12 × 720           | 777.60 |         777.60 |
+| 2    | 📦 Persistent volumes | 64 GiB = 2 lockers → 2 × 0.02 × 720 |  28.80 |         806.40 |
+| 3    | 🏢 Shared files       | 40 GiB = 2 lockers × 3 × 0.02 × 720 |  86.40 |         892.80 |
+| 4    | 🗄️ Snapshots          | 33 GiB = 2 lockers × 0.02 × 720     |  28.80 |         921.60 |
+| 5    | 🧰 Extra node disk    | 1 locker × 3 machines × 0.02 × 720  |  43.20 |         964.80 |
+| 6    | ☁️ Redis Standard 1   | 182 ÷ 32 × 0.02 × 720               |  81.90 |   **1,046.70** |
+| 7    | 💶 Convert to euros   | 1,046.70 × 0.80 EUR                 |        | **837.36 EUR** |
 
 ### Where the tokens go
 

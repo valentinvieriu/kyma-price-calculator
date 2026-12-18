@@ -1,26 +1,68 @@
 import { ANCHORS } from '../anchors';
-import { useAtom, useAtomValue } from 'jotai';
+import { useEffect, useRef } from 'react';
+import { useAtomValue, useSetAtom } from 'jotai';
 import Select from '../../ui/fields/Select';
-import { redisState } from '../../state/additionalConfig/redisState';
 import {
-  redisFormulaAtom,
+  addRedisAtom,
+  MAX_REDIS_INSTANCES,
+  redisInstancesState,
+  removeRedisAtom,
+  updateRedisAtom,
+} from '../../state/additionalConfig/redisState';
+import {
+  isRedisTier,
+  redisFormula,
+  redisInstanceLabel,
   redisSizeForTier,
   redisTierOptionsAtom,
 } from '../../state/additionalConfig/redisTiers';
-import { additionalCostsAtom } from '../../state/costState';
-import Field from '../common/Field';
-import Formula from '../common/Formula';
+import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
+import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
+import { costPrecisionAtom } from '../../state/displaySettings';
+import { additionalCostsAtom, redisCostsAtom } from '../../state/costState';
+import { formatCurrency } from '../../utils/format';
+import scrollToElement from '../../utils/scrollTo';
 import HelpLink from '../common/HelpLink';
+import { ItemGroup, ItemList, ItemRow } from '../common/ItemGroup';
 import Section from '../common/Section';
-import './ServicesSection.css';
 
-const label = 'Redis Cache Provisioned by Kyma (Legacy)';
+const ADD_ID = 'redis-add';
+const selectId = (index: number) => `redis-${index}-tier`;
 
 export default function ServicesSection() {
-  const [redis, setRedis] = useAtom(redisState);
-  const options = useAtomValue(redisTierOptionsAtom);
-  const formula = useAtomValue(redisFormulaAtom);
+  const instances = useAtomValue(redisInstancesState);
+  const options = useAtomValue(redisTierOptionsAtom)
+    .filter(({ key }) => isRedisTier(key))
+    .map(({ key, additionalText }) => ({
+      value: key,
+      label: key,
+      additionalText,
+    }));
+  const costs = useAtomValue(redisCostsAtom);
+  const hours = useAtomValue(timeConsumptionState);
+  const rate = useAtomValue(applyConversionRateState);
+  const precision = useAtomValue(costPrecisionAtom);
   const subtotal = useAtomValue(additionalCostsAtom);
+  const add = useSetAtom(addRedisAtom);
+  const update = useSetAtom(updateRedisAtom);
+  const remove = useSetAtom(removeRedisAtom);
+  const money = (cu: number) => formatCurrency(cu * rate, precision);
+
+  // As in Storage: a new cache's tier gets the focus, and after Remove the
+  // next cache, or Add when the last one went.
+  const focusAfter = useRef<{ id: string } | { index: number } | null>(null);
+  useEffect(() => {
+    const target = focusAfter.current;
+    if (!target) return;
+    focusAfter.current = null;
+    const index =
+      'id' in target
+        ? instances.findIndex((instance) => instance.id === target.id)
+        : Math.min(target.index, instances.length - 1);
+    const id = index >= 0 ? selectId(index) : ADD_ID;
+    scrollToElement(id);
+    document.getElementById(id)?.focus({ preventScroll: true });
+  }, [instances]);
 
   return (
     <Section
@@ -36,27 +78,69 @@ export default function ServicesSection() {
       subtotal={subtotal}
       optional
     >
-      <Field label={label} htmlFor="redis-select">
-        <div className="kpc-inline">
-          <Select
-            id="redis-select"
-            className="redis-select"
-            accessibleName={label}
-            value={redis.tier}
-            options={options.map(({ key, additionalText }) => ({
-              value: key,
-              label: key === 'None' ? 'Not using it' : key,
-              additionalText,
-            }))}
-            onChange={(value) => {
-              const size = redisSizeForTier(value);
-              if (size) setRedis(size);
-            }}
-          />
-          <HelpLink docKey="redis">Redis tiers</HelpLink>
-        </div>
-      </Field>
-      {formula && <Formula lines={[formula]} />}
+      <ItemGroup
+        id="redis-caches"
+        title="Redis Cache Provisioned by Kyma (Legacy)"
+        summary="One row per cache, billed by its tier"
+        description={
+          <>
+            Each tier has a fixed size and is priced like storage, by size,
+            without rounding up to blocks.{' '}
+            <HelpLink docKey="redis">Redis tiers</HelpLink>
+          </>
+        }
+        cost={instances.length > 1 ? money(subtotal) : undefined}
+        addLabel="Add Redis Cache"
+        addId={ADD_ID}
+        canAdd={instances.length < MAX_REDIS_INSTANCES}
+        limitNote={`Up to ${MAX_REDIS_INSTANCES} in this estimate.`}
+        onAdd={() => {
+          const id = crypto.randomUUID();
+          focusAfter.current = { id };
+          add(id);
+        }}
+        emptyText="No Redis cache provisioned by Kyma."
+        empty={instances.length === 0}
+      >
+        <ItemList>
+          {instances.map((instance, index) => {
+            const label = redisInstanceLabel(index, instances.length);
+            const formula = redisFormula(
+              instance.storageGib,
+              hours,
+              costs[index] ?? 0,
+              label,
+            );
+            return (
+              <ItemRow
+                key={instance.id}
+                label={`Cache ${index + 1}`}
+                htmlFor={selectId(index)}
+                control={
+                  <Select
+                    id={selectId(index)}
+                    accessibleName={`${label} Tier`}
+                    value={instance.tier}
+                    options={options}
+                    onChange={(value) => {
+                      const size = redisSizeForTier(value);
+                      if (size && isRedisTier(size.tier))
+                        update({ id: instance.id, size });
+                    }}
+                  />
+                }
+                detail={formula?.expression}
+                cost={money(costs[index] ?? 0)}
+                removeName={`Remove ${label}`}
+                onRemove={() => {
+                  focusAfter.current = { index };
+                  remove(instance.id);
+                }}
+              />
+            );
+          })}
+        </ItemList>
+      </ItemGroup>
     </Section>
   );
 }

@@ -12,6 +12,8 @@ import {
   scenarioCategoriesAtom,
   storageCostBreakdownAtom,
   storageCostsAtom,
+  storageItemCostsAtom,
+  redisCostsAtom,
   totalCostsAtom,
 } from './costState';
 import {
@@ -20,12 +22,11 @@ import {
   createMachineSetup,
   MachineSetup,
 } from './nodes/machineSetupState';
-import { GiBQuantityState } from './storage/GiBQuantityState';
-import { nfsGiBQuantityState } from './storage/nfsGiBQuantityState';
-import { snapshotGiBQuantityState } from './storage/snapshotGiBQuantityState';
+import { storageItemsState } from './storage/storageItems';
 import { timeConsumptionState } from './additionalConfig/timeConsumptionState';
 import { applyConversionRateState } from './additionalConfig/applyConversionRateState';
-import { redisState } from './additionalConfig/redisState';
+import { redisInstancesState } from './additionalConfig/redisState';
+import { redisOf, storageOf } from '../test/estimateFixtures';
 
 // Wires the UI state atoms to the pricing functions. Expected values are
 // derived by hand: compute = nodes * CU * 0.12 * hours, storage block = 0.02/h.
@@ -34,11 +35,6 @@ const [generalPurpose, computeOptimized] = config.nodeConfig.MachineTypes;
 
 function pool(overrides: Partial<MachineSetup> = {}): MachineSetup {
   return { ...createMachineSetup(crypto.randomUUID(), 1), ...overrides };
-}
-
-function redisTier(key: string) {
-  const tier = config.RedisCosts.Tiers.find((t) => t.key === key)!;
-  return { tier: tier.key, storageGib: tier.storageGib };
 }
 
 let store: ReturnType<typeof createStore>;
@@ -126,7 +122,7 @@ describe('node pools', () => {
       // 32 GiB × 0.000625 × 2 × 720 = 28.8
       pool({ minAutoscaler: 2, additionalVolumeGib: 32 }),
     ]);
-    store.set(GiBQuantityState, 64); // 1 billable block = 14.4
+    store.set(storageItemsState, storageOf({ persistent: [32] })); // 14.4
 
     expect(store.get(storageCostsAtom)).toBeCloseTo(28.8 + 14.4, 10);
   });
@@ -134,17 +130,49 @@ describe('node pools', () => {
 
 describe('storage and additional services', () => {
   test('standard, NFS and snapshot storage are combined', () => {
-    store.set(GiBQuantityState, 160); // (5 - 1 free) × 14.4 = 57.6
-    store.set(nfsGiBQuantityState, 160); // 5 × 3 × 14.4 = 216
-    store.set(snapshotGiBQuantityState, 32); // 1 × 14.4
+    store.set(
+      storageItemsState,
+      storageOf({
+        persistent: [128], // 4 × 14.4 = 57.6
+        nfs: [160], // 5 × 3 × 14.4 = 216
+        snapshot: [32], // 1 × 14.4
+      }),
+    );
 
     expect(store.get(storageCostsAtom)).toBeCloseTo(57.6 + 216 + 14.4, 10);
   });
 
+  test('each item is rounded to blocks on its own', () => {
+    // Three volumes of 1 GiB are three blocks, two shares of 16 GiB two.
+    store.set(
+      storageItemsState,
+      storageOf({ persistent: [1, 1, 1], nfs: [16, 16] }),
+    );
+    expect(store.get(storageCostsAtom)).toBeCloseTo(
+      3 * 14.4 + 2 * 3 * 14.4,
+      10,
+    );
+    expect(store.get(storageItemCostsAtom)).toEqual({
+      persistent: [14.4, 14.4, 14.4],
+      nfs: [43.2, 43.2].map((cu) => expect.closeTo(cu, 10)),
+      snapshot: [],
+    });
+  });
+
   test('Redis tier drives additional costs', () => {
-    store.set(redisState, redisTier('Standard4'));
+    store.set(redisInstancesState, redisOf('Standard4'));
     // 1915 / 32 × 0.02 × 720 = 861.75
     expect(store.get(additionalCostsAtom)).toBeCloseTo(861.75, 10);
+  });
+
+  test('every Redis cache adds its own tier', () => {
+    store.set(redisInstancesState, redisOf('Standard1', 'Standard4'));
+    // 182 / 32 × 0.02 × 720 = 81.9, plus 861.75
+    expect(store.get(redisCostsAtom)).toEqual([
+      expect.closeTo(81.9, 10),
+      expect.closeTo(861.75, 10),
+    ]);
+    expect(store.get(additionalCostsAtom)).toBeCloseTo(943.65, 10);
   });
 });
 
@@ -152,8 +180,8 @@ describe('global modifiers', () => {
   beforeEach(withoutLoad);
 
   test('time consumption scales every cost linearly', () => {
-    store.set(GiBQuantityState, 96);
-    store.set(redisState, redisTier('Standard1'));
+    store.set(storageItemsState, storageOf({ persistent: [64] }));
+    store.set(redisInstancesState, redisOf('Standard1'));
     const fullMonth = store.get(totalCostsAtom).CU;
 
     store.set(timeConsumptionState, 360);
@@ -186,9 +214,8 @@ describe('two worker pools with storage and Redis', () => {
         minAutoscaler: 5,
       }),
     ]);
-    store.set(GiBQuantityState, 160);
-    store.set(nfsGiBQuantityState, 160);
-    store.set(redisState, redisTier('Standard4'));
+    store.set(storageItemsState, storageOf({ persistent: [128], nfs: [160] }));
+    store.set(redisInstancesState, redisOf('Standard4'));
 
     // nodes: 10 × 4 CU × 0.12 × 720 = 3456, plus 5 × 8 CU × 0.12 × 720 = 3456
     expect(store.get(nodeConfigCostsAtom)).toBeCloseTo(6912, 10);
@@ -201,21 +228,25 @@ describe('two worker pools with storage and Redis', () => {
 
 describe('costReportAtom', () => {
   test('captures inputs and computed costs consistently', () => {
-    store.set(GiBQuantityState, 64);
-    store.set(nfsGiBQuantityState, 32);
-    store.set(snapshotGiBQuantityState, 96);
-    store.set(redisState, redisTier('Premium1'));
+    store.set(
+      storageItemsState,
+      storageOf({ persistent: [32, 16], nfs: [32], snapshot: [96] }),
+    );
+    store.set(redisInstancesState, redisOf('Premium1', 'Standard1'));
     store.set(applyConversionRateState, 0.8);
     store.set(timeConsumptionState, 500);
 
     const report = store.get(costReportAtom);
 
     expect(report.storage).toEqual({
-      standardGib: 64,
-      nfsGib: 32,
-      snapshotGib: 96,
+      persistent: [32, 16],
+      nfs: [32],
+      snapshot: [96],
     });
-    expect(report.redis.tier).toBe('Premium1');
+    expect(report.redis.map(({ tier }) => tier)).toEqual([
+      'Premium1',
+      'Standard1',
+    ]);
     expect(report.conversionRate).toBe(0.8);
     expect(report.timeConsumption).toBe(500);
     expect(report.pools).toEqual(store.get(poolCostsAtom));
@@ -230,9 +261,10 @@ describe('storageCostBreakdownAtom', () => {
   beforeEach(withoutLoad);
 
   test('splits storage costs by source and sums to storageCostsAtom', () => {
-    store.set(GiBQuantityState, 160);
-    store.set(nfsGiBQuantityState, 64);
-    store.set(snapshotGiBQuantityState, 32);
+    store.set(
+      storageItemsState,
+      storageOf({ persistent: [64, 64], nfs: [64], snapshot: [32] }),
+    );
     store.set(baseMachineSetupState, {
       ...store.get(baseMachineSetupState),
       additionalVolumeGib: 32,
@@ -314,9 +346,9 @@ describe('autoscaling scenarios', () => {
       maxAutoscaler: 5,
       additionalVolumeGib: 32,
     });
-    store.set(GiBQuantityState, 64);
+    store.set(storageItemsState, storageOf({ persistent: [32] }));
     const { min, max } = store.get(scenarioCategoriesAtom);
-    // 64 GiB is one block: 0.02 × 720 = 14.4; each node's 32 GiB is too
+    // 32 GiB is one block: 0.02 × 720 = 14.4; each node's 32 GiB is too
     expect(min.storageCosts).toBeCloseTo(14.4 + 3 * 14.4, 10);
     expect(max.storageCosts).toBeCloseTo(14.4 + 5 * 14.4, 10);
     expect(max.nodeConfigCosts).toBeCloseTo(5 * node, 10);

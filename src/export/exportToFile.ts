@@ -5,6 +5,7 @@ import { canScaleOut } from '../state/nodes/machineSetupState';
 import { wholeCapacityUnits } from '../utils/format';
 import { LEGAL_DISCLAIMER } from '../components/PageLayout/LegalDisclaimer';
 import { loadProfileLabel } from '../state/nodes/loadProfiles';
+import { FREE_STORAGE_GIB } from '../calculatorFunctions/storageCosts/storageRowView';
 
 export type ExportRow = (string | number)[];
 
@@ -64,14 +65,26 @@ export function buildExportRows(
     );
   });
 
+  // One row per item, numbered as in the configurator; a kind without any
+  // says so, so the file still lists every kind.
+  const items = (name: string, values: string[]): ExportRow[] =>
+    values.length
+      ? values.map((value, index) => [`${name} ${index + 1}`, value])
+      : [[`${name}s`, 'None']];
+  const gib = (sizes: number[]) => sizes.map((size) => `${size} GiB`);
+
   rows.push(
     ['Storage'],
-    ['Persistent volumes', `${report.storage.standardGib} GiB`],
-    ['Shared file storage (NFS)', `${report.storage.nfsGib} GiB`],
-    ['Volume snapshots', `${report.storage.snapshotGib} GiB`],
+    ['Cluster volume (included)', `${FREE_STORAGE_GIB} GiB`],
+    ...items('Persistent volume', gib(report.storage.persistent)),
+    ...items('Shared file storage (NFS)', gib(report.storage.nfs)),
+    ...items('Volume snapshot', gib(report.storage.snapshot)),
     [''],
     ['Additional services'],
-    ['Redis tier', report.redis.tier],
+    ...items(
+      'Redis cache',
+      report.redis.map(({ tier }) => tier),
+    ),
     ['Redis cost', cu(report.additionalCosts)],
     [''],
     ['Pricing'],

@@ -30,6 +30,12 @@ const buttons = new Set([
   'Cost Breakdown',
   'How This Is Calculated',
   'Add Pool',
+  // Adding is undone by setting a size or removing the row by hand; Remove
+  // stays manual like Delete Pool.
+  'Add Persistent Volume',
+  'Add Shared File Storage',
+  'Add Volume Snapshot',
+  'Add Redis Cache',
   'Close',
 ]);
 

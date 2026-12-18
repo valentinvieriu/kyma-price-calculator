@@ -63,11 +63,19 @@ describe('guidedSnapshot', () => {
       maxNodes: 3,
       extraVolumeGib: 0,
     });
+    // The data as one volume; the cluster's own one is not listed.
     expect(snapshot.storage).toEqual({
-      standardGib: 132,
-      nfsGib: 0,
-      snapshotGib: 0,
+      volumes: [100],
+      shares: [],
+      snapshots: [],
     });
+    expect(snapshot.redis).toEqual([]);
+  });
+
+  test('turns the Redis answer into one cache', () => {
+    expect(
+      guidedSnapshot({ ...answers, redisTier: 'Standard2' }).redis,
+    ).toEqual(['Standard2']);
   });
 
   test('lets the pool grow at busy times', () => {
@@ -109,7 +117,7 @@ describe('guidedSnapshot', () => {
   });
 
   test('asks for no volume when the applications keep no data', () => {
-    expect(guidedSnapshot(startingAnswers('new')).storage.standardGib).toBe(0);
+    expect(guidedSnapshot(startingAnswers('new')).storage.volumes).toEqual([]);
   });
 });
 

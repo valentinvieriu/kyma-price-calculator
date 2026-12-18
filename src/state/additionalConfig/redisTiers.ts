@@ -6,8 +6,7 @@ import { BLOCK_RATE_LABEL } from '../../calculatorFunctions/storageCosts/storage
 import type { FormulaLine } from '../../components/common/Formula';
 import { type CostPrecision, formatCU, formatNumber } from '../../utils/format';
 import { costPrecisionAtom } from '../displaySettings';
-import { additionalCostsAtom } from '../costState';
-import { redisState, type RedisSize } from './redisState';
+import { type RedisSize } from './redisState';
 import { timeConsumptionState } from './timeConsumptionState';
 
 export const REDIS_TIERS: readonly RedisSize[] = config.RedisCosts.Tiers.map(
@@ -37,16 +36,25 @@ export function redisSizeForTier(key: unknown): RedisSize | undefined {
   return REDIS_TIERS.find(({ tier }) => tier === key);
 }
 
-// How the Redis cost is derived; null when no Redis is selected.
+// Tiers a cache can have: every tier but None, which means no cache.
+export const isRedisTier = (key: string) =>
+  REDIS_TIERS.some(({ tier, storageGib }) => tier === key && storageGib > 0);
+
+// Rows are numbered once there is more than one cache to tell apart.
+export const redisInstanceLabel = (index: number, count: number) =>
+  count > 1 ? `Redis Cache ${index + 1}` : 'Redis Cache';
+
+// How the cost of one cache is derived; null for a cache of no size.
 export function redisFormula(
   storageGib: number,
   hours: number,
   cost: number,
+  label = 'Redis',
 ): FormulaLine | null {
   if (storageGib <= 0) return null;
   const blocks = storageGib / STORAGE_BLOCK_SIZE_GIB;
   return {
-    label: 'Redis',
+    label,
     expression: `${storageGib} GiB ÷ ${STORAGE_BLOCK_SIZE_GIB} = ${formatNumber(blocks, 2)} blocks × ${BLOCK_RATE_LABEL} × ${hours} h`,
     result: cost,
   };
@@ -56,12 +64,3 @@ export const redisTierOptionsAtom = atom<RedisTierOption[]>((get) =>
   redisTierOptions(get(timeConsumptionState), get(costPrecisionAtom)),
 );
 redisTierOptionsAtom.debugLabel = 'redisTierOptionsAtom';
-
-export const redisFormulaAtom = atom<FormulaLine | null>((get) =>
-  redisFormula(
-    get(redisState).storageGib,
-    get(timeConsumptionState),
-    get(additionalCostsAtom),
-  ),
-);
-redisFormulaAtom.debugLabel = 'redisFormulaAtom';

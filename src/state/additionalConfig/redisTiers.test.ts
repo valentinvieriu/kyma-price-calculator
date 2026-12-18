@@ -1,11 +1,11 @@
 import { createStore } from 'jotai';
 import { describe, expect, test } from 'vite-plus/test';
-import { redisState } from './redisState';
 import { timeConsumptionState } from './timeConsumptionState';
 import {
+  isRedisTier,
   REDIS_TIERS,
   redisFormula,
-  redisFormulaAtom,
+  redisInstanceLabel,
   redisSizeForTier,
   redisTierOptions,
   redisTierOptionsAtom,
@@ -56,13 +56,29 @@ describe('redisFormula', () => {
   });
 });
 
+describe('redis caches', () => {
+  test('None is no tier a cache can have', () => {
+    expect(isRedisTier('None')).toBe(false);
+    expect(isRedisTier('Premium6')).toBe(true);
+    expect(isRedisTier('nope')).toBe(false);
+  });
+
+  test('are numbered once there are several', () => {
+    expect(redisInstanceLabel(0, 1)).toBe('Redis Cache');
+    expect(redisInstanceLabel(1, 2)).toBe('Redis Cache 2');
+  });
+
+  test('a formula can carry the cache name', () => {
+    expect(redisFormula(182, 720, 81.9, 'Redis Cache 2')?.label).toBe(
+      'Redis Cache 2',
+    );
+  });
+});
+
 describe('redis atoms', () => {
-  test('follow the selected tier and running hours', () => {
+  test('price the tier options for the running hours', () => {
     const store = createStore();
-    expect(store.get(redisFormulaAtom)).toBeNull();
-    store.set(redisState, { tier: 'Standard1', storageGib: 182 });
     store.set(timeConsumptionState, 24);
-    expect(store.get(redisFormulaAtom)?.result).toBeCloseTo(2.73, 2);
     expect(store.get(redisTierOptionsAtom)[1].additionalText).toBe(
       '182 GiB · 3 CU',
     );

@@ -116,7 +116,7 @@ Guided and Advanced share **Settings → Pricing**. The estimate shows running h
 One scrolling configuration page has four section jumps for **Node Pools**, **Storage**, **Services** and **Provisioning**. All sections stay mounted while the current location changes.
 
 - Multiple worker pools (machine type, VM size, fixed or autoscaling, min and max nodes, expected load, extra disk).
-- Storage (volumes, NFS, snapshots) and Services (legacy Redis) each have a section.
+- Storage (volumes, NFS shares, snapshots) and Services (legacy Redis caches) each have a section. Each lists any number of items with Add and Remove, priced one by one, like node pools.
 - Answer card with minimum, estimated and maximum cost, breakdown and cost flow.
 - Share and Reset; legacy `#config=` links open here.
 

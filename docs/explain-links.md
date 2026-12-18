@@ -12,7 +12,31 @@ A bill is not an estimate. It is node-hours, block-hours and Redis hours that we
 
 Both payloads are JSON encoded as URL-safe Base64 (`+` as `-`, `/` as `_`, no `=` padding), UTF-8 before encoding. In JavaScript: `Buffer.from(JSON.stringify(value)).toString('base64url')`.
 
-The configuration (`ConfigSnapshot`) is described in [configSnapshot.ts](../src/state/configSnapshot.ts). The rest of this page is the usage statement.
+The configuration (`ConfigSnapshot`) is described in [configSnapshot.ts](../src/state/configSnapshot.ts) and summarised under [Configuration](#configuration). The rest of this page is the usage statement.
+
+## Configuration
+
+Version 2 (`"v": 2`) lists every storage resource and Redis cache, because each one is billed on its own:
+
+```ts
+interface ConfigSnapshot {
+  v: 2;
+  pools: PoolSnapshot[]; // the first is the base pool
+  storage: {
+    volumes: number[]; // GiB of each application persistent volume
+    shares: number[]; // GiB of each NFS share
+    snapshots: number[]; // GiB of each retained volume snapshot
+  };
+  redis: string[]; // tier of each cache, e.g. ["Standard1"]
+  hoursPerMonth: number;
+  conversionRate: number;
+}
+```
+
+- Each entry is rounded up to 32 GiB blocks on its own, then the entries are added. The cluster's own free 32 GiB volume is never listed.
+- A configuration is kept in range rather than refused: sizes are clamped, entries that are not numbers or not a tier (including `"None"`) are left out, and each list keeps at most `MaxItems` (20) storage entries or `MaxInstances` (10) caches from [config.json](../src/config.json).
+- **Version 1** (no `v`) is still read: `storage: { standardGib, nfsGib, snapshotGib }` and `redisTier`. Each total becomes one entry; `standardGib` included the free 32 GiB, so it becomes one volume of `standardGib − 32` (none at 32 or less). Prices stay the same. The page writes version 2 back.
+- Any other `v` cannot be read, so the link is refused with "The configuration in the link could not be read."
 
 ## A bill with its cluster's configuration
 

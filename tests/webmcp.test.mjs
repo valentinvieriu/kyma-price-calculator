@@ -24,7 +24,8 @@ after(async () => {
 
 const preset = 'Running time presets';
 const load = 'Base Pool Estimated Load';
-const storage = 'Persistent Volumes: Your application data';
+// Guided puts the data on one volume; Advanced adds rows with Add.
+const storage = 'Persistent Volume 1 Size';
 
 async function calculator(t, mode = 'advanced') {
   const page = await browser.newPage({
@@ -299,9 +300,16 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await set('Additional Pool 1 Machine Type', 'Compute Optimized');
     await set('Additional Pool 1 VM Size', '8 vCPU · 16 GiB RAM');
     await set('Additional Pool 1 Nodes', 5);
+    // Each Add renders a row; its control is then queried by name.
+    await press('Add Persistent Volume');
+    await page.getByLabel(storage).first().waitFor();
     await set(storage, 128);
-    await set('Shared File Storage (NFS): Total shared capacity', 160);
-    await set('Redis Cache Provisioned by Kyma (Legacy)', 'Standard4');
+    await press('Add Shared File Storage');
+    await page.getByLabel('Shared File Storage 1 Size').first().waitFor();
+    await set('Shared File Storage 1 Size', 160);
+    await press('Add Redis Cache');
+    await page.getByLabel('Redis Cache Tier').first().waitFor();
+    await set('Redis Cache Tier', 'Standard4');
     await total('8,335');
     await page.reload();
     await discover();
@@ -325,10 +333,7 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     }
     await page.getByRole('button', { name: 'Reset', exact: true }).click();
     await total('778');
-    assert.equal(
-      await page.locator('#nfs-gib-quantity-input input').inputValue(),
-      '0',
-    );
+    assert.equal(await page.locator('#nfs-share-0').count(), 0);
     await press('Edit Pricing');
     await set('Price per CU', 0.8);
     await setOpen('Settings', false);
@@ -501,8 +506,10 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     const flow = breakdown.getByRole('img', { name: /^Cost flow:/ });
     await rows.waitFor();
     assert.equal(await flow.count(), 0);
+    await press('Add Persistent Volume');
+    await page.getByLabel(storage).first().waitFor();
     await set(storage, 33);
-    await page.getByText('Billed as 96 GiB (3 blocks)').first().waitFor();
+    await page.getByText('Billed as 64 GiB (2 blocks)').first().waitFor();
     await page.locator('#storage-cost').getByText('29 CU').waitFor();
     await flow.waitFor();
     assert.equal(await rows.isVisible(), false);

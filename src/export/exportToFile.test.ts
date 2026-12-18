@@ -22,8 +22,8 @@ import {
   baseMachineSetupState,
   createMachineSetup,
 } from '../state/nodes/machineSetupState';
-import { GiBQuantityState } from '../state/storage/GiBQuantityState';
-import { redisState } from '../state/additionalConfig/redisState';
+import { storageItemsState } from '../state/storage/storageItems';
+import { redisInstancesState } from '../state/additionalConfig/redisState';
 import { applyConversionRateState } from '../state/additionalConfig/applyConversionRateState';
 
 vi.mock('xlsx', () => ({
@@ -43,8 +43,17 @@ function reportFromStore() {
     loadPercent: 0,
   });
   store.set(additionalMachineSetupState, [createMachineSetup('pool-1', 2)]);
-  store.set(GiBQuantityState, 64);
-  store.set(redisState, { tier: 'Standard1', storageGib: 182 });
+  store.set(storageItemsState, {
+    persistent: [{ id: 'v1', gib: 32 }],
+    nfs: [],
+    snapshot: [
+      { id: 's1', gib: 16 },
+      { id: 's2', gib: 8 },
+    ],
+  });
+  store.set(redisInstancesState, [
+    { id: 'r1', tier: 'Standard1', storageGib: 182 },
+  ]);
   store.set(applyConversionRateState, 0.5);
   return store.get(costReportAtom);
 }
@@ -67,7 +76,7 @@ describe('buildExportRows', () => {
   test('rounds the total up to whole CU for the Discovery Center estimator', () => {
     expect(
       valueOf(rows, 'Total (whole CU, for the SAP Discovery Center estimator)'),
-    ).toBe(1393);
+    ).toBe(1422);
   });
 
   test('says where it came from only when told', () => {
@@ -101,19 +110,24 @@ describe('buildExportRows', () => {
     expect(valueOf(rows, 'Machine type')).toBe('General Purpose');
     expect(valueOf(rows, 'Extra node disk')).toBe('0 GiB');
     expect(valueOf(rows, 'Running hours')).toBe('720 h');
-    expect(valueOf(rows, 'Persistent volumes')).toBe('64 GiB');
-    expect(valueOf(rows, 'Redis tier')).toBe('Standard1');
+    expect(valueOf(rows, 'Cluster volume (included)')).toBe('32 GiB');
+    expect(valueOf(rows, 'Persistent volume 1')).toBe('32 GiB');
+    expect(valueOf(rows, 'Shared file storage (NFS)s')).toBe('None');
+    expect(valueOf(rows, 'Volume snapshot 1')).toBe('16 GiB');
+    expect(valueOf(rows, 'Volume snapshot 2')).toBe('8 GiB');
+    expect(valueOf(rows, 'Redis cache 1')).toBe('Standard1');
     expect(valueOf(rows, 'Price per CU (EUR)')).toBe(0.5);
   });
 
   test('summarises costs in CU and currency, rounded to cents', () => {
-    // nodes 1296 + storage 14.4 + Redis 81.9 = 1392.3
+    // nodes 1296 + storage 3 blocks × 14.4 + Redis 81.9 = 1421.1; each
+    // snapshot is a block of its own.
     expect(valueOf(rows, 'Worker node pools')).toBe('1296.00 CU');
-    expect(valueOf(rows, 'Storage')).toBe('14.40 CU');
+    expect(valueOf(rows, 'Storage')).toBe('43.20 CU');
     expect(valueOf(rows, 'Redis cost')).toBe('81.90 CU');
     expect(valueOf(rows, 'Additional services')).toBe('81.90 CU');
-    expect(valueOf(rows, 'Total (CU)')).toBe('1392.30 CU');
-    expect(valueOf(rows, 'Total (EUR)')).toBe('696.15 EUR');
+    expect(valueOf(rows, 'Total (CU)')).toBe('1421.10 CU');
+    expect(valueOf(rows, 'Total (EUR)')).toBe('710.55 EUR');
   });
 
   test('shows how far autoscaling can take the bill', () => {
@@ -137,10 +151,10 @@ describe('buildExportRows', () => {
       ['Load profile', 'Fixed size'],
       ['Time at maximum', '0 %'],
     ]);
-    expect(valueOf(rows, 'Minimum total (CU)')).toBe('1392.30 CU');
+    expect(valueOf(rows, 'Minimum total (CU)')).toBe('1421.10 CU');
     // + 17 nodes × 0.36 CU/h × 720 h = 4406.4
-    expect(valueOf(rows, 'Maximum total (CU)')).toBe('5798.70 CU');
-    expect(valueOf(rows, 'Maximum total (EUR)')).toBe('2899.35 EUR');
+    expect(valueOf(rows, 'Maximum total (CU)')).toBe('5827.50 CU');
+    expect(valueOf(rows, 'Maximum total (EUR)')).toBe('2913.75 EUR');
   });
 
   test('ends with the legal disclaimer, after an empty row', () => {

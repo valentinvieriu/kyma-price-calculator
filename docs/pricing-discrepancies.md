@@ -181,7 +181,7 @@ The calculator is 86.40 CU lower per node for 720 hours, or **33.33% below** the
 
 **Status:** Open · **Evidence:** Needs clarification; existence of an included allocation is confirmed.
 
-**Calculator.** [StorageSection.tsx](../src/components/Configurator/StorageSection.tsx) takes the application's requested size. For a positive request it adds the cluster’s 32 GiB allowance to the stored capacity. [calculateStorageCosts.ts](../src/calculatorFunctions/storageCosts/calculateStorageCosts.ts) deducts one block from that total. Entering 32 GiB in the current form therefore costs one block. The link still carries total capacity.
+**Calculator.** [StorageSection.tsx](../src/components/Configurator/StorageSection.tsx) lists the cluster's own 32 GiB volume as an included row and takes each application volume as requested. [calculateStorageCosts.ts](../src/calculatorFunctions/storageCosts/calculateStorageCosts.ts) bills every block of the application volumes: the free block is the cluster's own volume, not a credit on yours. Entering 32 GiB therefore costs one block, as before. Version 2 links carry only the application volumes; version 1 links carried total capacity, including the 32 GiB.
 
 **Documentation:** [M, operational storage](https://github.com/SAP-docs/btp-cloud-platform/blob/920e76fb4c59fd82c0e6757040c38f89a02f0374/docs/10-concepts/service-plans-and-metering-for-kyma-runtime-c33bb11.md#L273-L275) confirms an included allocation dedicated to operations. Its existence alone does not resolve whether the entered application quantity should receive that deduction.
 
@@ -195,20 +195,20 @@ The calculator is 86.40 CU lower per node for 720 hours, or **33.33% below** the
 
 ## D08 — Rounding across multiple volumes or NFS resources
 
-**Status:** Open · **Evidence:** Aggregation gap; not yet a confirmed meter mismatch.
+**Status:** Calculator decision taken; meter confirmation still open · **Evidence:** Aggregation gap; not yet a confirmed meter mismatch.
 
-**Calculator:** Each storage category is a single total. [calculateStorageCosts.ts](../src/calculatorFunctions/storageCosts/calculateStorageCosts.ts) rounds that total once. No list of PV/PVC or NFS resource sizes is available to the calculation.
+**Calculator (since configuration version 2):** Persistent volumes, NFS shares and volume snapshots are lists, one entry per resource. [calculateStorageCosts.ts](../src/calculatorFunctions/storageCosts/calculateStorageCosts.ts) rounds **each entry** up to blocks and then adds them, following the resource-level block rules in M: every PVC, share and snapshot is provisioned on its own. Version 1 links carried one total per kind; they are read as a single entry, so they keep their price.
 
 **Question:** The resource-level block rules in M do not establish every aggregation boundary. Rounding individual resources and rounding their sum are not equivalent.
 
 ```text
-two 16-unit volumes, rounded individually: 32 + 32 = 64
+two 16-unit volumes, rounded individually: 32 + 32 = 64   (the calculator now)
 their combined 32-unit input, rounded once: 32
 ```
 
-These amounts are before any included operational allowance, which is tracked separately in D07. Apply the same investigation to multiple NFS resources; do not assume they necessarily share the PV aggregation rule.
+These amounts are before any included operational allowance, which is tracked separately in D07. Snapshots follow the same per-entry rule for now; D02 questions whether snapshots are block-rounded at all.
 
-**Investigate:** Obtain meter examples for two small volumes versus one larger volume, across namespaces and pools where relevant. Confirm whether an input means raw requested total or already-rounded billable total. Only then decide whether a volume-size/count model is required.
+**Investigate:** Obtain meter examples for two small volumes versus one larger volume, across namespaces and pools where relevant. If the meter rounds a total, someone can still enter one entry with the total, but the default would overstate cost by up to one block per extra entry.
 
 **Owner:** Unassigned · **Resolution / evidence:** Pending.
 

@@ -18,6 +18,7 @@ import {
 const [generalPurpose, computeOptimized] = config.nodeConfig.MachineTypes;
 
 const custom: ConfigSnapshot = {
+  v: 2,
   pools: [
     {
       machineType: generalPurpose.value,
@@ -38,11 +39,20 @@ const custom: ConfigSnapshot = {
       loadPercent: 12,
     },
   ],
+  storage: { volumes: [128], shares: [160], snapshots: [] },
+  redis: ['Standard4'],
+  hoursPerMonth: 720,
+  conversionRate: 0.8,
+};
+
+// The same estimate as a link from before item lists (version 1).
+const legacyCustom = {
+  pools: custom.pools,
   storage: { standardGib: 160, nfsGib: 160, snapshotGib: 0 },
   redisTier: 'Standard4',
   hoursPerMonth: 720,
   conversionRate: 0.8,
-};
+} as unknown as ConfigSnapshot;
 
 let store: ReturnType<typeof createStore>;
 
@@ -79,8 +89,12 @@ describe('configSnapshotAtom', () => {
         { ...custom.pools[0], machineType: computeOptimized.value, nodes: 1 },
         { ...custom.pools[1], vmSize: 'unknown', nodes: 9999 },
       ],
-      storage: { standardGib: 40, nfsGib: -5, snapshotGib: NaN },
-      redisTier: 'nope',
+      storage: {
+        volumes: [40, -5, 'x', 9999],
+        shares: [NaN],
+        snapshots: 'nope',
+      } as unknown as ConfigSnapshot['storage'],
+      redis: ['nope', 'None', 'Standard1', 7] as string[],
       hoursPerMonth: 5000,
     });
 
@@ -94,12 +108,13 @@ describe('configSnapshotAtom', () => {
 
     const snapshot = store.get(configSnapshotAtom);
     expect(snapshot.storage).toEqual({
-      // Requested sizes are kept; billing rounds them up to blocks.
-      standardGib: 40,
-      nfsGib: 0,
-      snapshotGib: 0,
+      // Requested sizes are kept; billing rounds them up to blocks. Entries
+      // that are no number are left out.
+      volumes: [40, 0, config.Storage.Max],
+      shares: [],
+      snapshots: [],
     });
-    expect(snapshot.redisTier).toBe('None');
+    expect(snapshot.redis).toEqual(['Standard1']);
     expect(snapshot.hoursPerMonth).toBe(config.TimeConsumption.Max);
   });
 
@@ -150,6 +165,52 @@ describe('configSnapshotAtom', () => {
       0, 0,
     ]);
     expect(store.get(totalCostsAtom).CU).toBeCloseTo(8335.35, 10);
+  });
+});
+
+describe('item lists', () => {
+  test('keeps at most the item limit of each kind', () => {
+    store.set(configSnapshotAtom, {
+      ...custom,
+      storage: { ...custom.storage, volumes: Array(30).fill(32) },
+      redis: Array(30).fill('Standard1'),
+    });
+    const snapshot = store.get(configSnapshotAtom);
+    expect(snapshot.storage.volumes).toHaveLength(config.Storage.MaxItems);
+    expect(snapshot.redis).toHaveLength(config.RedisCosts.MaxInstances);
+  });
+});
+
+describe('links from version 1', () => {
+  test('read each total as one item, at the same price', () => {
+    store.set(configSnapshotAtom, legacyCustom);
+
+    // The persistent total included the cluster's own free 32 GiB.
+    expect(store.get(configSnapshotAtom)).toEqual(custom);
+    expect(store.get(totalCostsAtom).CU).toBeCloseTo(8335.35, 10);
+  });
+
+  test('read a total within the free block, and no Redis, as nothing', () => {
+    store.set(configSnapshotAtom, {
+      ...legacyCustom,
+      storage: { standardGib: 20, nfsGib: 0, snapshotGib: 33 },
+      redisTier: 'None',
+    } as unknown as ConfigSnapshot);
+
+    const snapshot = store.get(configSnapshotAtom);
+    expect(snapshot.storage).toEqual({
+      volumes: [],
+      shares: [],
+      snapshots: [33],
+    });
+    expect(snapshot.redis).toEqual([]);
+  });
+
+  test('decode, unlike versions this page does not know', () => {
+    expect(decodeSnapshot(encodeSnapshot(legacyCustom))).toEqual(legacyCustom);
+    expect(
+      decodeSnapshot(encodeSnapshot({ ...custom, v: 3 } as never)),
+    ).toBeNull();
   });
 });
 

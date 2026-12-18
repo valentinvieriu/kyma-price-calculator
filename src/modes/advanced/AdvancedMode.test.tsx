@@ -257,19 +257,34 @@ test('section jumps keep controls mounted and price the same edits that enter th
       { ref: 'Price per CU', action: 'setValue', args: [0.8] },
       { ref: 'Settings', action: 'setOpen', args: [false] },
       { ref: 'Base Pool Estimated Load', action: 'setValue', args: ['12'] },
-      {
-        ref: 'Persistent Volumes: Your application data',
-        action: 'setValue',
-        args: [33],
-      },
-      {
-        ref: 'Redis Cache Provisioned by Kyma (Legacy)',
-        action: 'setValue',
-        args: ['Standard1'],
-      },
     ],
   });
   expect(result).toMatchObject({ ok: true });
+  // Rows appear after Add renders, so their controls are found afterwards.
+  for (const add of [
+    'Add Persistent Volume',
+    'Add Persistent Volume',
+    'Add Redis Cache',
+  ]) {
+    expect(
+      await agent.act({ steps: [{ ref: add, action: 'press' }] }),
+    ).toMatchObject({ ok: true });
+  }
+  await waitFor(() =>
+    expect(screen.getByLabelText('Persistent Volume 2 Size')).toBeTruthy(),
+  );
+  expect(
+    await agent.act({
+      steps: [
+        { ref: 'Persistent Volume 2 Size', action: 'setValue', args: [33] },
+        { ref: 'Redis Cache Tier', action: 'setValue', args: ['Standard2'] },
+      ],
+    }),
+  ).toMatchObject({ ok: true });
+  // Removing a row stays a manual action, like Delete Pool.
+  expect(
+    agent.snapshot().some(({ label }) => label?.startsWith('Remove ')),
+  ).toBe(false);
   expect(pool.isConnected).toBe(true);
   await waitFor(() =>
     expect(pool.selectedOption?.textContent).toContain('Daily peaks'),
@@ -277,14 +292,33 @@ test('section jumps keep controls mounted and price the same edits that enter th
   expect(store.get(configSnapshotAtom)).toMatchObject({
     hoursPerMonth: 168,
     conversionRate: 0.8,
-    storage: { standardGib: 65 },
-    redisTier: 'Standard1',
+    storage: { volumes: [32, 33], shares: [], snapshots: [] },
+    redis: ['Standard2'],
     pools: [{ loadPercent: 12 }],
   });
   expect(location.hash).toContain('config=');
   expect(
     agent.snapshot().find((item) => item.component === 'estimate')?.value,
   ).toContain('per week');
+
+  // By hand, Remove takes the row out and focus moves to the next one.
+  const user = userEvent.setup();
+  await user.click(
+    document.querySelector<ButtonDomRef>(
+      'ui5-button[accessible-name="Remove Persistent Volume 1"]',
+    )!,
+  );
+  expect(store.get(configSnapshotAtom).storage.volumes).toEqual([33]);
+  await waitFor(() =>
+    expect(document.activeElement?.id).toBe('persistent-volume-0'),
+  );
+  await user.click(
+    document.querySelector<ButtonDomRef>(
+      'ui5-button[accessible-name="Remove Redis Cache"]',
+    )!,
+  );
+  expect(store.get(configSnapshotAtom).redis).toEqual([]);
+  await waitFor(() => expect(document.activeElement?.id).toBe('redis-add'));
 });
 
 test('Custom load can match a preset until an external reset selects the default', async () => {

@@ -1,148 +1,190 @@
 import { ANCHORS } from '../anchors';
-import { ReactNode, useId, useState } from 'react';
-import { PrimitiveAtom, useAtom, useAtomValue } from 'jotai';
-import { Label } from '@ui5/webcomponents-react/Label';
+import { ReactNode, useEffect, useRef } from 'react';
+import { useAtomValue, useSetAtom } from 'jotai';
 import config from '../../config.json';
-import { storageCostBreakdownAtom } from '../../state/costState';
+import {
+  storageCostBreakdownAtom,
+  storageItemCostsAtom,
+} from '../../state/costState';
 import { activeNodeVolumeAtom } from '../../state/scenarioState';
 import { storageGroupsAtom } from '../../state/storage/storageGroupsState';
 import { storageStatsAtom } from '../../state/storage/storageStats';
-import { GiBQuantityState } from '../../state/storage/GiBQuantityState';
-import { nfsGiBQuantityState } from '../../state/storage/nfsGiBQuantityState';
-import { snapshotGiBQuantityState } from '../../state/storage/snapshotGiBQuantityState';
+import {
+  addStorageItemAtom,
+  canAddStorageItem,
+  removeStorageItemAtom,
+  STORAGE_SETTINGS,
+  storageItemsState,
+  StorageKind,
+  updateStorageItemAtom,
+} from '../../state/storage/storageItems';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
+import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
 import {
   REQUESTED_SIZE_STEP_GIB,
   STORAGE_BLOCK_SIZE_GIB,
 } from '../../calculatorFunctions/storageCosts/storageBlocks';
 import {
   BLOCK_RATE_LABEL,
-  FREE_STORAGE_BLOCKS,
   FREE_STORAGE_GIB,
   storageRowView,
 } from '../../calculatorFunctions/storageCosts/storageRowView';
-import { formatCU } from '../../utils/format';
+import { formatCU, formatCurrency } from '../../utils/format';
 import { costPrecisionAtom } from '../../state/displaySettings';
-import Formula from '../common/Formula';
+import scrollToElement from '../../utils/scrollTo';
 import HelpLink from '../common/HelpLink';
-import HintToggle from '../common/HintToggle';
+import { ItemGroup, ItemList, ItemRow } from '../common/ItemGroup';
 import NumberInput from '../common/NumberInput';
 import Section from '../common/Section';
 import StatSummary from '../common/StatSummary';
-import './StorageSection.css';
 
-const FREE_BLOCKS = FREE_STORAGE_BLOCKS;
 const FREE_GIB = FREE_STORAGE_GIB;
 
-interface RangeSettings {
-  Min: number;
-  Max: number;
-  Step: number;
-}
+const itemInputId = (idPrefix: string, index: number) => `${idPrefix}-${index}`;
+const addButtonId = (idPrefix: string) => `${idPrefix}-add`;
 
-interface AboutProps {
-  id: string;
-  label: string;
+const BREAKDOWN_KEYS = {
+  persistent: 'standard',
+  nfs: 'nfs',
+  snapshot: 'snapshot',
+} as const satisfies Record<StorageKind, string>;
+
+interface KindProps {
+  kind: StorageKind;
+  // Prefix of the element IDs, e.g. "persistent-volume".
+  idPrefix: string;
+  title: string;
   // How applications can use this storage, e.g. "Shared across nodes".
   usage: string;
-  // An explanation behind an info button, so the three inputs share a baseline.
-  description?: ReactNode;
-}
-
-function StorageAbout({ id, label, usage, description }: AboutProps) {
-  const [open, setOpen] = useState(false);
-  const descriptionId = useId();
-
-  return (
-    <div className="storage-row-about">
-      <div className="storage-row-title">
-        <Label for={id}>{label}</Label>
-        {description && (
-          <HintToggle
-            subject={label}
-            open={open}
-            controls={descriptionId}
-            onToggle={() => setOpen(!open)}
-          />
-        )}
-        <span className="storage-row-usage">{usage}</span>
-      </div>
-      {description && open && (
-        <div className="storage-row-description" id={descriptionId}>
-          {description}
-        </div>
-      )}
-    </div>
-  );
-}
-
-interface RowProps extends AboutProps {
-  // What to enter, e.g. "Your application data".
-  quantityLabel: string;
-  quantityAtom: PrimitiveAtom<number>;
-  settings: RangeSettings;
+  description: ReactNode;
+  // One item, in title case, e.g. "Persistent Volume".
+  itemLabel: string;
+  // Short visible name of a row, e.g. "Volume", numbered after it.
+  rowLabel: string;
+  emptyText: string;
   multiplier: number;
-  freeBlocks: number;
-  cost: number;
-  // Capacity the cluster brings for free. The stored size includes it, but
-  // people enter only their own: the field shows and sets the size without it.
-  includedGib?: number;
+  // A row that is always there and free, before the user's rows.
+  includedRow?: ReactNode;
 }
 
-// One storage kind: what it is on the left, how much and what it costs on the
-// right.
-function StorageRow({
-  quantityLabel,
-  quantityAtom,
-  settings,
+// One storage kind as a card like a pool: its subtotal in the header, a row
+// per item, and Add where the next row will appear.
+function StorageKindGroup({
+  kind,
+  idPrefix,
+  title,
+  usage,
+  description,
+  itemLabel,
+  rowLabel,
+  emptyText,
   multiplier,
-  freeBlocks,
-  cost,
-  includedGib = 0,
-  ...about
-}: RowProps) {
-  const [gib, setGib] = useAtom(quantityAtom);
+  includedRow,
+}: KindProps) {
+  const all = useAtomValue(storageItemsState);
+  const items = all[kind];
+  const costs = useAtomValue(storageItemCostsAtom)[kind];
+  const subtotal = useAtomValue(storageCostBreakdownAtom)[BREAKDOWN_KEYS[kind]];
   const hours = useAtomValue(timeConsumptionState);
-  const { note, expression } = storageRowView({
-    gib,
-    freeBlocks,
-    multiplier,
-    hours,
+  const rate = useAtomValue(applyConversionRateState);
+  const precision = useAtomValue(costPrecisionAtom);
+  const add = useSetAtom(addStorageItemAtom);
+  const update = useSetAtom(updateStorageItemAtom);
+  const remove = useSetAtom(removeStorageItemAtom);
+  const settings = STORAGE_SETTINGS[kind];
+  const money = (cu: number) => formatCurrency(cu * rate, precision);
+
+  // Focus follows the edit, as for pools: a new item's field after Add, and
+  // after Remove the next row, or Add when the last one went.
+  const focusAfter = useRef<{ id: string } | { index: number } | null>(null);
+  useEffect(() => {
+    const target = focusAfter.current;
+    if (!target) return;
+    focusAfter.current = null;
+    const index =
+      'id' in target
+        ? items.findIndex((item) => item.id === target.id)
+        : Math.min(target.index, items.length - 1);
+    const id =
+      index >= 0 ? itemInputId(idPrefix, index) : addButtonId(idPrefix);
+    scrollToElement(id);
+    document.getElementById(id)?.focus({ preventScroll: true });
+  }, [items, idPrefix]);
+
+  const rows = items.map((item, index) => {
+    const name = `${itemLabel} ${index + 1}`;
+    const id = itemInputId(idPrefix, index);
+    const { note, expression } = storageRowView({
+      gib: item.gib,
+      freeBlocks: 0,
+      multiplier,
+      hours,
+    });
+    return (
+      <ItemRow
+        key={item.id}
+        label={`${rowLabel} ${index + 1}`}
+        htmlFor={id}
+        control={
+          <NumberInput
+            id={id}
+            value={item.gib}
+            setValue={(gib) => update({ kind, id: item.id, gib })}
+            min={settings.Min}
+            max={settings.Max}
+            step={settings.Step}
+            snapStep={REQUESTED_SIZE_STEP_GIB}
+            unit="GiB"
+            accessibleName={`${name} Size`}
+          />
+        }
+        detail={
+          <>
+            {note && <div>{note}</div>}
+            {expression && <div>{expression}</div>}
+          </>
+        }
+        cost={money(costs[index] ?? 0)}
+        removeName={`Remove ${name}`}
+        onRemove={() => {
+          focusAfter.current = { index };
+          remove({ kind, id: item.id });
+        }}
+      />
+    );
   });
-  const entered = Math.max(0, gib - includedGib);
 
   return (
-    <div className="storage-row">
-      <StorageAbout {...about} />
-      <div className="storage-row-amount">
-        <span className="storage-quantity-label">{quantityLabel}</span>
-        <NumberInput
-          id={about.id}
-          value={entered}
-          setValue={(value) => setGib(value > 0 ? value + includedGib : 0)}
-          min={settings.Min}
-          max={settings.Max - includedGib}
-          step={settings.Step}
-          snapStep={REQUESTED_SIZE_STEP_GIB}
-          unit="GiB"
-          accessibleName={`${about.label}: ${quantityLabel}`}
-        />
-        {includedGib > 0 && (
-          <div className="storage-included">
-            + {includedGib} GiB included with every cluster (free)
-          </div>
-        )}
-        {note && <div className="field-note">{note}</div>}
-        {expression && <Formula lines={[{ expression, result: cost }]} />}
-      </div>
-    </div>
+    <ItemGroup
+      id={`${idPrefix}s`}
+      title={title}
+      summary={usage}
+      description={description}
+      cost={items.length > 1 ? money(subtotal) : undefined}
+      addLabel={`Add ${rowLabel}`}
+      addName={`Add ${itemLabel}`}
+      addId={addButtonId(idPrefix)}
+      canAdd={canAddStorageItem(all, kind)}
+      limitNote={`Up to ${settings.MaxItems} in this estimate.`}
+      onAdd={() => {
+        const id = crypto.randomUUID();
+        focusAfter.current = { id };
+        add({ kind, id });
+      }}
+      emptyText={emptyText}
+      empty={!includedRow && rows.length === 0}
+    >
+      <ItemList>
+        {includedRow}
+        {rows}
+      </ItemList>
+    </ItemGroup>
   );
 }
 
 export default function StorageSection() {
   const groups = useAtomValue(storageGroupsAtom);
   const stats = useAtomValue(storageStatsAtom);
-  const breakdown = useAtomValue(storageCostBreakdownAtom);
   // Extra node disks follow the inspected autoscaling scenario.
   const nodeVolume = useAtomValue(activeNodeVolumeAtom);
   const precision = useAtomValue(costPrecisionAtom);
@@ -153,8 +195,9 @@ export default function StorageSection() {
       title="Storage"
       description={
         <>
-          Where your applications keep data, and copies of it. Billed in{' '}
-          {STORAGE_BLOCK_SIZE_GIB} GiB blocks at {BLOCK_RATE_LABEL} per block.
+          Where your applications keep data, and copies of it. Each volume,
+          share and snapshot is billed on its own in {STORAGE_BLOCK_SIZE_GIB}{' '}
+          GiB blocks at {BLOCK_RATE_LABEL} per block.
           {nodeVolume > 0 &&
             ` Includes ${formatCU(nodeVolume, precision)} for extra node disks, set in each pool.`}
         </>
@@ -162,71 +205,75 @@ export default function StorageSection() {
       subtotal={groups.total}
       optional
     >
-      <div className="storage-rows">
-        <StorageRow
-          id="gib-quantity-input"
-          label="Persistent Volumes"
-          usage="Attached to one node at a time"
-          description={
-            <>
-              Disk volumes your applications request with a persistent volume
-              claim (PVC). Pods on the same node can share one. The first{' '}
-              {FREE_GIB} GiB are free and used by the cluster for its own
-              operational data.{' '}
-              <HelpLink docKey="persistent-volumes">
-                Persistent volumes (Kubernetes)
-              </HelpLink>
-            </>
-          }
-          quantityLabel="Your application data"
-          includedGib={FREE_GIB}
-          quantityAtom={GiBQuantityState}
-          settings={config.Storage}
-          multiplier={1}
-          freeBlocks={FREE_BLOCKS}
-          cost={breakdown.standard}
-        />
-        <StorageRow
-          id="nfs-gib-quantity-input"
-          label="Shared File Storage (NFS)"
-          usage="Shared across nodes"
-          description={
-            <>
-              One volume that applications on any node can mount at the same
-              time; count each shared volume once. Needs the Cloud Manager
-              module and is available on AWS and Google Cloud. Billed at{' '}
-              {config.NFSStorage.multiplier}× the block price.{' '}
-              <HelpLink docKey="nfs">Create shared NFS storage</HelpLink>
-            </>
-          }
-          quantityLabel="Total shared capacity"
-          quantityAtom={nfsGiBQuantityState}
-          settings={config.NFSStorage}
-          multiplier={config.NFSStorage.multiplier}
-          freeBlocks={0}
-          cost={breakdown.nfs}
-        />
-        <StorageRow
-          id="snapshot-gib-quantity-input"
-          label="Volume Snapshots"
-          usage="Copies, not live capacity"
-          description={
-            <>
-              Point-in-time copies of persistent volumes on AWS, Azure and
-              Google Cloud; NFS storage isn&apos;t covered.{' '}
-              <HelpLink docKey="volume-snapshots">
-                Create a volume snapshot
-              </HelpLink>
-            </>
-          }
-          quantityLabel="Retained snapshot storage"
-          quantityAtom={snapshotGiBQuantityState}
-          settings={config.SnapshotStorage}
-          multiplier={config.SnapshotStorage.multiplier}
-          freeBlocks={0}
-          cost={breakdown.snapshot}
-        />
-      </div>
+      <StorageKindGroup
+        kind="persistent"
+        idPrefix="persistent-volume"
+        title="Persistent Volumes"
+        usage="Attached to one node at a time"
+        description={
+          <>
+            Disk volumes your applications request with a persistent volume
+            claim (PVC), one row per claim. Pods on the same node can share one.
+            The cluster keeps a {FREE_GIB} GiB volume of its own for operational
+            data, at no cost.{' '}
+            <HelpLink docKey="persistent-volumes">
+              Persistent volumes (Kubernetes)
+            </HelpLink>
+          </>
+        }
+        itemLabel="Persistent Volume"
+        rowLabel="Volume"
+        emptyText="No application volumes."
+        multiplier={1}
+        includedRow={
+          <ItemRow
+            label="Cluster"
+            control={<span className="item-fixed">{FREE_GIB} GiB</span>}
+            detail="Kept by the cluster for operational data"
+            cost="Included"
+            free
+          />
+        }
+      />
+      <StorageKindGroup
+        kind="nfs"
+        idPrefix="nfs-share"
+        title="Shared File Storage (NFS)"
+        usage="Shared across nodes"
+        description={
+          <>
+            Volumes that applications on any node can mount at the same time;
+            one row per shared volume, however many mount it. Needs the Cloud
+            Manager module and is available on AWS and Google Cloud. Billed at{' '}
+            {config.NFSStorage.multiplier}× the block price.{' '}
+            <HelpLink docKey="nfs">Create shared NFS storage</HelpLink>
+          </>
+        }
+        itemLabel="Shared File Storage"
+        rowLabel="Share"
+        emptyText="No shared file storage."
+        multiplier={config.NFSStorage.multiplier}
+      />
+      <StorageKindGroup
+        kind="snapshot"
+        idPrefix="volume-snapshot"
+        title="Volume Snapshots"
+        usage="Copies, not live capacity"
+        description={
+          <>
+            Point-in-time copies of persistent volumes on AWS, Azure and Google
+            Cloud, one row per retained snapshot; NFS storage isn&apos;t
+            covered.{' '}
+            <HelpLink docKey="volume-snapshots">
+              Create a volume snapshot
+            </HelpLink>
+          </>
+        }
+        itemLabel="Volume Snapshot"
+        rowLabel="Snapshot"
+        emptyText="No snapshots."
+        multiplier={config.SnapshotStorage.multiplier}
+      />
       <StatSummary
         id="storage-total"
         title="Storage Total"

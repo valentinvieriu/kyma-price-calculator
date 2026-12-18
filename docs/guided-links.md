@@ -71,7 +71,7 @@ All fields are optional in practice (see [What happens to wrong values](#what-ha
 
 ## What the answers become
 
-Guided turns the answers into one pool of General Purpose machines and a storage size. The rule is memory-based, like Cloud Foundry, and is in [planCluster.ts](../src/calculatorFunctions/sizing/planCluster.ts). It starts from what Kubernetes and Kyma keep for themselves and packs the applications onto what is left:
+Guided turns the answers into one pool of General Purpose machines, one persistent volume of `dataGib` (none at 0) and at most one Redis cache. Advanced can then add more volumes, shares, snapshots and caches. The rule is memory-based, like Cloud Foundry, and is in [planCluster.ts](../src/calculatorFunctions/sizing/planCluster.ts). It starts from what Kubernetes and Kyma keep for themselves and packs the applications onto what is left:
 
 - Per machine, on every machine of every pool: 1 GiB `kubeReserved` and 0.1 GiB eviction threshold (the Gardener kubelet defaults), 0.5 GiB for Gardener's node daemons (an estimate), and, with the default modules, 0.5 GiB for the Istio CNI that runs on every node.
 - Per cluster, spread evenly over the machines of the base pool: the Kyma modules (istiod 2 replicas of 0.5 GiB, the Istio ingress gateway 3 replicas of 0.125 GiB, the module controllers and the SAP BTP Operator) plus 1.5 GiB of cluster services such as DNS and metrics (an estimate). With `modules` set to `minimal` only the SAP BTP Operator remains.
@@ -157,9 +157,9 @@ The link:
 https://<host>/#mode=simple&guide=eyJvcmlnaW4iOiJjbG91ZC1mb3VuZHJ5Iiwic2l6aW5nIjoiYXBwcyIsImFwcHMiOlt7Im5hbWUiOiJvcmRlcnMiLCJpbnN0YW5jZXMiOjIsIm1lbW9yeU1iIjo1MTJ9LHsibmFtZSI6ImJpbGxpbmciLCJpbnN0YW5jZXMiOjIsIm1lbW9yeU1iIjoxMDI0fSx7Im5hbWUiOiJyZXBvcnQtd29ya2VyIiwiaW5zdGFuY2VzIjoxLCJtZW1vcnlNYiI6MjA0OH1dLCJtZW1vcnlHaWIiOjgsInBlYWtGYWN0b3IiOjIsImxvYWRQZXJjZW50IjoxMiwiZGF0YUdpYiI6NjQsInNlcnZpY2VzIjpbInBvc3RncmVzcWwiLCJtZXNzYWdpbmciXSwicmVkaXNUaWVyIjoiTm9uZSJ9
 ```
 
-The planning functions of `planCluster.ts`, run on these answers, give three machines of 2 CPU - 8GiB RAM. Each machine keeps 2.1 GiB (1 + 0.1 + 0.5 + 0.5) and leaves 5.9 GiB, 17.7 GiB for the cluster. The applications take 5 GiB and the Kyma modules with the cluster services 3.22 GiB, so about 8.2 GiB of 17.7 are used. At the peak, twice the instances (10 GiB with the modules and services 13.2 GiB) still fit on the same three machines, so the autoscaler maximum stays at 3 and the cluster keeps one size (Guided says so under Busy Times). The configuration is one pool of three 2 CPU - 8GiB RAM machines, 96 GiB on persistent volumes (64 GiB plus the cluster's own 32 GiB block) and no Redis.
+The planning functions of `planCluster.ts`, run on these answers, give three machines of 2 CPU - 8GiB RAM. Each machine keeps 2.1 GiB (1 + 0.1 + 0.5 + 0.5) and leaves 5.9 GiB, 17.7 GiB for the cluster. The applications take 5 GiB and the Kyma modules with the cluster services 3.22 GiB, so about 8.2 GiB of 17.7 are used. At the peak, twice the instances (10 GiB with the modules and services 13.2 GiB) still fit on the same three machines, so the autoscaler maximum stays at 3 and the cluster keeps one size (Guided says so under Busy Times). The configuration is one pool of three 2 CPU - 8GiB RAM machines, one persistent volume of 64 GiB (the cluster's own free 32 GiB is not listed) and no Redis.
 
-At the default 720 hours and one euro per Capacity Unit that costs 806.40 CU: 777.60 for the machines (3 × 3 × 0.12 × 720) and 28.80 for the volumes (3 blocks, 1 free, 2 × 0.02 × 720). With `"modules": "minimal"` the same applications also give three machines of that size, because 5 GiB still fits in 19.2 GiB, so the price is the same here.
+At the default 720 hours and one euro per Capacity Unit that costs 806.40 CU: 777.60 for the machines (3 × 3 × 0.12 × 720) and 28.80 for the volume (2 blocks, 2 × 0.02 × 720). With `"modules": "minimal"` the same applications also give three machines of that size, because 5 GiB still fits in 19.2 GiB, so the price is the same here.
 
 ## Versioning
 

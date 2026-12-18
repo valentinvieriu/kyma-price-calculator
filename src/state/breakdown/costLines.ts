@@ -1,17 +1,16 @@
 import { atom } from 'jotai';
 import {
-  additionalCostsAtom,
   CostScenario,
   PoolCosts,
   poolCostsAtom,
+  redisCostsAtom,
   storageCostBreakdownAtom,
 } from '../costState';
 import { vmSizeLabel } from '../nodes/machineSetupState';
 import { effectiveScenarioAtom } from '../scenarioState';
-import { redisState } from '../additionalConfig/redisState';
-import { GiBQuantityState } from '../storage/GiBQuantityState';
-import { nfsGiBQuantityState } from '../storage/nfsGiBQuantityState';
-import { snapshotGiBQuantityState } from '../storage/snapshotGiBQuantityState';
+import { redisInstancesState } from '../additionalConfig/redisState';
+import { redisInstanceLabel } from '../additionalConfig/redisTiers';
+import { storageSizesAtom } from '../storage/storageItems';
 import {
   BASE_STEP,
   CATEGORY_COLORS,
@@ -38,10 +37,8 @@ const FREE_BLOCKS = config.Storage.FreeStorageBlocks;
 // Said under the charge whose formula has the factor.
 export const NOTES = {
   nfs: `Shared file storage is billed at ${config.NFSStorage.multiplier}× the block price.`,
-  free:
-    FREE_BLOCKS === 1
-      ? `The first ${STORAGE_BLOCK_SIZE_GIB} GiB block is included with every cluster.`
-      : `The first ${FREE_BLOCKS} blocks of ${STORAGE_BLOCK_SIZE_GIB} GiB are included with every cluster.`,
+  free: `Each volume is rounded up to whole blocks. The cluster's own ${FREE_BLOCKS * STORAGE_BLOCK_SIZE_GIB} GiB is included with every cluster.`,
+  rounded: 'Each item is rounded up to whole blocks.',
   // A bill's blocks come from the meter, which has done this already.
   freeDeducted: 'Blocks included with every cluster are already deducted.',
 };
@@ -104,7 +101,24 @@ const linkShade = (category: CategoryKey, step: number) =>
 const perHour = (rate: number, hours: number) =>
   `${formatNumber(rate)} CU per hour × ${formatNumber(hours)} hours`;
 
-const blocks = (gib: number) => plural(toBillableBlocks(gib), 'block');
+// Items listed up to this many show their blocks one by one in a formula.
+const MAX_ITEMS_IN_FORMULA = 4;
+
+// "3 blocks" for one item, "(2 + 1) blocks" for several, so the formula shows
+// that each item is rounded on its own.
+function itemBlocks(sizes: number[]): string {
+  const counts = sizes.map(toBillableBlocks);
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  return counts.length > 1 && counts.length <= MAX_ITEMS_IN_FORMULA
+    ? `(${counts.join(' + ')}) blocks`
+    : plural(total, 'block');
+}
+
+// "64 GiB", or "2 volumes · 160 GiB" for several.
+function itemsDescription(sizes: number[], noun: string): string {
+  const gib = `${formatNumber(sizes.reduce((sum, size) => sum + size, 0))} GiB`;
+  return sizes.length > 1 ? `${plural(sizes.length, noun)} · ${gib}` : gib;
+}
 
 // The same names as in the configurator and the export.
 export const poolName = (index: number) =>
@@ -163,13 +177,11 @@ function poolLines(
 export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
   const scenario = get(effectiveScenarioAtom);
   const storage = get(storageCostBreakdownAtom);
-  const redis = get(redisState);
-  const redisCosts = get(additionalCostsAtom);
+  const redis = get(redisInstancesState);
+  const redisCosts = get(redisCostsAtom);
   const pools = get(poolCostsAtom);
   const hours = get(timeConsumptionState);
-  const standardGib = get(GiBQuantityState);
-  const nfsGib = get(nfsGiBQuantityState);
-  const snapshotGib = get(snapshotGiBQuantityState);
+  const sizes = get(storageSizesAtom);
   const blockRate = perHour(STORAGE_BLOCK_HOURLY_RATE, hours);
   const diskRate = perHour(NODE_VOLUME_BLOCK_HOURLY_RATE, hours);
   const nodeVolume = (at: CostScenario) =>
@@ -203,8 +215,8 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
       lines: [
         {
           text: 'Persistent Volumes',
-          description: `${formatNumber(standardGib)} GiB`,
-          formula: `(${blocks(standardGib)} of ${STORAGE_BLOCK_SIZE_GIB} GiB − ${FREE_BLOCKS} free) × ${blockRate}`,
+          description: itemsDescription(sizes.persistent, 'volume'),
+          formula: `${itemBlocks(sizes.persistent)} of ${STORAGE_BLOCK_SIZE_GIB} GiB × ${blockRate}`,
           cu: storage.standard,
           note: NOTES.free,
           color: storageShade(storageStep(0)),
@@ -213,8 +225,8 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
         {
           text: 'Shared File Storage (NFS)',
           shortText: 'Shared Files (NFS)',
-          description: `${formatNumber(nfsGib)} GiB`,
-          formula: `${blocks(nfsGib)} of ${STORAGE_BLOCK_SIZE_GIB} GiB${config.NFSStorage.multiplier === 1 ? '' : ` × ${config.NFSStorage.multiplier}`} × ${blockRate}`,
+          description: itemsDescription(sizes.nfs, 'share'),
+          formula: `${itemBlocks(sizes.nfs)} of ${STORAGE_BLOCK_SIZE_GIB} GiB${config.NFSStorage.multiplier === 1 ? '' : ` × ${config.NFSStorage.multiplier}`} × ${blockRate}`,
           cu: storage.nfs,
           note: NOTES.nfs,
           color: storageShade(storageStep(1)),
@@ -222,9 +234,10 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
         },
         {
           text: 'Volume Snapshots',
-          description: `${formatNumber(snapshotGib)} GiB`,
-          formula: `${blocks(snapshotGib)} of ${STORAGE_BLOCK_SIZE_GIB} GiB × ${blockRate}`,
+          description: itemsDescription(sizes.snapshot, 'snapshot'),
+          formula: `${itemBlocks(sizes.snapshot)} of ${STORAGE_BLOCK_SIZE_GIB} GiB × ${blockRate}`,
           cu: storage.snapshot,
+          note: sizes.snapshot.length > 1 ? NOTES.rounded : undefined,
           color: storageShade(storageStep(2)),
           linkColor: storageLink(storageStep(2)),
         },
@@ -253,19 +266,20 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
       header: 'Additional Services',
       color: CATEGORY_COLORS.services,
       linkColor: linkShade('services', BASE_STEP),
-      lines:
-        redisCosts > 0
-          ? [
-              {
-                text: 'Redis',
-                description: `${redis.tier} · ${redis.storageGib} GiB`,
-                formula: `${redis.storageGib} GiB ÷ ${STORAGE_BLOCK_SIZE_GIB} = ${formatNumber(redis.storageGib / STORAGE_BLOCK_SIZE_GIB, 2)} blocks × ${blockRate}`,
-                cu: redisCosts,
-                color: categoryShade('services', BASE_STEP),
-                linkColor: linkShade('services', BASE_STEP),
-              },
-            ]
-          : [],
+      // One line per cache, numbered like the rows in Additional Services.
+      lines: redis
+        .map(({ tier, storageGib }, index) => {
+          const step = poolStep(index, redis.length);
+          return {
+            text: redisInstanceLabel(index, redis.length),
+            description: `${tier} · ${storageGib} GiB`,
+            formula: `${storageGib} GiB ÷ ${STORAGE_BLOCK_SIZE_GIB} = ${formatNumber(storageGib / STORAGE_BLOCK_SIZE_GIB, 2)} blocks × ${blockRate}`,
+            cu: redisCosts[index] ?? 0,
+            color: categoryShade('services', step),
+            linkColor: linkShade('services', step),
+          };
+        })
+        .filter(({ cu }) => cu > 1e-9),
     },
   ];
 });

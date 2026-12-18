@@ -18,7 +18,8 @@ import { SettingsProvider } from '../../components/Settings/SettingsDialog';
 import Summary from '../../components/Summary/Summary';
 import { syncConfigWithUrl } from '../../state/urlSync';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
-import { nfsGiBQuantityState } from '../../state/storage/nfsGiBQuantityState';
+import { storageItemsState } from '../../state/storage/storageItems';
+import { storageOf } from '../../test/estimateFixtures';
 import { activeScenarioCategoriesAtom } from '../../state/scenarioState';
 import { modeAtom } from '../../state/modeState';
 import { formatCU, formatCurrency } from '../../utils/format';
@@ -133,7 +134,7 @@ test('How This Is Calculated exposes only the foreground dialog until Escape', a
   const user = userEvent.setup();
   const store = createStore();
   store.set(modeAtom, 'advanced');
-  store.set(nfsGiBQuantityState, 32);
+  store.set(storageItemsState, storageOf({ nfs: [32] }));
   const view = render(
     <Provider store={store}>
       <BrowserTools />

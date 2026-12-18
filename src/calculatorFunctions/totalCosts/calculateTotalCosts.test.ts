@@ -124,15 +124,15 @@ describe('calculateTotalCosts — General Purpose full scenario', () => {
       machineTypeFactor: 1,
     });
 
-    // storage: standard=1024GiB, nfs=1024GiB, snapshot=2048GiB, time=450
-    // standard: 0.02 * 450 * (32 - 1 free block) = 0.02 * 450 * 31 = 279
+    // storage: one volume of 992 GiB, nfs=1024GiB, snapshot=2048GiB, time=450
+    // standard: 0.02 * 450 * 31 blocks = 279
     // nfs:  3 * 0.02 * 450 * 32 = 864
     // snapshot: 1 * 0.02 * 450 * 64 = 576
     // total: 1719
     const storageCosts = calculateStorageCosts({
-      GiBQuantity: 1024,
-      nfsGiBQuantity: 1024,
-      snapshotGiBQuantity: 2048,
+      persistentGib: [992],
+      nfsGib: [1024],
+      snapshotGib: [2048],
       timeConsumption: 450,
     });
 
@@ -162,14 +162,14 @@ describe('calculateTotalCosts — Memory Intensive full scenario', () => {
       machineTypeFactor: 1.5,
     });
 
-    // storage: standard=64GiB (2 blocks), nfs=32GiB (1 block), snapshot=0, time=720
-    // standard: 0.02 * 720 * (2 - 1 free block) = 0.02 * 720 * 1 = 14.4
+    // storage: one volume of 32 GiB (1 block), nfs=32GiB (1 block), time=720
+    // standard: 0.02 * 720 * 1 = 14.4
     // nfs:  3 * 0.02 * 720 * 1 = 43.2
     // total: 57.6
     const storageCosts = calculateStorageCosts({
-      GiBQuantity: 64,
-      nfsGiBQuantity: 32,
-      snapshotGiBQuantity: 0,
+      persistentGib: [32],
+      nfsGib: [32],
+      snapshotGib: [],
       timeConsumption: 720,
     });
 
@@ -189,9 +189,9 @@ describe('calculateTotalCosts — Memory Intensive full scenario', () => {
 
   test('Memory Intensive total costs higher than General Purpose for same config', () => {
     const commonStorage = {
-      GiBQuantity: 64,
-      nfsGiBQuantity: 0,
-      snapshotGiBQuantity: 0,
+      persistentGib: [32],
+      nfsGib: [],
+      snapshotGib: [],
       timeConsumption: 720,
     };
     const storageCosts = calculateStorageCosts(commonStorage);
@@ -237,15 +237,15 @@ describe('calculateTotalCosts — Memory Intensive full scenario', () => {
       machineTypeFactor: 1.5,
     });
 
-    // storage: standard=128GiB, nfs=64GiB, snapshot=128GiB, time=720
-    // standard: 0.02 * 720 * (4 - 1 free block) = 0.02 * 720 * 3 = 43.2
+    // storage: one volume of 96 GiB, nfs=64GiB, snapshot=128GiB, time=720
+    // standard: 0.02 * 720 * 3 blocks = 43.2
     // nfs:  3 * 0.02 * 720 * 2 = 86.4
     // snapshot: 1 * 0.02 * 720 * 4 = 57.6
     // total: 187.2
     const storageCosts = calculateStorageCosts({
-      GiBQuantity: 128,
-      nfsGiBQuantity: 64,
-      snapshotGiBQuantity: 128,
+      persistentGib: [96],
+      nfsGib: [64],
+      snapshotGib: [128],
       timeConsumption: 720,
     });
 

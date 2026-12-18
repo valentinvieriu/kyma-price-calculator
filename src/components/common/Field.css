@@ -30,6 +30,6 @@
 
 /* Documentation links inside explanatory text match its size. */
 .field-hint ui5-link,
-.storage-row-description ui5-link {
+.item-group-description ui5-link {
   font-size: var(--ds-size-small);
 }

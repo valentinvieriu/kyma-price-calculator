@@ -2,9 +2,12 @@ import config from '../../config.json';
 import { toBillableBlocks } from './storageBlocks';
 
 export interface StorageCostProps {
-  GiBQuantity: number;
-  nfsGiBQuantity: number;
-  snapshotGiBQuantity: number;
+  // Requested size of each item, in GiB. Persistent volumes are the
+  // applications' own: the volume the cluster keeps for itself is free and
+  // not part of the list.
+  persistentGib: number[];
+  nfsGib: number[];
+  snapshotGib: number[];
   timeConsumption: number;
 }
 
@@ -14,19 +17,20 @@ export interface StorageBlocks {
   snapshot: number;
 }
 
+// Every volume, share and snapshot is provisioned on its own, so each is
+// rounded up to whole blocks before they are added up: two 16 GiB volumes
+// bill two blocks, not one (pricing-discrepancies D08).
+export const itemBlocks = (sizes: number[]) =>
+  sizes.reduce((sum, gib) => sum + toBillableBlocks(gib), 0);
+
 // Billed block count per storage type, before the NFS/snapshot multipliers.
-// Standard storage gets a fixed number of free blocks before billing; NFS and
-// snapshot do not.
 export function billableStorageBlocks(
   props: Omit<StorageCostProps, 'timeConsumption'>,
 ): StorageBlocks {
   return {
-    standard: Math.max(
-      0,
-      toBillableBlocks(props.GiBQuantity) - config.Storage.FreeStorageBlocks,
-    ),
-    nfs: toBillableBlocks(props.nfsGiBQuantity),
-    snapshot: toBillableBlocks(props.snapshotGiBQuantity),
+    standard: itemBlocks(props.persistentGib),
+    nfs: itemBlocks(props.nfsGib),
+    snapshot: itemBlocks(props.snapshotGib),
   };
 }
 
@@ -46,11 +50,6 @@ export function calculateStorageCostBreakdown(
 }
 
 export default function calculateStorageCosts(props: StorageCostProps): number {
-  const blocks = billableStorageBlocks(props);
-  const weightedBlocks =
-    blocks.standard +
-    config.NFSStorage.multiplier * blocks.nfs +
-    config.SnapshotStorage.multiplier * blocks.snapshot;
-
-  return weightedBlocks * config.Storage.PricePerUnit * props.timeConsumption;
+  const { standard, nfs, snapshot } = calculateStorageCostBreakdown(props);
+  return standard + nfs + snapshot;
 }

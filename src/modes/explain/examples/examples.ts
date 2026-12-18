@@ -140,6 +140,7 @@ const devUs10 = (rate: number): UsageStatementV1 => ({
 // every pool at its minimum and 4.40 CU at its maximum, so 1440 CU and
 // 3168 CU over November's 720 hours.
 const scalingCluster: ConfigSnapshot = {
+  v: 2,
   pools: [
     {
       machineType: 'General Purpose',
@@ -160,9 +161,9 @@ const scalingCluster: ConfigSnapshot = {
       loadPercent: 10,
     },
   ],
-  // 3 blocks of volumes with 1 free, 2 blocks of snapshots.
-  storage: { standardGib: 96, nfsGib: 0, snapshotGib: 64 },
-  redisTier: 'None',
+  // 2 blocks of volumes, 2 blocks of snapshots.
+  storage: { volumes: [64], shares: [], snapshots: [64] },
+  redis: [],
   hoursPerMonth: 720,
   conversionRate: 0.95,
 };
@@ -445,10 +446,11 @@ export const EXAMPLES: ExplainExample[] = [
   {
     id: 'estimate-scaling',
     group: 'estimate',
-    title: 'Two Scaling Pools with Storage and Redis',
+    title: 'Two Scaling Pools with Storage and Redis Caches',
     exercises:
-      'Both pools autoscale under load, with extra node disk, volumes, NFS, snapshots, Redis and 0.85 EUR per CU.',
+      'Both pools autoscale under load, with extra node disk, two volumes, NFS, two snapshots, two Redis caches and 0.85 EUR per CU.',
     config: {
+      v: 2,
       pools: [
         {
           machineType: 'General Purpose',
@@ -469,8 +471,9 @@ export const EXAMPLES: ExplainExample[] = [
           loadPercent: 15,
         },
       ],
-      storage: { standardGib: 256, nfsGib: 64, snapshotGib: 128 },
-      redisTier: 'Standard1',
+      // Two volumes (4 + 3 blocks), one share, two snapshots.
+      storage: { volumes: [128, 96], shares: [64], snapshots: [64, 64] },
+      redis: ['Standard1', 'Standard2'],
       hoursPerMonth: 720,
       conversionRate: 0.85,
     },
@@ -482,6 +485,7 @@ export const EXAMPLES: ExplainExample[] = [
     exercises:
       'Four nodes that never scale: the note on a fixed size instead of a cost range.',
     config: {
+      v: 2,
       pools: [
         {
           machineType: 'General Purpose',
@@ -493,8 +497,8 @@ export const EXAMPLES: ExplainExample[] = [
           loadPercent: 0,
         },
       ],
-      storage: { standardGib: 64, nfsGib: 0, snapshotGib: 0 },
-      redisTier: 'None',
+      storage: { volumes: [32], shares: [], snapshots: [] },
+      redis: [],
       hoursPerMonth: 720,
       conversionRate: 1,
     },

@@ -5,24 +5,26 @@ import { poolStep } from '../breakdown/costLines';
 import {
   type CostPrecision,
   formatAverage,
-  formatCU,
+  formatCurrency,
   formatNumber,
+  plural,
 } from '../../utils/format';
 import { costPrecisionAtom } from '../displaySettings';
+import { applyConversionRateState } from '../additionalConfig/applyConversionRateState';
 import { storageCostBreakdownAtom } from '../costState';
 import { activeClusterSizeAtom, activeNodeVolumeAtom } from '../scenarioState';
 import { SummaryStat } from '../summaryStat';
-import { GiBQuantityState } from './GiBQuantityState';
-import { nfsGiBQuantityState } from './nfsGiBQuantityState';
-import { snapshotGiBQuantityState } from './snapshotGiBQuantityState';
+import { storageSizesAtom } from './storageItems';
 
 export interface StorageAmount {
   gib: number;
   cu: number;
+  // Volumes, shares or snapshots; absent for extra node disks.
+  items?: number;
 }
 
 export interface StorageAmounts {
-  // Stored size, which includes the free block every cluster brings.
+  // The applications' own volumes, without the cluster's free one.
   persistent: StorageAmount;
   nfs: StorageAmount;
   snapshot: StorageAmount;
@@ -31,10 +33,10 @@ export interface StorageAmounts {
 }
 
 const KINDS = [
-  ['persistent', 'Persistent Volumes'],
-  ['nfs', 'Shared File Storage (NFS)'],
-  ['snapshot', 'Volume Snapshots'],
-  ['nodeDisk', 'Extra Node Disks'],
+  ['persistent', 'Persistent Volumes', 'volume'],
+  ['nfs', 'Shared File Storage (NFS)', 'share'],
+  ['snapshot', 'Volume Snapshots', 'snapshot'],
+  ['nodeDisk', 'Extra Node Disks', 'disk'],
 ] as const;
 
 // The "Storage Total" card: how much of each kind and what it costs, with
@@ -43,20 +45,24 @@ const KINDS = [
 export function storageStats(
   amounts: StorageAmounts,
   precision?: CostPrecision,
+  // Price per CU: the tiles give the cost in the currency, like the storage
+  // cards above them and the section subtotal.
+  conversionRate = 1,
 ): SummaryStat[] {
   const total = KINDS.reduce((sum, [key]) => sum + amounts[key].cu, 0);
 
-  return KINDS.map(([key, label], index) => {
-    const { cu } = amounts[key];
-    // Show what people entered, as the field does, and the free block apart.
-    const gib =
-      key === 'persistent'
-        ? Math.max(0, amounts[key].gib - FREE_STORAGE_GIB)
-        : amounts[key].gib;
+  return KINDS.map(([key, label, noun], index) => {
+    const { cu, gib, items } = amounts[key];
     const share = total > 0 ? cu / total : 0;
     // The share bar already shows the split; a percentage of the storage
     // subtotal is no figure anyone budgets with.
-    const cost = cu > 0 ? formatCU(cu, precision) : undefined;
+    // Several items say how many, since the GiB alone hide that each is
+    // rounded to blocks on its own.
+    const count = items && items > 1 ? `${plural(items, noun)} · ` : '';
+    const cost =
+      cu > 0
+        ? `${count}${formatCurrency(cu * conversionRate, precision)}`
+        : undefined;
     const note =
       key === 'persistent'
         ? `+ ${formatNumber(FREE_STORAGE_GIB)} GiB free`
@@ -77,17 +83,24 @@ export function storageStats(
 
 export const storageStatsAtom = atom<SummaryStat[]>((get) => {
   const breakdown = get(storageCostBreakdownAtom);
+  const sizes = get(storageSizesAtom);
+  const amount = (list: number[], cu: number): StorageAmount => ({
+    gib: list.reduce((sum, gib) => sum + gib, 0),
+    cu,
+    items: list.length,
+  });
   return storageStats(
     {
-      persistent: { gib: get(GiBQuantityState), cu: breakdown.standard },
-      nfs: { gib: get(nfsGiBQuantityState), cu: breakdown.nfs },
-      snapshot: { gib: get(snapshotGiBQuantityState), cu: breakdown.snapshot },
+      persistent: amount(sizes.persistent, breakdown.standard),
+      nfs: amount(sizes.nfs, breakdown.nfs),
+      snapshot: amount(sizes.snapshot, breakdown.snapshot),
       nodeDisk: {
         gib: get(activeClusterSizeAtom).extraDiskGib,
         cu: get(activeNodeVolumeAtom),
       },
     },
     get(costPrecisionAtom),
+    get(applyConversionRateState),
   );
 });
 storageStatsAtom.debugLabel = 'storageStatsAtom';

@@ -1,0 +1,164 @@
+/* Drawn like a pool card (PoolPanel.css), so pools, storage and services
+   read as one kind of list. */
+.item-group {
+  border: 1px solid var(--ds-rule-group);
+  border-radius: var(--kpc-inner-radius);
+  background: var(--ds-surface);
+  overflow: clip;
+  /* Shared by header and rows, so Remove and the costs form one column. */
+  --item-action-col: 2.25rem;
+}
+
+/* The pool header's grid: text, then the cost column, then the action
+   column the rows use for Remove. */
+.item-group-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem var(--item-action-col);
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-2) var(--ds-space-4);
+  background: var(--ds-surface-header);
+  border-bottom: 1px solid var(--ds-rule-group);
+}
+
+.item-group-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.item-group-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+}
+
+.item-group-summary {
+  color: var(--ds-text-muted);
+  font-size: var(--ds-size-small);
+}
+
+.item-group-cost,
+.item-row-cost {
+  justify-self: end;
+  font-family: var(--ds-font-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.item-group-description {
+  padding: var(--ds-space-3) var(--ds-space-4) 0;
+  font-size: var(--ds-size-small);
+  color: var(--ds-text-muted);
+  line-height: 1.5;
+}
+
+.item-group-body {
+  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-3);
+}
+
+.item-group-empty {
+  margin: var(--ds-space-2) 0;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-size-small);
+}
+
+.item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* name | control | how it is billed | cost | remove, the last two in the
+   header's columns. Fixed widths line rows up across groups. */
+.item-row {
+  display: grid;
+  grid-template-columns:
+    6.5rem minmax(9rem, 14rem) minmax(0, 1fr)
+    7rem var(--item-action-col);
+  grid-template-areas: 'label control detail cost remove';
+  align-items: center;
+  gap: var(--ds-space-1) var(--ds-space-3);
+  padding: var(--ds-space-2) 0;
+}
+
+.item-row + .item-row {
+  border-top: 1px solid var(--ds-rule);
+}
+
+.item-row-label {
+  grid-area: label;
+  color: var(--ds-text-muted);
+}
+
+.item-row-control {
+  grid-area: control;
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-width: 0;
+}
+
+.item-row-control > ui5-step-input,
+.item-row-control > ui5-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-row-detail {
+  grid-area: detail;
+  min-width: 0;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-size-small);
+  overflow-wrap: anywhere;
+  /* Wrapped formulas keep their last term ("720 h") together. */
+  text-wrap: pretty;
+}
+
+.item-row-cost {
+  grid-area: cost;
+}
+
+.item-row-cost--free {
+  font-family: var(--ds-font);
+  color: var(--ds-text-muted);
+}
+
+.item-row-remove {
+  grid-area: remove;
+  justify-self: end;
+}
+
+.item-group-add {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  /* Optically on the label column: a transparent button pads its icon. */
+  margin-inline-start: calc(-1 * var(--ds-space-2));
+  padding-top: var(--ds-space-1);
+}
+
+/* Narrow: name and Remove on top, the control under the name, then how it is
+   billed with its cost. */
+@container section (max-width: 40rem) {
+  /* The row costs move to the right edge; the header's follows them. */
+  .item-group-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .item-row {
+    grid-template-columns: minmax(0, 1fr) 7rem var(--item-action-col);
+    grid-template-areas:
+      'label label remove'
+      'control control control'
+      'detail cost cost';
+  }
+}
+
+/* A value that cannot be changed, in the control column. */
+.item-fixed {
+  padding-inline: var(--ds-space-2);
+  color: var(--ds-text);
+  font-variant-numeric: tabular-nums;
+}

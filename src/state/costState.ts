@@ -5,12 +5,10 @@ import {
   canScaleOut,
   MachineSetup,
 } from './nodes/machineSetupState';
-import { GiBQuantityState } from './storage/GiBQuantityState';
-import { nfsGiBQuantityState } from './storage/nfsGiBQuantityState';
-import { snapshotGiBQuantityState } from './storage/snapshotGiBQuantityState';
+import { storageSizesAtom, StorageKind } from './storage/storageItems';
 import { timeConsumptionState } from './additionalConfig/timeConsumptionState';
 import { applyConversionRateState } from './additionalConfig/applyConversionRateState';
-import { redisState, RedisSize } from './additionalConfig/redisState';
+import { redisInstancesState, RedisSize } from './additionalConfig/redisState';
 import { averageNodes } from './nodes/loadProfiles';
 import calculateNodeConfigCosts from '../calculatorFunctions/nodeConfigCosts/calculateNodeConfigCosts';
 import calculateAdditionalNodeVolumeCosts from '../calculatorFunctions/storageCosts/calculateAdditionalNodeVolumeCosts';
@@ -48,8 +46,9 @@ export type CostRange = Record<CostScenario, TotalCosts>;
 export interface CostReport {
   pools: PoolCosts[];
   timeConsumption: number;
-  storage: { standardGib: number; nfsGib: number; snapshotGib: number };
-  redis: RedisSize;
+  // Requested size of every item, per kind.
+  storage: Record<StorageKind, number[]>;
+  redis: RedisSize[];
   conversionRate: number;
   nodeConfigCosts: number;
   storageCosts: number;
@@ -141,12 +140,16 @@ export const clusterSizeAtom = atom<Record<CostScenario, ClusterScenarioSize>>(
 );
 clusterSizeAtom.debugLabel = 'clusterSizeAtom';
 
+const storageCostProps = (sizes: Record<StorageKind, number[]>) => ({
+  persistentGib: sizes.persistent,
+  nfsGib: sizes.nfs,
+  snapshotGib: sizes.snapshot,
+});
+
 // Storage the user configured directly; it does not change with load.
 export const storageBlockCostsAtom = atom<number>((get) =>
   calculateStorageCosts({
-    GiBQuantity: get(GiBQuantityState),
-    nfsGiBQuantity: get(nfsGiBQuantityState),
-    snapshotGiBQuantity: get(snapshotGiBQuantityState),
+    ...storageCostProps(get(storageSizesAtom)),
     timeConsumption: get(timeConsumptionState),
   }),
 );
@@ -159,6 +162,24 @@ export const storageCostsAtom = atom<number>(
 );
 storageCostsAtom.debugLabel = 'storageCostsAtom';
 
+// Cost of each item in the storage lists, in their order: each is billed on
+// its own, so each row can show what it adds.
+export const storageItemCostsAtom = atom<Record<StorageKind, number[]>>(
+  (get) => {
+    const sizes = get(storageSizesAtom);
+    const timeConsumption = get(timeConsumptionState);
+    const none = { persistentGib: [], nfsGib: [], snapshotGib: [] };
+    const cost = (props: Partial<Record<keyof typeof none, number[]>>) =>
+      calculateStorageCosts({ ...none, ...props, timeConsumption });
+    return {
+      persistent: sizes.persistent.map((gib) => cost({ persistentGib: [gib] })),
+      nfs: sizes.nfs.map((gib) => cost({ nfsGib: [gib] })),
+      snapshot: sizes.snapshot.map((gib) => cost({ snapshotGib: [gib] })),
+    };
+  },
+);
+storageItemCostsAtom.debugLabel = 'storageItemCostsAtom';
+
 // Same total as storageCostsAtom, split by what the user configured.
 export interface StorageCostBreakdown extends StorageBlocks {
   nodeVolume: number;
@@ -166,21 +187,25 @@ export interface StorageCostBreakdown extends StorageBlocks {
 
 export const storageCostBreakdownAtom = atom<StorageCostBreakdown>((get) => ({
   ...calculateStorageCostBreakdown({
-    GiBQuantity: get(GiBQuantityState),
-    nfsGiBQuantity: get(nfsGiBQuantityState),
-    snapshotGiBQuantity: get(snapshotGiBQuantityState),
+    ...storageCostProps(get(storageSizesAtom)),
     timeConsumption: get(timeConsumptionState),
   }),
   nodeVolume: sum(get(poolCostsAtom).map((pool) => pool.volumeCosts)),
 }));
 storageCostBreakdownAtom.debugLabel = 'storageCostBreakdownAtom';
 
-// Redis is currently the only additional service.
+// Cost of each Redis cache, in the order of the list.
+export const redisCostsAtom = atom<number[]>((get) => {
+  const timeConsumption = get(timeConsumptionState);
+  return get(redisInstancesState).map(({ storageGib }) =>
+    calculateAdditionalCosts({ redisStorageGib: storageGib, timeConsumption }),
+  );
+});
+redisCostsAtom.debugLabel = 'redisCostsAtom';
+
+// Redis caches are currently the only additional service.
 export const additionalCostsAtom = atom<number>((get) =>
-  calculateAdditionalCosts({
-    redisStorageGib: get(redisState).storageGib,
-    timeConsumption: get(timeConsumptionState),
-  }),
+  sum(get(redisCostsAtom)),
 );
 additionalCostsAtom.debugLabel = 'additionalCostsAtom';
 
@@ -260,12 +285,11 @@ canScaleAtom.debugLabel = 'canScaleAtom';
 export const costReportAtom = atom<CostReport>((get) => ({
   pools: get(poolCostsAtom),
   timeConsumption: get(timeConsumptionState),
-  storage: {
-    standardGib: get(GiBQuantityState),
-    nfsGib: get(nfsGiBQuantityState),
-    snapshotGib: get(snapshotGiBQuantityState),
-  },
-  redis: get(redisState),
+  storage: get(storageSizesAtom),
+  redis: get(redisInstancesState).map(({ tier, storageGib }) => ({
+    tier,
+    storageGib,
+  })),
   conversionRate: get(applyConversionRateState),
   nodeConfigCosts: get(nodeConfigCostsAtom),
   storageCosts: get(storageCostsAtom),

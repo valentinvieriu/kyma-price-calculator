@@ -15,7 +15,8 @@ import type { ListItemStandardDomRef } from '@ui5/webcomponents-react/ListItemSt
 import type { TextAreaDomRef } from '@ui5/webcomponents-react/TextArea';
 import { createStore, Provider } from 'jotai';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
-import { nfsGiBQuantityState } from '../../state/storage/nfsGiBQuantityState';
+import { storageItemsState } from '../../state/storage/storageItems';
+import { storageOf } from '../../test/estimateFixtures';
 import { totalCostsAtom } from '../../state/costState';
 import { configSnapshotAtom } from '../../state/configSnapshot';
 import { modeAtom } from '../../state/modeState';
@@ -88,7 +89,7 @@ test('the example and the edited layout show spare memory for the base nodes', a
     '3',
   );
   expect(screen.getByText('25,48 GiB spare at normal load')).toBeTruthy();
-  act(() => store.set(nfsGiBQuantityState, 32));
+  act(() => store.set(storageItemsState, storageOf({ nfs: [32] })));
   expect(screen.getByText('Estimate from Advanced')).toBeTruthy();
   expect(screen.queryByText(/GiB spare/)).toBeNull();
 });
@@ -166,7 +167,7 @@ test('Guided edits update one live estimate and transfer it directly to Advanced
   await user.click(screen.getByText('Close'));
   expect(screen.getByText('168 h · 0,80 EUR/CU')).toBeTruthy();
   expect(control('Use my answers again')).toBeUndefined();
-  act(() => store.set(nfsGiBQuantityState, 32));
+  act(() => store.set(storageItemsState, storageOf({ nfs: [32] })));
   const advanced = control('Current estimate').value;
   expect(advanced).toContain('week');
   expect(control('Provision This Cluster')).toBeUndefined();
@@ -184,7 +185,7 @@ test('the handoff uses the current configuration even if the answers differ', as
   const store = createStore();
   store.set(modeAtom, 'simple');
   store.set(guidedAnswersAtom, startingAnswers('new'));
-  store.set(nfsGiBQuantityState, 64);
+  store.set(storageItemsState, storageOf({ nfs: [64] }));
   const snapshot = store.get(configSnapshotAtom);
   render(
     <Provider store={store}>

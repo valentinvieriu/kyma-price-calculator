@@ -223,11 +223,12 @@ export function guidedSnapshot(answers: GuidedAnswers): ConfigSnapshot {
           : DEFAULT_SNAPSHOT.pools[0].loadPercent,
       },
     ],
+    // One volume for the data, one cache at most: Guided asks for totals.
     storage: {
       ...DEFAULT_SNAPSHOT.storage,
-      standardGib: answers.dataGib > 0 ? answers.dataGib + CLUSTER_DATA_GIB : 0,
+      volumes: answers.dataGib > 0 ? [answers.dataGib] : [],
     },
-    redisTier: answers.redisTier,
+    redis: answers.redisTier === NO_REDIS ? [] : [answers.redisTier],
   };
 }
 

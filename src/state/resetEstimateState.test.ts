@@ -1,6 +1,7 @@
 import { createStore } from 'jotai';
 import { describe, expect, test } from 'vite-plus/test';
-import { GiBQuantityState } from './storage/GiBQuantityState';
+import { EMPTY_STORAGE, storageItemsState } from './storage/storageItems';
+import { storageOf } from '../test/estimateFixtures';
 import { timeConsumptionState } from './additionalConfig/timeConsumptionState';
 import { configSnapshotAtom, DEFAULT_SNAPSHOT } from './configSnapshot';
 import {
@@ -14,15 +15,13 @@ import { selectedScenarioAtom } from './scenarioState';
 describe('resetEstimateAtom', () => {
   test('restores the default configuration and the estimated scenario', () => {
     const store = createStore();
-    store.set(GiBQuantityState, 256);
+    store.set(storageItemsState, storageOf({ persistent: [256] }));
     store.set(timeConsumptionState, 24);
     store.set(selectedScenarioAtom, 'max');
 
     store.set(resetEstimateAtom);
 
-    expect(store.get(GiBQuantityState)).toBe(
-      DEFAULT_SNAPSHOT.storage.standardGib,
-    );
+    expect(store.get(storageItemsState)).toEqual(EMPTY_STORAGE);
     expect(store.get(timeConsumptionState)).toBe(
       DEFAULT_SNAPSHOT.hoursPerMonth,
     );
@@ -36,7 +35,7 @@ describe('resetEstimateAtom', () => {
 describe('undoing a reset', () => {
   const customise = () => {
     const store = createStore();
-    store.set(GiBQuantityState, 256);
+    store.set(storageItemsState, storageOf({ persistent: [256] }));
     store.set(timeConsumptionState, 24);
     store.set(selectedScenarioAtom, 'max');
     return store;
@@ -54,9 +53,7 @@ describe('undoing a reset', () => {
 
     store.set(resetEstimateAtom);
     expect(store.get(canUndoResetAtom)).toBe(true);
-    expect(store.get(GiBQuantityState)).toBe(
-      DEFAULT_SNAPSHOT.storage.standardGib,
-    );
+    expect(store.get(storageItemsState)).toEqual(EMPTY_STORAGE);
 
     store.set(undoResetEstimateAtom);
 
@@ -106,16 +103,14 @@ describe('undoing a reset', () => {
     store.set(resetEstimateAtom);
     store.set(undoResetEstimateAtom);
 
-    expect(store.get(GiBQuantityState)).toBe(
-      DEFAULT_SNAPSHOT.storage.standardGib,
-    );
+    expect(store.get(storageItemsState)).toEqual(EMPTY_STORAGE);
   });
 
   test('withdraws the offer once the user edits the configuration', () => {
     const store = customise();
 
     store.set(resetEstimateAtom);
-    store.set(GiBQuantityState, 512);
+    store.set(storageItemsState, storageOf({ persistent: [512] }));
 
     expect(store.get(canUndoResetAtom)).toBe(false);
   });

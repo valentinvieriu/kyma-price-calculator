@@ -197,7 +197,8 @@
     "Step": 1
   },
   "Storage": {
-    "Default": 0,
+    "Default": 32,
+    "MaxItems": 20,
     "Min": 0,
     "Max": 3200,
     "Step": 32,
@@ -205,20 +206,23 @@
     "FreeStorageBlocks": 1
   },
   "NFSStorage": {
-    "Default": 0,
+    "Default": 32,
+    "MaxItems": 20,
     "Min": 0,
     "Max": 3200,
     "Step": 32,
     "multiplier": 3
   },
   "SnapshotStorage": {
-    "Default": 0,
+    "Default": 32,
+    "MaxItems": 20,
     "Min": 0,
     "Max": 3200,
     "Step": 32,
     "multiplier": 1
   },
   "RedisCosts": {
+    "MaxInstances": 10,
     "Tiers": [
       { "key": "None", "storageGib": 0 },
       { "key": "Standard1", "storageGib": 182 },
