@@ -4,11 +4,9 @@ import {
   loadChange,
   memoryLabel,
   modulesChange,
-  recap,
   sizingChange,
-  STEP,
   wholeGib,
-} from './guidedRecap';
+} from './guidedChoices';
 import { GuidedAnswers, GUIDED_LIMITS, startingAnswers } from './guidedState';
 
 const base: GuidedAnswers = {
@@ -24,69 +22,6 @@ const base: GuidedAnswers = {
   modules: 'default',
   redisTier: 'None',
 };
-
-describe('recap', () => {
-  test('lists the answers of a steady list of applications', () => {
-    expect(recap(base)).toEqual([
-      {
-        section: STEP.apps,
-        label: 'What You Run',
-        value: '2 applications · 3 instances · 2,50 GiB',
-      },
-      {
-        section: STEP.peaks,
-        label: 'Busy Times',
-        value: 'Steady load, one cluster size',
-      },
-      {
-        section: STEP.extras,
-        label: 'Data',
-        value: 'No data on disk',
-        none: true,
-      },
-      {
-        section: STEP.extras,
-        label: 'Kyma Modules',
-        value: 'Istio, API Gateway and SAP BTP Operator',
-        none: true,
-      },
-    ]);
-  });
-
-  test('uses the total, data, minimal modules and a Redis tier when given', () => {
-    const lines = recap({
-      ...base,
-      sizing: 'total',
-      memoryGib: 24,
-      dataGib: 100,
-      modules: 'minimal',
-      redisTier: 'S',
-    });
-    expect(lines.map(({ value }) => value)).toEqual([
-      '24 GiB of memory in total',
-      'Steady load, one cluster size',
-      '100 GiB on disk',
-      'SAP BTP Operator Only',
-      'S',
-    ]);
-    expect(lines.map(({ none }) => none)).toEqual([
-      undefined,
-      undefined,
-      false,
-      false,
-      undefined,
-    ]);
-    expect(lines.at(-1)).toMatchObject({
-      section: STEP.extras,
-      label: 'Kyma Redis (Legacy)',
-    });
-  });
-
-  test('describes a peak with its capacity factor', () => {
-    const peaks = recap({ ...base, peakFactor: 3 })[1].value;
-    expect(peaks).toMatch(/ · up to 3× capacity/);
-  });
-});
 
 describe('selections', () => {
   test('memory is labelled in MiB below one GiB, else GiB', () => {

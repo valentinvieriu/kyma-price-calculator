@@ -1,5 +1,5 @@
-import { CSSProperties, ReactNode, useEffect, useRef, useState } from 'react';
-import { useAtomValue } from 'jotai';
+import { CSSProperties, useEffect, useRef, useState } from 'react';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { Input } from '@ui5/webcomponents-react/Input';
 import Button from '../../ui/actions/Button';
 import Select from '../../ui/fields/Select';
@@ -31,7 +31,8 @@ import {
   CLUSTER_DATA_GIB,
   fitsWithoutScaling,
   GUIDED_LIMITS,
-  GuidedAnswers,
+  type GuidedAnswers,
+  guidedAnswersAtom,
   GuidedApp,
   guidedPlanAtom,
   guidedPeakNodes,
@@ -46,7 +47,7 @@ import {
   MODULE_CHOICES,
   modulesChange,
   sizingChange,
-} from './guidedRecap';
+} from './guidedChoices';
 import ImportDialog from './ImportDialog';
 
 const DATA_CHOICES_GIB = [0, 50, 100, 250, 500];
@@ -74,14 +75,12 @@ const DATA_LABEL = 'Data Your Applications Keep on Disk';
 const MODULE_LABEL = 'Kyma Modules';
 const REDIS_LABEL = 'Redis Cache Provisioned by Kyma (Legacy)';
 
-interface StepProps {
+interface SectionProps {
   answers: GuidedAnswers;
   answer: (changes: Partial<GuidedAnswers>) => void;
 }
 
-// Step 2: what runs. A list like the one Cloud Foundry shows, or just the
-// total for those who only know that.
-export function AppsStep({ answers, answer }: StepProps) {
+function Applications({ answers, answer }: SectionProps) {
   const { apps } = answers;
   const [importing, setImporting] = useState(false);
   // Keys stay out of public answers. Recycle a removed key only after
@@ -104,10 +103,7 @@ export function AppsStep({ answers, answer }: StepProps) {
     });
 
   return (
-    <div className="guided-step">
-      <Title level="H2" size="H4">
-        2. Applications
-      </Title>
+    <>
       <Text className="guided-help">
         {fromCloudFoundry
           ? 'One line per application, as Cloud Foundry runs it today: cf app <name> shows its instances and memory.'
@@ -297,12 +293,11 @@ export function AppsStep({ answers, answer }: StepProps) {
           }}
         />
       )}
-    </div>
+    </>
   );
 }
 
-// Step 3: whether the load peaks, and how much more capacity a peak needs.
-export function PeakStep({ answers, answer }: StepProps) {
+function BusyTimes({ answers, answer }: SectionProps) {
   const plan = useAtomValue(guidedPlanAtom);
   const steady = answers.peakFactor === 1;
 
@@ -320,10 +315,7 @@ export function PeakStep({ answers, answer }: StepProps) {
   }, [steady]);
 
   return (
-    <div className="guided-step">
-      <Title level="H2" size="H4">
-        3. Busy Times
-      </Title>
+    <>
       <Text className="guided-help">
         How does the load of your applications change over a month?
       </Text>
@@ -366,13 +358,11 @@ export function PeakStep({ answers, answer }: StepProps) {
           )}
         </div>
       )}
-    </div>
+    </>
   );
 }
 
-// Step 4: data on disk, the Kyma modules, and the legacy Redis cache. (Bound SAP BTP services
-// change nothing in the price, so they are noted on the estimate instead.)
-export function ExtrasStep({ answers, answer }: StepProps) {
+function DataAndModules({ answers, answer }: SectionProps) {
   const tiers = useAtomValue(redisTierOptionsAtom);
   // Segments do not fit a phone: a select and two radio buttons do.
   const phone = useMediaQuery('(max-width: 600px)');
@@ -392,10 +382,7 @@ export function ExtrasStep({ answers, answer }: StepProps) {
   };
 
   return (
-    <div className="guided-step">
-      <Title level="H2" size="H4">
-        4. Data and Modules
-      </Title>
+    <>
       <div className="guided-field">
         <Field label={DATA_LABEL}>
           {phone ? (
@@ -473,18 +460,31 @@ export function ExtrasStep({ answers, answer }: StepProps) {
           }))}
         />
       </Field>
-    </div>
+    </>
   );
 }
 
-export interface StepDefinition {
-  title: string;
-  content: (props: StepProps) => ReactNode;
-}
-
-// Steps 2 to 4 of the wizard; step 1 (the starting point) is in GuidedStart.
-export const STEPS: StepDefinition[] = [
-  { title: 'Applications', content: AppsStep },
-  { title: 'Busy Times', content: PeakStep },
-  { title: 'Data and Modules', content: ExtrasStep },
+const sections = [
+  { id: 'guided-applications', title: 'Applications', Fields: Applications },
+  { id: 'guided-busy-times', title: 'Busy Times', Fields: BusyTimes },
+  {
+    id: 'guided-data-and-modules',
+    title: 'Data and Modules',
+    Fields: DataAndModules,
+  },
 ];
+
+export default function GuidedForm({ answers }: { answers: GuidedAnswers }) {
+  const setAnswers = useSetAtom(guidedAnswersAtom);
+  const answer = (changes: Partial<GuidedAnswers>) =>
+    setAnswers({ ...answers, ...changes });
+
+  return sections.map(({ id, title, Fields }) => (
+    <section key={id} aria-labelledby={id} className="guided-fields">
+      <Title id={id} level="H2" size="H4">
+        {title}
+      </Title>
+      <Fields answers={answers} answer={answer} />
+    </section>
+  ));
+}

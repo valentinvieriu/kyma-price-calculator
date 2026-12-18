@@ -3,8 +3,7 @@ import './FloorplanFrame.css';
 
 // Scrolling with a floorplan
 // --------------------------
-// `DynamicPage` and `Wizard` scroll inside themselves, so they
-// need a box of fixed height: this frame is the viewport below the shell bar
+// Each DynamicPage scrolls inside a fixed-height frame below the shell bar
 // (`--shell-height`), and the window itself no longer scrolls while one is
 // shown. Modes that have not moved to a floorplan still scroll the window.
 //

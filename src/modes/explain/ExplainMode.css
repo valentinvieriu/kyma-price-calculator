@@ -19,7 +19,7 @@
   padding: var(--kpc-stack-gap) var(--kpc-inset) 2rem;
 }
 
-/* Under the heading, with the room Guided's result gives it. */
+/* Use the same heading spacing as Guided. */
 .explain-layout > .page-heading-row {
   margin-bottom: var(--ds-space-2);
 }

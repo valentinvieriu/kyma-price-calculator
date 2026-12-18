@@ -28,7 +28,7 @@
 }
 
 /* A page's heading block: the H1 and one subline in the label colour. It
-   scrolls away with the page; Guided's result and Explain share it. */
+   scrolls away with the page. */
 .page-heading {
   display: flex;
   flex-direction: column;

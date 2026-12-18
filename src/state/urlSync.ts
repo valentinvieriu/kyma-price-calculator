@@ -22,7 +22,6 @@ import {
   encodeAnswers,
   guidedAnswersAtom,
   guidedSnapshot,
-  guidedViewAtom,
   restoreGuidedAnswersAtom,
 } from '../modes/simple/guidedState';
 import { scrollPageToTop } from '../utils/pageScroller';
@@ -54,8 +53,6 @@ export function syncConfigWithUrl(store: Store) {
     const billConfig =
       usage && store.get(explainBillHasConfigAtom) ? billConfigLink : null;
     const guide = mode === 'simple' && answers ? encodeAnswers(answers) : null;
-    const view =
-      guide && store.get(guidedViewAtom) === 'result' ? 'result' : null;
     // The default configuration is left out, unless the link would then
     // stand for another one: an explanation always says what it explains,
     // and answers alone open the estimate they produce.
@@ -69,16 +66,13 @@ export function syncConfigWithUrl(store: Store) {
           ? null
           : encodeSnapshot(snapshot),
       guide,
-      view,
     });
   };
 
   // The link is the whole state: one without a configuration means the
   // default one.
   const read = () => {
-    const { mode, usage, config, guide, view } = parseHash(
-      window.location.hash,
-    );
+    const { mode, usage, config, guide } = parseHash(window.location.hash);
     const decoded = config ? decodeSnapshot(config) : null;
     const answers = mode === 'simple' && guide ? decodeAnswers(guide) : null;
 
@@ -124,15 +118,9 @@ export function syncConfigWithUrl(store: Store) {
         // someone runs today, opens the estimate those answers produce.
         decoded ?? (answers ? guidedSnapshot(answers) : DEFAULT_SNAPSHOT),
       );
-      // Outside the guided mode its answers stay as they are, so switching
-      // back to it continues where it was left.
-      if (mode === 'simple') {
+      // Start fresh at Home. Back restores the previous estimate from its URL.
+      if (mode === 'simple' || mode === 'home') {
         store.set(restoreGuidedAnswersAtom, answers);
-        // The result needs answers to show.
-        store.set(
-          guidedViewAtom,
-          answers && view === 'result' ? 'result' : 'form',
-        );
       }
     } finally {
       reading = false;
@@ -187,12 +175,9 @@ export function syncConfigWithUrl(store: Store) {
   // Back, Forward, and links pasted into the open tab. Not fired by the
   // history calls above.
   window.addEventListener('hashchange', read);
-  const unsubscribe = [
-    modeAtom,
-    configSnapshotAtom,
-    guidedAnswersAtom,
-    guidedViewAtom,
-  ].map((atom) => store.sub(atom, write));
+  const unsubscribe = [modeAtom, configSnapshotAtom, guidedAnswersAtom].map(
+    (atom) => store.sub(atom, write),
+  );
 
   return () => {
     window.removeEventListener('hashchange', read);

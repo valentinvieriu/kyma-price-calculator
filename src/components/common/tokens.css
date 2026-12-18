@@ -134,6 +134,7 @@
 
   /* text */
   --kpc-accent-text: var(--ds-text-accent);
+  --kpc-advanced-accent: var(--sapIndicationColor_6, #046c7a);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -84,7 +84,19 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
-  plugins: lazyPlugins(() => [react()]),
+  plugins: lazyPlugins(() => [
+    react(),
+    {
+      name: 'dev-cache-by-port',
+      apply: 'serve',
+      config({ cacheDir, server }, { isPreview, mode }) {
+        // Concurrent dev servers can replace each other's optimized UI5
+        // chunks mid-session. The config hook sees the CLI port override.
+        if (cacheDir || isPreview || mode === 'test' || !server?.port) return;
+        return { cacheDir: `node_modules/.vite/dev-${server.port}` };
+      },
+    },
+  ]),
   // Configuration for GH pages
   base: './',
   test: {

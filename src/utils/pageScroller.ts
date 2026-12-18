@@ -17,7 +17,7 @@ export function pageScroller(): HTMLElement | null {
     ) {
       return element;
     }
-    // DynamicPage and Wizard scroll inside their shadow root.
+    // DynamicPage scrolls inside its shadow root.
     stack.push(...(element.shadowRoot?.children ?? []), ...element.children);
   }
   return null;

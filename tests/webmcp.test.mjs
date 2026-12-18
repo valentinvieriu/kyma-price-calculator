@@ -102,8 +102,8 @@ async function calculator(t, mode = 'advanced') {
     await card.getByText(`${cu} CU`).waitFor();
   }
 
-  await page.goto('/#mode=' + mode);
-  await discover(mode === 'simple' ? 'Starting point' : load);
+  await page.goto(mode === 'home' ? '/' : '/#mode=' + mode);
+  await discover(mode === 'advanced' ? load : 'Starting point');
   return {
     page,
     discover,
@@ -117,26 +117,111 @@ async function calculator(t, mode = 'advanced') {
 }
 
 await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
-  await test('Guided answers survive Review, Advanced and a read-only Explain link', async (t) => {
-    const { page, discover, set, setOpen, press, total, snapshot } =
-      await calculator(t, 'simple');
-    await set('Starting point', 'I am planning something new');
+  await test('Home offers direct Advanced and single-page Guided starts on phones', async (t) => {
+    const { page, discover, press, snapshot, total } = await calculator(
+      t,
+      'home',
+    );
+    const start = 'Starting point';
+    const home = page.getByRole('heading', {
+      name: 'What Are You Starting With?',
+    });
+    await home.waitFor();
+    assert.deepEqual((await snapshot()).map(({ label }) => label).toSorted(), [
+      'Open Advanced',
+      'Settings',
+      start,
+    ]);
+    await press('Open Advanced');
+    await discover();
+    assert.equal(new URL(page.url()).hash, '#mode=advanced');
+    await total('778');
+    await page.goBack();
+    await home.waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await discover(start);
+    const open = await page
+      .getByRole('button', { name: 'Open Advanced' })
+      .boundingBox();
+    assert.ok(open && open.y >= 0 && open.y + open.height <= 844);
     await page
-      .getByRole('option', { name: /planning something new/, selected: true })
+      .getByRole('option', { name: /Migrate from Cloud Foundry/ })
+      .press('Enter');
+    await page
+      .getByRole('button', { name: 'Paste from Cloud Foundry' })
       .waitFor();
+    assert.match(page.url(), /#mode=simple&guide=/);
+    const controls = await snapshot();
+    assert.ok(
+      controls.some(({ label }) => label === 'Instances of application 1'),
+    );
+    assert.ok(
+      !controls.some(({ label }) =>
+        ['Review', 'Start Over', 'Reset', start].includes(label),
+      ),
+    );
+    assert.ok(controls.some(({ label }) => label === 'Load'));
+    assert.ok(
+      controls.some(
+        ({ label }) => label === 'Data Your Applications Keep on Disk',
+      ),
+    );
+    assert.equal(await page.locator('ui5-wizard').count(), 0);
+    assert.equal(
+      await page.locator('ui5-dynamic-page[show-footer]').count(),
+      0,
+    );
+    const handoff = page.getByRole('button', { name: 'Fine-Tune in Advanced' });
+    const position = await handoff.boundingBox();
+    assert.ok(
+      position && position.y >= 0 && position.y + position.height < 844,
+    );
+    const guidedUrl = page.url();
+    await handoff.press('Enter');
+    await discover();
+    await page.goBack();
+    await handoff.waitFor();
+    assert.equal(page.url(), guidedUrl);
+    await page.locator('ui5-shellbar-branding').click();
+    await home.waitFor();
+    await discover(start);
+    await page.getByRole('button', { name: 'Open Advanced' }).press('Enter');
+    await discover();
+    await page.locator('ui5-shellbar-branding').click();
+    await home.waitFor();
+    assert.equal(new URL(page.url()).hash, '');
+    await page.goBack();
+    await discover();
+    assert.equal(new URL(page.url()).hash, '#mode=advanced');
+  });
+
+  await test('The live Guided estimate survives handoff, Back and a read-only Explain link', async (t) => {
+    const { page, discover, set, setOpen, press, total, snapshot } =
+      await calculator(t, 'home');
+    await set('Starting point', 'Plan a New Workload');
+    await page
+      .getByRole('heading', { name: 'Applications', exact: true })
+      .waitFor();
+    assert.equal(
+      await page.getByRole('listbox', { name: 'Starting point' }).count(),
+      0,
+    );
     await set('Instances of application 1', 15);
-    await press('Next Step');
-    await press('Next Step');
     await set('Data Your Applications Keep on Disk', '50 GiB');
-    await press('Review');
-    await page.getByText('2 applications · 17 instances').waitFor();
+    assert.doesNotMatch(page.url(), /view=/);
+    assert.equal(
+      await page
+        .getByRole('button', { name: /^(Review|Start Over|Reset)$/ })
+        .count(),
+      0,
+    );
     await total('806');
-    const reviewUrl = page.url();
+    const guidedUrl = page.url();
     await press('Settings');
     await set('Estimate precision', 'Nearest 5 EUR');
     await setOpen('Settings', false);
     await total('806', 'month', '805');
-    assert.equal(page.url(), reviewUrl);
+    assert.equal(page.url(), guidedUrl);
 
     await press('Edit Pricing');
     await set('Price per CU', 0.8);
@@ -144,14 +229,28 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await setOpen('Settings', false);
     await total('806', 'month', '645');
     await page.getByText('720 h · 0.80 EUR/CU').waitFor();
-    assert.notEqual(page.url(), reviewUrl);
+    assert.notEqual(page.url(), guidedUrl);
     assert.equal(await page.locator('.guided-drift').count(), 0);
 
-    await set('Calculator mode', 'Advanced');
+    const pricedGuidedUrl = page.url();
+    await press('Fine-Tune in Advanced');
     await discover();
     await total('806', 'month', '645');
     assert.match(page.url(), /#config=/);
-    await page.goto(page.url().replace('#config=', '#mode=explain&config='));
+    const advancedUrl = page.url();
+    await set(storage, 0);
+    await total('778', 'month', '620');
+    const editedUrl = page.url();
+    assert.notEqual(editedUrl, advancedUrl);
+    await page.goBack();
+    await page.getByRole('button', { name: 'Fine-Tune in Advanced' }).waitFor();
+    assert.equal(page.url(), pricedGuidedUrl);
+    await total('806', 'month', '645');
+    await page.goForward();
+    await discover();
+    assert.equal(page.url(), editedUrl);
+    await total('778', 'month', '620');
+    await page.goto(advancedUrl.replace('#config=', '#mode=explain&config='));
     await page
       .locator('.explain-answer')
       .getByRole('group', { name: 'Current estimate' })
@@ -235,17 +334,14 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     const settings = page.getByRole('button', { name: 'Settings' });
     const checkHeader = async () => {
       const brand = await page.locator('ui5-shellbar-branding').boundingBox();
-      const mode = await page
-        .getByRole('combobox', { name: 'Calculator mode' })
-        .boundingBox();
+      assert.equal(
+        await page.getByRole('combobox', { name: 'Calculator mode' }).count(),
+        0,
+      );
       const gear = await settings.boundingBox();
       const width = page.viewportSize().width;
       assert.ok(
-        mode.x >= brand.x + brand.width && mode.x - brand.x - brand.width < 40,
-        'Mode sits beside the brand',
-      );
-      assert.ok(
-        gear.x > mode.x + mode.width &&
+        gear.x > brand.x + brand.width &&
           gear.x + gear.width <= width &&
           width - gear.x - gear.width < 64,
       );
@@ -271,7 +367,7 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await total('777.60', 'month', '622.08');
 
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.getByRole('combobox', { name: 'Calculator mode' }).waitFor();
+    await settings.waitFor();
     await checkHeader();
     await settings.press('Enter');
     await dialog.waitFor();
@@ -341,6 +437,8 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await press('Edit Pricing');
     await checkWeek();
 
+    // Let UI5 place the dialog's initial focus before typing in the field.
+    await page.locator('#settings-close:focus-within').waitFor();
     await hours.fill('37');
     await hours.press('Enter');
     await t.waitFor(async () =>

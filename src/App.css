@@ -3,26 +3,9 @@
   margin-top: var(--shell-height);
 }
 
-/* While a mode's view loads: Explain's heading, Guided's steps or Advanced's
-   tab strip, and the content of the floorplan it will become. */
+/* Match the page's columns while the calculator loads. */
 .skeleton {
   background: var(--ds-canvas);
-}
-
-.skeleton-steps {
-  display: flex;
-  background: var(--ds-surface-object);
-  align-items: center;
-  justify-content: space-around;
-  height: 4rem;
-  border-bottom: 1px solid var(--ds-rule-object);
-}
-
-.skeleton-step {
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--ds-radius-round);
-  background: var(--ds-surface-subtle);
 }
 
 .skeleton-tabs {
@@ -70,8 +53,7 @@
 }
 
 .skeleton-bar,
-.skeleton-card,
-.skeleton-step {
+.skeleton-card {
   animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
@@ -83,8 +65,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton-bar,
-  .skeleton-card,
-  .skeleton-step {
+  .skeleton-card {
     animation: none;
   }
 }

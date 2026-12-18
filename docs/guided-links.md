@@ -1,6 +1,8 @@
 # Guided links
 
-Guided is the calculator's front door: a few questions about what someone runs, answered with the Kyma cluster they need (machine type, VM size, autoscaler minimum and maximum) and its price. A tool that already knows what someone runs, such as a Cloud Foundry migration tool or an AI assistant, can skip the questions and open Guided with the answers filled in. The whole input is in the URL hash, so nothing is sent to a server.
+The bare address offers Guided and Advanced. Link to `#mode=simple` to choose a workload directly. Both choices open the same single-page form. A Cloud Foundry migration tool or an AI assistant can also open Guided at **Applications** with the answers filled in. The whole input is in the URL hash, so nothing is sent to a server.
+
+Older links with `view=result` still restore the same answers, configuration and pricing. The live form shows the estimate directly. Editing the estimate removes the obsolete `view` parameter.
 
 ```
 #mode=simple&guide=<answers>
@@ -65,7 +67,7 @@ All fields are optional in practice (see [What happens to wrong values](#what-ha
 | `memoryGib` | 1       | 76800   | 1    |
 | `dataGib`   | 0       | 3168    | 1    |
 
-`memoryGib` tops out at 300 machines of 256 GiB, the largest cluster the calculator can size. `dataGib` is the 3200 GiB storage maximum minus the cluster's own free 32 GiB block. Guided adds that block itself, so `dataGib` is the applications' data alone. Storage is billed in blocks of 32 GiB, and the result says when a size is rounded up.
+`memoryGib` tops out at 300 machines of 256 GiB, the largest cluster the calculator can size. `dataGib` is the 3200 GiB storage maximum minus the cluster's own free 32 GiB block. Guided adds that block itself, so `dataGib` is the applications' data alone. Storage is billed in blocks of 32 GiB, and the form explains the block size.
 
 ## What the answers become
 
@@ -155,7 +157,7 @@ The link:
 https://<host>/#mode=simple&guide=eyJvcmlnaW4iOiJjbG91ZC1mb3VuZHJ5Iiwic2l6aW5nIjoiYXBwcyIsImFwcHMiOlt7Im5hbWUiOiJvcmRlcnMiLCJpbnN0YW5jZXMiOjIsIm1lbW9yeU1iIjo1MTJ9LHsibmFtZSI6ImJpbGxpbmciLCJpbnN0YW5jZXMiOjIsIm1lbW9yeU1iIjoxMDI0fSx7Im5hbWUiOiJyZXBvcnQtd29ya2VyIiwiaW5zdGFuY2VzIjoxLCJtZW1vcnlNYiI6MjA0OH1dLCJtZW1vcnlHaWIiOjgsInBlYWtGYWN0b3IiOjIsImxvYWRQZXJjZW50IjoxMiwiZGF0YUdpYiI6NjQsInNlcnZpY2VzIjpbInBvc3RncmVzcWwiLCJtZXNzYWdpbmciXSwicmVkaXNUaWVyIjoiTm9uZSJ9
 ```
 
-The planning functions of `planCluster.ts`, run on these answers, give three machines of 2 CPU - 8GiB RAM. Each machine keeps 2.1 GiB (1 + 0.1 + 0.5 + 0.5) and leaves 5.9 GiB, 17.7 GiB for the cluster. The applications take 5 GiB and the Kyma modules with the cluster services 3.22 GiB, so about 8.2 GiB of 17.7 are used. At the peak, twice the instances (10 GiB with the modules and services 13.2 GiB) still fit on the same three machines, so the autoscaler maximum stays at 3 and the cluster keeps one size (Guided says so on the result page). The configuration is one pool of three 2 CPU - 8GiB RAM machines, 96 GiB on persistent volumes (64 GiB plus the cluster's own 32 GiB block) and no Redis.
+The planning functions of `planCluster.ts`, run on these answers, give three machines of 2 CPU - 8GiB RAM. Each machine keeps 2.1 GiB (1 + 0.1 + 0.5 + 0.5) and leaves 5.9 GiB, 17.7 GiB for the cluster. The applications take 5 GiB and the Kyma modules with the cluster services 3.22 GiB, so about 8.2 GiB of 17.7 are used. At the peak, twice the instances (10 GiB with the modules and services 13.2 GiB) still fit on the same three machines, so the autoscaler maximum stays at 3 and the cluster keeps one size (Guided says so under Busy Times). The configuration is one pool of three 2 CPU - 8GiB RAM machines, 96 GiB on persistent volumes (64 GiB plus the cluster's own 32 GiB block) and no Redis.
 
 At the default 720 hours and one euro per Capacity Unit that costs 806.40 CU: 777.60 for the machines (3 × 3 × 0.12 × 720) and 28.80 for the volumes (3 blocks, 1 free, 2 × 0.02 × 720). With `"modules": "minimal"` the same applications also give three machines of that size, because 5 GiB still fits in 19.2 GiB, so the price is the same here.
 

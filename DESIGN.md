@@ -10,7 +10,7 @@ Help a planner answer “What will this cost?” and an operator explain why. Ke
 
 - The feature owns the value. The visible control owns focus, keys and transient selection. Pointer, keyboard and WebMCP changes enter through the same callback. Derive the selected choice and estimate from Jotai on every render.
 - Replace the hash for ordinary edits. Mode changes and explicit checkpoints push history. Reload, Back, Undo and an incoming link must update the visible inputs. Refuse unreadable links with the reason.
-- Returning to Guided keeps Advanced edits. Restoring answers uses `restoreGuidedAnswersAtom`. Applying new answers writes `guidedAnswersAtom`. Show the drift warning until the person explicitly reconciles them. Reset and Start Over offer Undo.
+- Browser Back restores the estimate at that history entry. When a Guided link carries both answers and a configuration, preserve the configuration with `restoreGuidedAnswersAtom`. Applying new answers writes `guidedAnswersAtom`. Show the drift warning until the person explicitly reconciles them. Advanced offers Undo after Reset.
 - A jump focuses the destination through the page helpers. Scrolling alone leaves focus alone. Escape dismisses the innermost surface and returns focus to its opener.
 - Show a single accessible answer. Keep Advanced scenario inspection local, Explain read-only and the Examples builder's tab draft separate from the statement. Give every visual a text equivalent.
 
@@ -46,19 +46,19 @@ Keep estimator conventions in `--kpc-*`. Leave geometry such as machine heights,
 
 ## 3. Page Anatomy and Floorplans
 
-A fixed **shell bar** sits above a **floorplan** that scrolls inside `FloorplanFrame`. The frame clears `--shell-height`. The Advanced section strip and the Guided step navigator stick within the floorplan. Leave room for them when focusing a destination.
+A fixed **shell bar** sits above a **floorplan** that scrolls inside `FloorplanFrame`. The frame clears `--shell-height`. Leave room for the sticky Advanced section strip when focusing a destination.
 
 ```mermaid
 flowchart TB
   subgraph Shell["ShellBar (fixed, --shell-height)"]
     direction LR
-    B["Kyma logo and title"] --- S["Current mode (Select)"] --- Space["ShellBarSpacer"] --- Prefs["Settings"]
+    B["Kyma logo and title (Home)"] --- Space["ShellBarSpacer"] --- Prefs["Settings"]
   end
-  subgraph Floor["Floorplan (DynamicPage or Wizard, scrolls inside FloorplanFrame)"]
+  subgraph Floor["Floorplan (DynamicPage scrolls inside FloorplanFrame)"]
     direction LR
     subgraph Main["Main column"]
       M1["Message strip (link problems, drift)"]
-      M2["Sections / wizard steps / detail cards"]
+      M2["Sections / detail cards"]
       M3["Assumptions and Notes"]
       M4["Legal Disclaimer"]
     end
@@ -66,29 +66,30 @@ flowchart TB
       A1["Answer card (sticky): hero total, range, breakdown"]
     end
   end
-  Footer["Floating footer Bar: primary actions, total on narrow screens"]
+  Footer["Advanced on narrow screens: total and Cost Breakdown"]
   Shell --> Floor --> Footer
 ```
 
 ### Floorplan per mode
 
-| Mode                 | SAP floorplan / pattern                                                   | Main column                                                                         | Aside                      | Footer                                                                      |
-| -------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------------- |
-| **Guided**           | `DynamicPage` hosting a **`Wizard`** (guided process), then a result page | Steps 1–4 as `WizardStep`s, answered in place                                       | Live estimate card         | `Bar design="FloatingFooter"`: Previous Step, Next Step, Review, Start Over |
-| **Advanced**         | `DynamicPage` with a sticky navigation strip and action group             | Pools, resources, storage, services and provisioning in `Section`s                  | Sticky cost breakdown card | Floating footer with the total and a dialog, on narrow screens              |
-| **Explain**          | `DynamicPage` (`hidePinButton`), read-only, object-page-like              | Detail cards: charges `Table`, what changes cost, runtime info                      | Answer card (`Card`)       | none                                                                        |
-| **Explain Examples** | `DynamicPage` with a scenario `Table` and a link builder form             | Scenario groups (`TableGroupRow`), link builder (`Input`, `DatePicker`, `TextArea`) | none                       | none                                                                        |
+| Mode                 | SAP floorplan / pattern                                       | Main column                                                                         | Aside                                    | Footer                                                         |
+| -------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------- |
+| **Home**             | `DynamicPage`                                                 | Guided starting points and direct entry to Advanced                                 | none                                     | none                                                           |
+| **Guided**           | `DynamicPage` with a single form                              | Applications, Busy Times, Data and Modules                                          | Live estimate with Fine-Tune in Advanced | none                                                           |
+| **Advanced**         | `DynamicPage` with a sticky navigation strip and action group | Pools, resources, storage, services and provisioning in `Section`s                  | Sticky cost breakdown card               | Floating footer with the total and a dialog, on narrow screens |
+| **Explain**          | `DynamicPage` (`hidePinButton`), read-only, object-page-like  | Detail cards: charges `Table`, what changes cost, runtime info                      | Answer card (`Card`)                     | none                                                           |
+| **Explain Examples** | `DynamicPage` with a scenario `Table` and a link builder form | Scenario groups (`TableGroupRow`), link builder (`Input`, `DatePicker`, `TextArea`) | none                                     | none                                                           |
 
 ### Retained Fiori surfaces
 
-[Navbar](src/components/Navigation/Navbar.tsx) uses the [UI5 ShellBar](https://ui5.github.io/webcomponents/components/fiori/ShellBar/). ShellBarBranding links home. The current mode sits beside it, with ShellBarSpacer and Settings in the same content slot. Forward `slot` to the rendered control. Show only the logo for the brand on phones so both actions fit. Guided and Advanced share one estimate, so use a [Select](https://ui5.github.io/webcomponents/components/Select/) for the current view. The [Product Switch](https://ui5.github.io/webcomponents/components/fiori/ProductSwitch/) serves separate products. The built-in title menu would add a second heading and hide the current mode on phones.
+[Navbar](src/components/Navigation/Navbar.tsx) uses the [UI5 ShellBar](https://ui5.github.io/webcomponents/components/fiori/ShellBar/). ShellBarBranding links home. ShellBarSpacer keeps Settings at the end of the bar. Let the shell condense the brand on phones. Entry choices belong on Home and the handoff sits next to the live Guided estimate.
 
-DynamicPage owns scrolling and Bar lays out footer content. The Guided Wizard retains its step headers and keyboard navigation. Shared UI5 step buttons reach the same steps.
+DynamicPage owns scrolling and Bar lays out footer content.
 
 Keep UI5 Table and its row, cell, group and header parts for responsive application and charge data. Use Card, Title, Text, Tag, Icon, ObjectStatus, MessageStrip and IllustratedMessage for presentation and feedback. Keep UI5 part overrides beside the owning view. Commands inside these surfaces use the shared controls below.
 
 - **One `h1` per page.** The shell bar uses the branding slot (not `primaryTitle`, which renders an `h1`); each mode renders its own page heading.
-- **Loading mirrors the floorplan.** Modes are lazy-loaded; `PageSkeleton` in `App.tsx` draws the shape of the coming floorplan (wizard bar, columns, cards), so nothing jumps. Skeleton animation stops under `prefers-reduced-motion`.
+- **Loading mirrors the floorplan.** Each calculator loads on demand. `PageSkeleton` in `App.tsx` follows the incoming page’s heading, columns and cards. Skeleton animation stops under `prefers-reduced-motion`.
 - **Scroll through the helpers.** Never scroll `window` directly: use `utils/pageScroller` and `utils/scrollTo` (they handle the floorplan's own scroller), and give jump targets `scroll-margin-top`.
 - **Browser tab title** is `"<page title> — Kyma Cost Estimator"` (`useDocumentTitle`).
 
@@ -130,12 +131,12 @@ The shared design language lives in `src/components/common/tokens.css`. Use thes
 
 ### Breakpoints
 
-| Width      | Behaviour                                                                                                                                                                   |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ≥ 1440px   | Full gutters (3rem)                                                                                                                                                         |
-| 961–1439px | 2rem gutters; aside fixed at 22rem between 961 and 1199px                                                                                                                   |
-| ≤ 960px    | Guided shows one step. The form and Advanced move the total into a footer that opens a dialog. Guided results and Explain lead with the answer.                             |
-| ≤ 600px    | Keep the logo, current mode and Settings. Use a Select for multiple settings sections. Shorten labels and use 1rem gutters. Move secondary commands into the overflow menu. |
+| Width      | Behaviour                                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ≥ 1440px   | Full gutters (3rem)                                                                                                                                           |
+| 961–1439px | 2rem gutters; aside fixed at 22rem between 961 and 1199px                                                                                                     |
+| ≤ 960px    | Guided and Explain lead with the estimate. Advanced moves the total into a footer with Cost Breakdown.                                                        |
+| ≤ 600px    | Keep the logo and Settings. Use a Select for multiple settings sections. Shorten labels and use 1rem gutters. Move secondary commands into the overflow menu. |
 
 Use `useMediaQuery('(max-width: 960px)')` and `useMediaQuery('(max-width: 600px)')` for the same breakpoints in components.
 
@@ -154,12 +155,12 @@ The SDK exposes a single `segmented-control` with `setValue`. Its enabled option
 [Field](src/components/common/Field.tsx) pairs a UI5 `Label` with its input ID. The [field context](src/ui/fields/fieldContext.ts) associates the note and any expanded hint with that input. Name repeated fields with row context. An **About** button toggles its hint with Enter, Space or `press`. Keep hints below the field and let units wrap.
 
 - [NumberInput](src/components/common/NumberInput.tsx) lets UI5 `StepInput` keep unfinished text local. Commit with Enter or blur. It accepts both decimal separators, clamps and snaps. Arrows and the buttons step by the configured increment. Use `snapStep` for typed precision. A storage request of 33 GiB stays 33 when buttons step by 32. Publish `setValue` with a finite number.
-- [Select](src/ui/fields/Select.tsx) takes a controlled string and named options. UI5 `Option` lacks a disabled state, so omit unavailable items from both the picker and its agent options. Arrows change selection, F4 opens and Escape closes. The adapter toggles the public focus target and listens for UI5 open and close events. Use `setOpen` with a boolean or `setValue` with an enabled option. [ModeSwitch](src/components/PageLayout/ModeSwitch.tsx) binds **Calculator mode** to `modeAtom` at every width and lists only `SWITCHABLE_MODES`.
+- [Select](src/ui/fields/Select.tsx) takes a controlled string and named options. UI5 `Option` lacks a disabled state, so omit unavailable items from both the picker and its agent options. Arrows change selection, F4 opens and Escape closes. The adapter toggles the public focus target and listens for UI5 open and close events. Use `setOpen` with a boolean or `setValue` with an enabled option.
 - For mutually exclusive form answers use [RadioChoice](src/ui/fields/RadioChoice.tsx). Give the UI5 radio buttons a common name within a labelled group. Use a linked `Label` for descriptions such as the load profiles.
 
 ### Commands and feedback
 
-[Button](src/ui/actions/Button.tsx) takes Default, Transparent or Emphasized. Use one primary action per area. On phones keep the accessible name and tooltip on icon-only commands. [Link](src/ui/actions/Link.tsx) is an inline command. [HelpLink](src/components/common/HelpLink.tsx) renders a real anchor for documentation. Allow `press` on named safe commands only. The SDK’s built-in `press` looks for a DOM button inside the component. UI5 renders that button in a shadow root. The browser policy translates `press` to the adapter’s `activate` method, which calls the same command as `onClick`. Keep clipboard actions, exports and removal manual. Put Reset or Start Over last.
+[Button](src/ui/actions/Button.tsx) takes Default, Transparent or Emphasized. Use one primary action per area. On phones keep the accessible name and tooltip on icon-only commands. [Link](src/ui/actions/Link.tsx) is an inline command. [HelpLink](src/components/common/HelpLink.tsx) renders a real anchor for documentation. Allow `press` on named safe commands only. The SDK’s built-in `press` looks for a DOM button inside the component. UI5 renders that button in a shadow root. The browser policy translates `press` to the adapter’s `activate` method, which calls the same command as `onClick`. Keep clipboard actions, exports and removal manual. Put Reset last in Advanced.
 
 [Disclosure](src/components/common/Disclosure.tsx) uses a collapsible UI5 `Panel` with `headerText` so the entire header toggles. Keep long supporting text outside the header to allow wrapping. Use local open state or pass the parent's open state for external jumps. Enter, Space or `setOpen` toggle the panel. Keep focus on the trigger. [AssumptionsPanel](src/components/PageLayout/AssumptionsPanel.tsx) opens **Pricing Settings** in Advanced. Keep the notes read-only in Explain.
 
@@ -183,15 +184,25 @@ In Guided or Advanced, `press` **Settings**, query **Estimate precision**, and `
 
 [HeaderKpi](src/components/PageLayout/HeaderKpi.tsx) shows a label, status value, caption and optional action or note. Its `estimate` prop uses [EstimateOutput](src/ui/EstimateOutput.tsx) to publish the same formatted figure with no actions or additional Tab stop. Use `formatEstimate` for a scenario or range. Keep a single visible KPI on each surface, including the compact footer and foreground dialog.
 
-### Guided questions and results
+### Choosing a starting point
+
+[Home](src/modes/home/Home.tsx) uses a [freestyle dynamic page](https://www.sap.com/design-system/fiori-design-web/v1-148/discover/sap-products/sap-s4hana-only/best-practices-for-designing-sap-fiori-apps). Visitors choose a task. The [initial page floorplan](https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/initial-page-floorplan) serves object lookup. Put the two paths side by side and stack them at 760px, shrinking the decorative illustrations beside the headings so both paths stay easy to find. Settings offers Display here.
+
+Use [standard list items](https://www.sap.com/design-system/fiori-design-web/v1-148/ui-elements/standard-list-item) with navigation chevrons for the two Guided origins. Use arrows then Enter, or `setValue` on **Starting point** with the advertised option. Both call `chooseOriginAtom` and go directly to Applications in one history entry. Enter or `press` on **Open Advanced** opens the default configuration. Shared links bypass Home.
+
+### Guided form and live estimate
 
 The [cluster diagram](src/components/Cluster/ClusterPicture.tsx) illustrates one possible placement. Show the total spare memory across the nodes at normal load only when the workload fits. Explain the even split for total-only sizing. Keep the diagram out of Advanced, where the configuration has no application placement. Show [Your Cluster](src/components/Configurator/ClusterResources.tsx) totals below the worker pools instead.
 
-**Starting point** uses [ListChoice](src/ui/fields/ListChoice.tsx) with [UI5 standard list items](https://ui5.github.io/webcomponents/components/ListItemStandard/). Show navigation chevrons while choosing a path advances the wizard. On return, mark the current answer with a check and allow edits in place. Arrows move focus. Space, Enter or WebMCP `setValue` chooses a row.
+A direct Guided link without answers shows a standalone [workload choice](src/modes/simple/GuidedStart.tsx). After choosing a workload, use the Kyma logo to return home.
 
 Use [GuidedChoice](src/modes/simple/GuidedChoice.tsx) for `list` (load profiles with descriptions), `segments` (short options) and `radios` (longer choices). Arrows select radio choices directly. For segments, press Space or Enter after moving focus. WebMCP uses `setValue` for either. Number the Instances and Memory controls by row. Application names and paste contents stay private. [ImportDialog](src/modes/simple/ImportDialog.tsx) is manual.
 
-[SimpleMode](src/modes/simple/SimpleMode.tsx) owns step position. Keep the Wizard scroll guard so only an explicit step change moves focus. Use `press` on Next Step, Previous Step (Previous on phones), Review and Edit. Inactive narrow steps stay outside agent results. The compact **Your Estimate** action opens the answer. Review brings the cluster, cost and sizing explanation together. The mode switch opens the same estimate in Advanced. [Guided actions](src/modes/simple/guidedActions.ts) group the writes for starting, reviewing and undoing. Undo restores the previous configuration and answers independently so a drift warning survives.
+[GuidedForm](src/modes/simple/GuidedForm.tsx) groups **Applications**, **Busy Times** and **Data and Modules** on one scrolling page. Each section has defaults and can be edited in any order. The [Fiori guidance on sequential tasks](https://www.sap.com/design-system/fiori-design-web/v1-145/ui-elements/wizard) informed the choice of a single form.
+
+[SimpleMode](src/modes/simple/SimpleMode.tsx) keeps the live estimate beside the form on desktop. On narrow screens the price sits above Applications and opens **Your Estimate**. Put the optional provisioning values and manual copy command in [Provision This Cluster](src/modes/simple/GuidedProvision.tsx) below the inputs. Hide it when the current configuration differs from the Guided answers.
+
+Place **Fine-Tune in Advanced** beside the price at every width. Enter or WebMCP `press` changes only `modeAtom`. Check the same total, hours and price per CU in Advanced. Browser Back restores the Guided answers and price. Home starts a fresh estimate.
 
 ### Advanced configuration and scenarios
 
@@ -245,7 +256,7 @@ Keep the heading levels semantic (`level`) and choose the visual size separately
 
 ## 8. Content and Wording
 
-- **Titles and buttons use Title Case** (SAP UI text guidelines): "Copy Link", "Start Over", "Next Step", "Assumptions and Notes", "Legal Disclaimer".
+- **Titles and buttons use Title Case** (SAP UI text guidelines): "Copy Link", "Fine-Tune in Advanced", "Assumptions and Notes", "Legal Disclaimer".
 - **Descriptions and messages use sentence case**, one sentence where possible: what the section is for and how it is billed.
 - Say what happened, one sentence per problem: "The configuration in the link could not be read."
 - Use the product's terms consistently: Capacity Units (CU), node pool, machine type, running hours, price per CU, estimated load.
@@ -270,9 +281,9 @@ flowchart TD
 
 Target: WCAG 2.2 AA, in line with SAP's accessibility standard.
 
-- **Landmarks and names.** Give sections, cards, action groups and the mode switch an accessible name. Use a `<footer>` for the legal notice.
+- **Landmarks and names.** Give sections, cards, action groups and the home link an accessible name. Use a `<footer>` for the legal notice.
 - **Announcements.** `utils/announcer.ts` and `useAnnounceTotal` speak a changed total politely once it settles, never on page load, through UI5's `InvisibleMessage`.
-- **Focus.** Jumping to a field focuses it (`utils/scrollTo`). The Guided wizard's focus handling is patched so scrolling never throws focus back (see `SimpleMode.tsx`); keep that guard when upgrading UI5.
+- **Focus.** Use `utils/scrollTo` to focus the target of an explicit jump. Scrolling alone leaves focus in place.
 - **Text alternatives.** Charts have text equivalents; decorative icons use `mode="Decorative"`; `.visually-hidden` names groups that have no visible label.
 - **Motion.** Respect `prefers-reduced-motion` for skeletons, transitions and jumps.
 - **Keyboard.** Tab reaches each group. Use arrow keys within radio groups, segments, menus and calendars.
@@ -290,7 +301,7 @@ Target: WCAG 2.2 AA, in line with SAP's accessibility standard.
 | Use `--ds-*` roles or `--kpc-*` patterns                                                  | Hard-code colours, fonts, radii or shadows       |
 | Reuse `Section`, `HeaderKpi`, `HelpLink`, `CopyLinkButton`, `Snackbar`, `LegalDisclaimer` | Create a second version of an existing pattern   |
 | Keep one `Emphasized` action per area                                                     | Put several primary buttons side by side         |
-| Keep the answer card beside the inputs, or in the footer and a dialog on narrow screens   | Push the total below the fold                    |
+| Keep the estimate visible near the inputs or above them on phones                         | Push the total below the fold                    |
 | Give every chart a text equivalent and a stable category colour                           | Encode meaning in colour alone                   |
 | Scroll through `pageScroller` / `scrollTo`                                                | Call `window.scrollTo` inside a floorplan        |
 | Say why a link was refused                                                                | Silently fall back to defaults                   |

@@ -7,14 +7,15 @@ import './components/PageLayout/Page.css';
 import Navbar from './components/Navigation/Navbar';
 import { SettingsProvider } from './components/Settings/SettingsDialog';
 import FloorplanFrame from './components/PageLayout/FloorplanFrame';
-import { Mode } from './modes/modes';
+import Home from './modes/home/Home';
+import type { Mode } from './modes/modes';
 import { modeAtom } from './state/modeState';
 
 void setTheme('sap_horizon');
 
-// One view per mode, each loaded when it is first opened: a link into the
-// explanation does not download the configurator, and the other way round.
+// Keep the entry page small. Each calculator loads on its first visit.
 const views: Record<Mode, ComponentType> = {
+  home: Home,
   simple: lazy(() => import('./modes/simple/SimpleMode')),
   advanced: lazy(() => import('./modes/advanced/AdvancedMode')),
   explain: lazy(() => import('./modes/explain/ExplainMode')),
@@ -23,47 +24,28 @@ const views: Record<Mode, ComponentType> = {
   ),
 };
 
-// What shows while a mode's view loads: the shape of that mode's floorplan,
-// in the same frame, so nothing jumps when the page arrives. Guided shows its
-// steps and then the cards, Advanced its strip of tabs, Explain its heading
-// and the columns of its cards.
 function PageSkeleton({ mode }: { mode: Mode }) {
   return (
     <FloorplanFrame>
       <div className="skeleton" aria-hidden="true">
         {mode === 'advanced' && <div className="skeleton-tabs" />}
-        {mode === 'explain' ? (
-          <div className="skeleton-content">
+        <div className="skeleton-content">
+          {(mode === 'simple' || mode === 'explain') && (
             <div className="skeleton-heading">
               <div className="skeleton-bar skeleton-bar--title" />
-              <div className="skeleton-bar skeleton-bar--subtitle" />
+              {mode === 'explain' && (
+                <div className="skeleton-bar skeleton-bar--subtitle" />
+              )}
             </div>
-            <div className="page-grid">
-              <div className="kpc-stack">
-                <div className="skeleton-card skeleton-card--tall" />
-                <div className="skeleton-card" />
-              </div>
+          )}
+          <div className="page-grid">
+            <div className="kpc-stack">
               <div className="skeleton-card skeleton-card--tall" />
+              <div className="skeleton-card" />
             </div>
+            <div className="skeleton-card skeleton-card--tall" />
           </div>
-        ) : (
-          <div className="skeleton-content page-grid">
-            {/* Guided: the wizard bar sits in the first column, above the card. */}
-            {mode === 'simple' ? (
-              <div className="kpc-stack">
-                <div className="skeleton-steps">
-                  {[0, 1, 2, 3].map((step) => (
-                    <span key={step} className="skeleton-step" />
-                  ))}
-                </div>
-                <div className="skeleton-card skeleton-card--tall" />
-              </div>
-            ) : (
-              <div className="skeleton-card skeleton-card--tall" />
-            )}
-            <div className="skeleton-card" />
-          </div>
-        )}
+        </div>
       </div>
     </FloorplanFrame>
   );

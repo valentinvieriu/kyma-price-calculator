@@ -1,17 +1,29 @@
-import { CSSProperties } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { Title } from '@ui5/webcomponents-react';
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
+import Button from '../../ui/actions/Button';
+import Link from '../../ui/actions/Link';
+import Dialog from '../../ui/overlays/Dialog';
+import { EstimateOutput } from '../../ui/EstimateOutput';
 import config from '../../config.json';
 import { costCategoriesAtom } from '../../state/breakdown/costCategories';
 import HelpLink from '../../components/common/HelpLink';
 import { clusterResources } from '../../calculatorFunctions/resources/calculateResources';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
 import PricingAssumptions from '../../components/Settings/PricingAssumptions';
-import { useGuidedCost } from './guidedFigures';
+import { modeAtom } from '../../state/modeState';
+import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
+import { costPrecisionAtom } from '../../state/displaySettings';
 import HeaderKpi from '../../components/PageLayout/HeaderKpi';
-import { machineSetupsAtom } from '../../state/costState';
+import {
+  canScaleAtom,
+  costRangeAtom,
+  machineSetupsAtom,
+  totalCostsAtom,
+} from '../../state/costState';
 import {
   formatCU,
+  formatEstimate,
   formatCurrency,
   formatNumber,
   plural,
@@ -20,14 +32,13 @@ import CopyCuButton from '../../components/Summary/CopyCuButton';
 import ClusterPicture from '../../components/Cluster/ClusterPicture';
 import ClusterWhy from './ClusterWhy';
 import {
-  GuidedAnswers,
+  type GuidedAnswers,
+  guidedInSyncAtom,
   backingServicesNote,
   guidedPeakNodes,
   guidedPlanAtom,
   isUntouched,
 } from './guidedState';
-
-export const ESTIMATE_ID = 'guided-estimate';
 
 const CATEGORY_LABELS: Record<string, string> = {
   'nodes-cost': 'Machines (Worker Nodes)',
@@ -35,20 +46,81 @@ const CATEGORY_LABELS: Record<string, string> = {
   'additional-cost': 'Redis Cache',
 };
 
-// The answer to "what cluster do I need": the cluster drawn to scale, then
-// the price it comes with and what the price is made of. Prices come from the
-// configuration itself, so they stay true when it was changed outside this mode.
+function useGuidedCost(answers: GuidedAnswers) {
+  const total = useAtomValue(totalCostsAtom);
+  const precision = useAtomValue(costPrecisionAtom);
+  const period = useAtomValue(billingPeriodAtom);
+  const canScale = useAtomValue(canScaleAtom);
+  const range = useAtomValue(costRangeAtom);
+  const inSync = useAtomValue(guidedInSyncAtom);
+  const label =
+    inSync && isUntouched(answers) ? 'Example Cost' : 'Estimated Cost';
+  return {
+    total,
+    precision,
+    period,
+    canScale,
+    range,
+    inSync,
+    label,
+    estimate: formatEstimate(
+      label,
+      total,
+      period.unit,
+      precision,
+      canScale ? range : undefined,
+    ),
+  };
+}
+
+function AdvancedButton() {
+  const setMode = useSetAtom(modeAtom);
+  return (
+    <Button
+      className="guided-handoff"
+      design="Emphasized"
+      endIcon="arrow-right"
+      onClick={() => setMode('advanced')}
+    >
+      Fine-Tune in Advanced
+    </Button>
+  );
+}
+
+export function CompactEstimate({ answers }: { answers: GuidedAnswers }) {
+  const [open, setOpen] = useState(false);
+  const { estimate, total, period, precision } = useGuidedCost(answers);
+  return (
+    <div className="guided-estimate-head">
+      <EstimateOutput aria-label="Current estimate" value={estimate}>
+        <span className="visually-hidden">{estimate}</span>
+        <Link
+          accessibleName="Your Estimate"
+          className="guided-price"
+          onClick={() => setOpen(true)}
+        >
+          <strong>{formatCurrency(total.CC, precision)}</strong> per{' '}
+          {period.unit}
+        </Link>
+      </EstimateOutput>
+      <AdvancedButton />
+      <Dialog
+        open={open}
+        initialFocus="guided-estimate-close"
+        headerText="Your Estimate"
+        onClose={() => setOpen(false)}
+      >
+        <GuidedEstimate answers={answers} embedded />
+      </Dialog>
+    </div>
+  );
+}
+
 export default function GuidedEstimate({
   answers,
-  showUnpriced = true,
   embedded = false,
 }: {
   answers: GuidedAnswers;
-  // The result view lists what is not included in a card of its own, and the
-  // card beside the questions is too short for it: only the estimate dialog of
-  // a narrow screen says it here.
-  showUnpriced?: boolean;
-  // Inside a dialog that has its own title and surface: no card of its own.
   embedded?: boolean;
 }) {
   const plan = useAtomValue(guidedPlanAtom);
@@ -68,26 +140,28 @@ export default function GuidedEstimate({
 
   return (
     <section
-      id={ESTIMATE_ID}
       className={`guided-estimate${embedded ? ' guided-estimate--embedded' : ''}`}
       aria-label="Your estimate"
     >
-      <HeaderKpi
-        hero
-        id="guided-total"
-        label={label}
-        estimate={estimate}
-        value={formatCurrency(total.CC, precision)}
-        caption={`per ${period.unit} · ${formatCU(total.CU, precision)}`}
-        captionAction={<CopyCuButton cu={total.CU} />}
-        note={
-          canScale
-            ? `Between ${formatCurrency(range.min.CC, precision)} and ${formatCurrency(range.max.CC, precision)}, depending on load`
-            : undefined
-        }
-      >
-        <PricingAssumptions />
-      </HeaderKpi>
+      <div className="guided-estimate-head">
+        <HeaderKpi
+          hero
+          id="guided-total"
+          label={label}
+          estimate={estimate}
+          value={formatCurrency(total.CC, precision)}
+          caption={`per ${period.unit} · ${formatCU(total.CU, precision)}`}
+          captionAction={<CopyCuButton cu={total.CU} />}
+          note={
+            canScale
+              ? `Between ${formatCurrency(range.min.CC, precision)} and ${formatCurrency(range.max.CC, precision)}, depending on load`
+              : undefined
+          }
+        >
+          <PricingAssumptions />
+        </HeaderKpi>
+        {!embedded && <AdvancedButton />}
+      </div>
 
       {plan && inSync ? (
         <div className="guided-estimate-cluster">
@@ -129,43 +203,36 @@ export default function GuidedEstimate({
         </div>
       )}
 
-      {(parts.length > 1 || showUnpriced) && (
+      {parts.length > 1 && (
         <div className="guided-split">
-          {parts.length > 1 && (
-            <>
-              <div className="guided-split-bar" aria-hidden="true">
-                {parts.map(({ id, cu, color }) => (
+          <div className="guided-split-bar" aria-hidden="true">
+            {parts.map(({ id, cu, color }) => (
+              <span
+                key={id}
+                style={{ flexGrow: cu, '--dot-color': color } as CSSProperties}
+              />
+            ))}
+          </div>
+          <dl className="guided-split-lines">
+            {parts.map(({ id, cu, color }) => (
+              <div key={id}>
+                <dt>
                   <span
-                    key={id}
-                    style={
-                      { flexGrow: cu, '--dot-color': color } as CSSProperties
-                    }
+                    className="guided-dot"
+                    style={{ '--dot-color': color } as CSSProperties}
                   />
-                ))}
+                  {CATEGORY_LABELS[id]}
+                </dt>
+                <dd>{formatCurrency(cu * rate, precision)}</dd>
               </div>
-              <dl className="guided-split-lines">
-                {parts.map(({ id, cu, color }) => (
-                  <div key={id}>
-                    <dt>
-                      <span
-                        className="guided-dot"
-                        style={{ '--dot-color': color } as CSSProperties}
-                      />
-                      {CATEGORY_LABELS[id]}
-                    </dt>
-                    <dd>{formatCurrency(cu * rate, precision)}</dd>
-                  </div>
-                ))}
-              </dl>
-            </>
-          )}
-          {showUnpriced && (
-            <p className="guided-estimate-note">
-              {backingServicesNote(answers.services)}
-            </p>
-          )}
+            ))}
+          </dl>
         </div>
       )}
+      <p className="guided-estimate-note">
+        {backingServicesNote(answers.services)} Network egress and support are
+        excluded.
+      </p>
     </section>
   );
 }

@@ -300,7 +300,7 @@ export const decodeAnswers = (encoded: string) =>
 // Null until a starting point has been picked.
 const answersAtom = atom<GuidedAnswers | null>(null);
 
-// Pricing belongs to the estimate. The wizard only determines the cluster.
+// Pricing belongs to the estimate. The form only determines the cluster.
 function withPricing(cluster: ConfigSnapshot, pricing: ConfigSnapshot) {
   const { hoursPerMonth, conversionRate } = pricing;
   return { ...cluster, hoursPerMonth, conversionRate };
@@ -348,8 +348,3 @@ export const guidedPlanAtom = atom((get) => {
   return answers ? guidedPlan(answers) : null;
 });
 guidedPlanAtom.debugLabel = 'guidedPlanAtom';
-
-// The form, or the page that follows "See my estimate". Part of the link, so
-// Back from another mode returns to the page that was left.
-export const guidedViewAtom = atom<'form' | 'result'>('form');
-guidedViewAtom.debugLabel = 'guidedViewAtom';

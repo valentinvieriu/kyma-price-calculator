@@ -29,29 +29,32 @@ Use the following command to run the Kyma-Price-Calculator locally:
 npm run dev
 ```
 
-After a while, open the [http://localhost:3000/kyma/kyma-price-calculator](http://localhost:3000/kyma/kyma-price-calculator) address in your browser.
+Open the [local homepage](http://localhost:3000/). If you run multiple development servers, give each a different port so each keeps its own Vite dependency cache.
 
 ## Modes and links
 
 The calculator has three modes over one shared configuration. The mode and configuration live in the URL hash, so you can share an estimate without sending anything to a server.
 
-Use the dropdown beside the title to switch between Guided and Advanced. Open **Settings → Pricing** or select **Edit Pricing** beside the estimate to set running hours and the price per CU. Both values are included in shared links.
+On the home page, choose **Migrate from Cloud Foundry** or **Plan a New Workload** to size a cluster from your applications. Guided keeps applications, busy times, data and modules on one page. Choose **Open Advanced** to configure node pools directly. In Guided, **Fine-Tune in Advanced** beside the live estimate opens the same cluster and pricing. Select the Kyma logo to return home.
+
+Open **Settings → Pricing** or select **Edit Pricing** beside an estimate to set running hours and the price per CU. Both values are included in shared links.
 
 **Settings → Display** shows estimates to the nearest euro by default. Choose 5 EUR, 10 EUR or **Full precision** for two decimal places. The browser remembers this preference locally. Shared links, calculations, metered bills and exports keep their original precision.
 
-| Mode     | Link                                                           | For                                                                                                                                           |
-| -------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Guided   | none (the bare address), or `#mode=simple`                     | The front door: a few questions that produce a cluster and its price. A tool can prefill it, see [docs/guided-links.md](docs/guided-links.md) |
-| Advanced | `#mode=advanced`, or just `#config=<configuration>`            | Every option, for experimenting. Links from before modes existed open here                                                                    |
-| Explain  | `#mode=explain&config=<configuration>`                         | Read-only: where the cost of one estimate comes from. Link only, for other services such as billing                                           |
-| Explain  | `#mode=explain&usage=<usage statement>`                        | Read-only: how a real bill adds up from metered usage. See [docs/explain-links.md](docs/explain-links.md)                                     |
-| Explain  | `#mode=explain&usage=<usage statement>&config=<configuration>` | The same bill, with the cluster's pools: the bill against what the period could have cost at the minimum and the maximum                      |
+| Mode     | Link                                                           | For                                                                                                                      |
+| -------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Home     | bare address                                                   | Choose a starting point                                                                                                  |
+| Guided   | `#mode=simple`                                                 | Answer a few questions to get a cluster recommendation and its price. Tools can [prefill Guided](docs/guided-links.md).  |
+| Advanced | `#mode=advanced`, or just `#config=<configuration>`            | Every option, for experimenting. Links from before modes existed open here                                               |
+| Explain  | `#mode=explain&config=<configuration>`                         | Read-only: where the cost of one estimate comes from. Link only, for other services such as billing                      |
+| Explain  | `#mode=explain&usage=<usage statement>`                        | Read-only: how a real bill adds up from metered usage. See [docs/explain-links.md](docs/explain-links.md)                |
+| Explain  | `#mode=explain&usage=<usage statement>&config=<configuration>` | The same bill, with the cluster's pools: the bill against what the period could have cost at the minimum and the maximum |
 
-The mode switch lists Guided and Advanced. Explain has no entry point in the app: it is only reached through a link from another service. For those who build or test such links, `#mode=explain-examples` lists example Explain links with a link builder; it is not linked from the app either, and lives in the explain folder, see [docs/explain-links.md](docs/explain-links.md#examples-and-link-builder).
+Explain opens from a link. For those building or testing links, `#mode=explain-examples` provides [examples and a link builder](docs/explain-links.md#examples-and-link-builder).
 
-`<configuration>` is a `ConfigSnapshot` (see [configSnapshot.ts](src/state/configSnapshot.ts)) as URL-safe Base64 JSON. A guided link may carry the answers instead, as `guide=<answers>`, and opens the estimate they produce. Each mode is a folder under [src/modes](src/modes); [modes.ts](src/modes/modes.ts) lists them and where links without a mode open: the bare address opens Guided, a link with only a configuration opens Advanced.
+`<configuration>` is a `ConfigSnapshot` (see [configSnapshot.ts](src/state/configSnapshot.ts)) as URL-safe Base64 JSON. A Guided link may carry just the answers as `guide=<answers>` and opens the estimate they produce. A link with only a configuration opens Advanced.
 
-Why three modes: visitors arrive with different questions. "What will my applications cost on Kyma?" is answered by Guided, in terms of applications and memory rather than node pools. "What happens to the price if I change this?" is answered by Advanced. "Why is my bill this number?" is answered by Explain, opened from the billing service. A mode only decides what is asked and shown; the configuration and the price model are shared, and modes never import from each other, so each loads on first use.
+Each [calculator view](src/modes) loads on first use and shares the same pricing model.
 
 ## Run tests
 
@@ -61,7 +64,7 @@ Run the unit and component tests with `npm test`. For an end-to-end check, insta
 npm run test:e2e
 ```
 
-This builds the app, starts a local preview on a free port, and runs four flows in isolated tabs in one headless Chrome session. The [browser tests](tests/webmcp.test.mjs) use the UI SDK tools available to agents to configure estimates, then check the results on screen. Playwright Core handles keyboard input, downloads and Reset. The preview and browser close automatically. No model key is needed.
+This builds the app, starts a local preview on a free port, and runs the browser flows in isolated tabs in one headless Chrome session. The [browser tests](tests/webmcp.test.mjs) use the UI SDK tools available to agents to configure estimates, then check the results on screen. Playwright Core handles keyboard input, downloads and Reset. The preview and browser close automatically. No model key is needed.
 
 To skip the build and use a running dev server, run `E2E_BASE_URL=http://localhost:3000 node --test tests/webmcp.test.mjs`.
 

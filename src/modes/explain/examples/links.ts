@@ -61,7 +61,6 @@ export function explainHash({ usage, config }: PayloadTexts): string {
     usage: encodePayload(usage),
     config: encodePayload(config),
     guide: null,
-    view: null,
   });
 }
 

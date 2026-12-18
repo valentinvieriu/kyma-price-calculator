@@ -63,8 +63,9 @@ mindmap
 
 ```mermaid
 flowchart LR
-    Landing([Open calculator]) --> Guided
-    Guided["Guided<br/>#mode=simple"] <-- "mode switch" --> Advanced["Advanced<br/>#mode=advanced"]
+    Landing([Home]) -- "Cloud Foundry or new workload" --> Guided["Guided<br/>#mode=simple"]
+    Landing -- "Open Advanced" --> Advanced["Advanced<br/>#mode=advanced"]
+    Guided -. "Fine-Tune in Advanced" .-> Advanced
     Guided -- "Share link" --> Link[(URL hash)]
     Advanced -- "Share link" --> Link
     Tools["Migration tool / AI assistant"] -- "#mode=simple&guide=" --> Guided
@@ -84,21 +85,27 @@ flowchart LR
 
 On supporting browsers, WebMCP exposes the visible controls and formatted answer through `snapshot`, `query` and `act`. Agents use the same controls and state transitions as people. Reset, removal, clipboard, exports, imports and private data remain manual. The calculator also works without WebMCP.
 
-### 3.1 Guided (landing mode)
+### Home
 
-A four-step wizard that turns a description of applications into a recommended cluster and its price.
+The bare address asks **What Are You Starting With?** People who know their applications can choose **Migrate from Cloud Foundry** or **Plan a New Workload**. Both choices open the Guided form at **Applications**. People who know their cluster can use **Open Advanced** to go straight to node pools.
+
+The Kyma logo leads home. Browser Back restores the previous estimate. Bookmarks and shared estimates open their destination directly.
+
+### 3.1 Guided
+
+The Guided form recommends a cluster and updates the price as people edit their applications. Each section has defaults and can be edited in any order. Direct Guided links without answers offer the workload choice before the form.
 
 ```mermaid
 flowchart LR
-    S1["1 Starting Point<br/>Cloud Foundry or new"] --> S2["2 Applications<br/>instances x memory,<br/>or paste from CF"]
-    S2 --> S3["3 Busy Times<br/>peak factor, load"]
-    S3 --> S4["4 Data and Modules<br/>storage, modules, Redis"]
-    S4 --> R["Result<br/>cluster layout,<br/>monthly cost and range,<br/>Why This Cluster"]
+    G["Guided form"] --- A["Applications"]
+    G --- B["Busy Times"]
+    G --- D["Data and Modules"]
+    G -- "Updates" --> R["Live estimate<br/>cluster layout,<br/>monthly cost and range,<br/>Why This Cluster"]
 ```
 
 - Sizing is memory-based on General Purpose machines (minimum 3 nodes), after per-node reserves (kubelet, eviction, Gardener daemons, Istio CNI) and per-cluster module overhead.
 - Autoscaler maximum follows the peak factor; storage is billed in 32 GiB blocks with one block free.
-- Result can be opened in Advanced for fine-tuning, or shared.
+- **Fine-Tune in Advanced** beside the price opens the same configuration, running hours and price per CU. Back returns to the Guided estimate. Choose a different starting point from Home.
 
 Guided and Advanced share **Settings → Pricing**. The estimate shows running hours and price per CU with an **Edit Pricing** shortcut. The preview updates as inputs change. Both values travel with the estimate, survive edits to Guided answers and reset with the estimate. **Display** precision stays local to the browser.
 
@@ -167,7 +174,7 @@ journey
     title CF Migrator: from cf apps to a Kyma budget
     section Start
       Open calculator: 4: Migrator
-      Choose "I run applications on Cloud Foundry": 5: Migrator
+      Choose "Migrate from Cloud Foundry": 5: Migrator
     section Describe apps
       Paste output from Cloud Foundry: 5: Migrator
       Review instances and memory: 4: Migrator
@@ -190,7 +197,7 @@ sequenceDiagram
     actor C as Customer
     A->>G: Answer questions from discovery call
     G-->>A: Recommended cluster and range
-    A->>Adv: Open result in Advanced
+    A->>Adv: Fine-tune the current estimate in Advanced
     A->>Adv: Add a pool and set hours and price per CU in Pricing
     Adv-->>A: Min / estimated / max cost
     A->>C: Send Share link in proposal
@@ -208,8 +215,8 @@ sequenceDiagram
     T->>T: Read apps, build GuidedAnswers JSON
     T->>U: Link #mode=simple&guide=...
     U->>G: Open link
-    G-->>U: Result with answers filled in
-    U->>G: Adjust a step, or Start Over
+    G-->>U: Live estimate with answers filled in
+    U->>G: Adjust any section and see the updated estimate
 ```
 
 ### 5.4 Finance owner checks a monthly bill
@@ -275,7 +282,7 @@ flowchart LR
 
 ## 7. Success Measures (proposed)
 
-- Time from landing to first Guided result.
+- Time from landing to first Guided estimate.
 - Share of sessions that produce a Share or Copy Link.
 - Volume of prefilled links opened from tools and billing pages.
 - Explain bills where calculated total matches charged total.

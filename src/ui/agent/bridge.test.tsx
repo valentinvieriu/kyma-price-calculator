@@ -20,6 +20,7 @@ import { syncConfigWithUrl } from '../../state/urlSync';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import { nfsGiBQuantityState } from '../../state/storage/nfsGiBQuantityState';
 import { activeScenarioCategoriesAtom } from '../../state/scenarioState';
+import { modeAtom } from '../../state/modeState';
 import { formatCU, formatCurrency } from '../../utils/format';
 
 vi.mock('@ui5/webcomponents-react', () =>
@@ -131,6 +132,7 @@ test('Cost Flow exposes only the foreground dialog until Escape', async () => {
   });
   const user = userEvent.setup();
   const store = createStore();
+  store.set(modeAtom, 'advanced');
   store.set(nfsGiBQuantityState, 32);
   const view = render(
     <Provider store={store}>
@@ -163,6 +165,7 @@ test('Cost Flow exposes only the foreground dialog until Escape', async () => {
 
 test('missing or refused WebMCP never blocks ordinary input', async () => {
   const store = createStore();
+  store.set(modeAtom, 'advanced');
   const user = userEvent.setup();
   const view = render(
     <Provider store={store}>

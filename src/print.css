@@ -30,18 +30,11 @@
   }
 
   .floorplan > :first-child,
-  .floorplan ui5-dynamic-page,
-  .floorplan ui5-wizard {
+  .floorplan ui5-dynamic-page {
     height: auto !important;
   }
 
-  /* The compact form's only total is in the footer. */
-  .floorplan
-    ui5-dynamic-page.guided-page:not(:has(.guided-footer-price))::part(footer) {
-    display: none !important;
-  }
-
-  .guided-footer-price {
+  .guided-price {
     color: var(--ds-text) !important;
     text-decoration: none !important;
   }
@@ -54,16 +47,15 @@
 
   /* Nothing sticks on paper. */
   .page-summary,
-  .guided-layout--result .guided-aside,
+  .guided-aside,
   .explain-side--sticky {
     position: static !important;
     max-height: none !important;
     overflow: visible !important;
   }
 
-  /* Controls that mean nothing on paper. Only the mode switch goes: every
-     other select or segmented button shows a choice the estimate is made of. */
-  #mode-switch,
+  /* Keep the inputs that show what the estimate is made of. */
+  .guided-handoff,
   .settings-button,
   .copy-link,
   .copy-cu,
@@ -76,7 +68,7 @@
   .section-toolbar,
   .cost-flow-action,
   .hint-toggle,
-  .guided-footer-actions,
+  .guided-copy,
   .advanced-breakdown-button {
     display: none !important;
   }
@@ -93,7 +85,7 @@
   ui5-card,
   .section,
   .summary,
-  .guided-card,
+  .guided-fields,
   .charges ui5-table-row,
   .summary-calc-row {
     break-inside: avoid;

@@ -11,7 +11,7 @@ export interface ProvisionRow {
 }
 
 // The provisioning parameters of one pool: label on the left, the value next
-// to it. The same list in Guided's summary and in Advanced.
+// to it. Guided and Advanced share this list.
 export default function ProvisionRows({ rows }: { rows: ProvisionRow[] }) {
   return (
     <dl className="provision-rows">

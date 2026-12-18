@@ -24,27 +24,3 @@ ui5-shellbar::part(root) {
   width: 100%;
   z-index: 999;
 }
-
-/* Use the shell's title treatment for the current mode. UI5 still owns
-   the picker, keyboard navigation and focus indication. */
-ui5-shellbar .mode-select {
-  --_ui5_select_bottom_border_gradient: none;
-  width: max-content;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
-
-ui5-shellbar .mode-select::part(icon-wrapper) {
-  padding-inline: var(--ds-space-2);
-}
-
-ui5-shellbar .mode-select:hover {
-  background: var(--ds-hover);
-}
-
-ui5-shellbar .mode-select::part(label) {
-  font-family: var(--ds-font-bold);
-  font-size: var(--ds-size-large);
-  color: var(--ds-text);
-}

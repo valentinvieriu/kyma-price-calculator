@@ -1,5 +1,5 @@
 import { atom } from 'jotai';
-import { LANDING_MODE, Mode } from '../modes/modes';
+import type { Mode } from '../modes/modes';
 import type { UsageStatementV1 } from '../modes/explain/usageStatement';
 
 // Why the link the page was opened with could not be used as it is.
@@ -11,7 +11,7 @@ export type LinkProblem = 'missing' | 'invalid' | 'unsupported';
 export const CONFIG_UNREADABLE =
   'The configuration in the link could not be read.';
 
-const currentModeAtom = atom<Mode>(LANDING_MODE);
+const currentModeAtom = atom<Mode>('home');
 
 // Set after a link has been read; see urlSync.
 export const linkProblemAtom = atom<LinkProblem | null>(null);

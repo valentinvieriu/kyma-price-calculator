@@ -9,7 +9,6 @@ import {
   modeAtom,
 } from '../../../state/modeState';
 import { syncConfigWithUrl } from '../../../state/urlSync';
-import { MODE_INFO, SWITCHABLE_MODES } from '../../modes';
 import { EXAMPLE_GROUPS, EXAMPLES, ExplainExample } from './examples';
 import {
   billRangeOf,
@@ -56,11 +55,6 @@ describe('the examples page', () => {
     expect(store.get(linkProblemAtom)).toBeNull();
     expect(window.location.hash).toBe('#mode=explain-examples');
     stop();
-  });
-
-  test('is not in the mode switch', () => {
-    expect(MODE_INFO['explain-examples'].switchable).toBe(false);
-    expect(SWITCHABLE_MODES).not.toContain('explain-examples');
   });
 });
 

@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { SelectDomRef } from '@ui5/webcomponents-react/Select';
 import type { RadioButtonDomRef } from '@ui5/webcomponents-react/RadioButton';
+import type { ShellBarBrandingDomRef } from '@ui5/webcomponents-react/ShellBarBranding';
 import { createAgent } from '@ui-sdk/react/agent';
 import { createStore, Provider } from 'jotai';
 import { afterEach, expect, test } from 'vite-plus/test';
-import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import { costPrecisionAtom } from '../../state/displaySettings';
 import { allow, pageAgent } from '../../ui/agent/policy';
 import { modeAtom } from '../../state/modeState';
@@ -20,9 +19,8 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test('Calculator mode keeps the estimate across dropdown and agent changes', async () => {
+test('the shell has a home link and Settings in every view', async () => {
   const store = createStore();
-  store.set(timeConsumptionState, 168);
   const user = userEvent.setup();
   render(
     <Provider store={store}>
@@ -32,35 +30,17 @@ test('Calculator mode keeps the estimate across dropdown and agent changes', asy
     </Provider>,
   );
 
-  const control = screen.getByLabelText<SelectDomRef>('Calculator mode');
-  expect(control.closest('[slot="content"]')?.parentElement?.localName).toBe(
-    'ui5-shellbar',
-  );
-  const current = agent.snapshot().filter((entry) => !entry.offPage);
-  expect(current.map(({ label }) => label)).toEqual([
-    'Calculator mode',
-    'Settings',
-  ]);
-  const [entry] = current;
-  expect(entry.label).toBe('Calculator mode');
-  expect(entry.items).toEqual([
-    { value: 'simple', label: 'Guided' },
-    { value: 'advanced', label: 'Advanced' },
-  ]);
-  const result = await agent.act({
-    steps: [
-      { ref: entry.ref, action: 'setValue', args: [entry.items![1].value] },
-    ],
-  });
-  expect(result).toMatchObject({ ok: true });
-  expect(store.get(modeAtom)).toBe('advanced');
-
-  await control.focus();
-  await user.keyboard('{ArrowUp}');
-  expect(store.get(modeAtom)).toBe('simple');
-  expect(store.get(timeConsumptionState)).toBe(168);
-
-  for (const mode of ['explain', 'explain-examples'] as const) {
+  expect(
+    document.querySelector<ShellBarBrandingDomRef>('ui5-shellbar-branding')
+      ?.href,
+  ).toBe('#');
+  for (const mode of [
+    'home',
+    'simple',
+    'advanced',
+    'explain',
+    'explain-examples',
+  ] as const) {
     act(() => store.set(modeAtom, mode));
     expect(screen.queryByLabelText('Calculator mode')).toBeNull();
     expect(
@@ -71,7 +51,9 @@ test('Calculator mode keeps the estimate across dropdown and agent changes', asy
     ).toEqual(['Settings']);
     await user.click(screen.getByLabelText('Settings'));
     expect(screen.getByLabelText('Estimate precision')).toBeTruthy();
-    expect(screen.queryByLabelText('Settings section')).toBeNull();
+    expect(!!screen.queryByLabelText('Settings section')).toBe(
+      mode === 'simple' || mode === 'advanced',
+    );
     expect(screen.queryByLabelText('Price per CU')).toBeNull();
     await user.click(screen.getByText('Close'));
   }
@@ -80,6 +62,7 @@ test('Calculator mode keeps the estimate across dropdown and agent changes', asy
 test('Settings lets a person and the agent select a saved precision', async () => {
   const user = userEvent.setup();
   const store = createStore();
+  store.set(modeAtom, 'advanced');
   const tools = pageAgent(createAgent({ allow }));
   render(
     <Provider store={store}>

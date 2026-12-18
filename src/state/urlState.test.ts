@@ -6,7 +6,6 @@ const state = (partial: Partial<ReturnType<typeof parseHash>>) => ({
   usage: null,
   config: null,
   guide: null,
-  view: null,
   ...partial,
 });
 
@@ -17,8 +16,13 @@ describe('parseHash', () => {
     );
   });
 
-  test('opens the guided questions without a link', () => {
-    expect(parseHash('')).toEqual(state({ mode: 'simple' }));
+  test('only an empty hash opens Home, including the shell home link', () => {
+    expect(parseHash('')).toEqual(state({ mode: 'home' }));
+    expect(parseHash('#')).toEqual(state({ mode: 'home' }));
+    expect(parseHash('#mode=simple')).toEqual(state({ mode: 'simple' }));
+    expect(parseHash('#guide=abc')).toEqual(
+      state({ mode: 'simple', guide: 'abc' }),
+    );
     expect(parseHash('#mode=unknown').mode).toBe('simple');
   });
 
@@ -36,11 +40,10 @@ describe('parseHash', () => {
     );
   });
 
-  test('reads the view of the guided result', () => {
-    expect(parseHash('#mode=simple&view=result&guide=xyz').view).toBe('result');
-    // Anything else is the form, so old and odd links keep working.
-    expect(parseHash('#mode=simple&view=other&guide=xyz').view).toBeNull();
-    expect(parseHash('#mode=simple&guide=xyz').view).toBeNull();
+  test('legacy result links open the same Guided estimate', () => {
+    expect(parseHash('#mode=simple&view=result&guide=xyz')).toEqual(
+      parseHash('#mode=simple&guide=xyz'),
+    );
   });
 
   test('treats an empty value as absent', () => {
@@ -72,18 +75,10 @@ describe('buildHash', () => {
     );
   });
 
-  test('puts the view after the mode', () => {
-    expect(
-      buildHash(
-        state({ mode: 'simple', view: 'result', guide: 'g', config: 'c' }),
-      ),
-    ).toBe('#mode=simple&view=result&guide=g&config=c');
-  });
-
   test('round-trips', () => {
     for (const s of [
+      state({ mode: 'home' }),
       state({ mode: 'simple', config: 'abc', guide: 'xyz' }),
-      state({ mode: 'simple', config: 'abc', guide: 'xyz', view: 'result' }),
       state({ mode: 'advanced' }),
       state({ mode: 'advanced', config: 'abc' }),
       state({ mode: 'explain', usage: 'u1' }),

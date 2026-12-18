@@ -1,9 +1,7 @@
 import { useAtomValue, useSetAtom } from 'jotai';
+import { chooseOriginAtom } from './guidedActions';
 import { MessageStrip, Text, Title } from '@ui5/webcomponents-react';
-import Link from '../../ui/actions/Link';
 import ListChoice from '../../ui/fields/ListChoice';
-import config from '../../config.json';
-import calculateNodeConfigCosts from '../../calculatorFunctions/nodeConfigCosts/calculateNodeConfigCosts';
 import { clusterReservedGib } from '../../calculatorFunctions/sizing/planCluster';
 import {
   configSnapshotAtom,
@@ -12,7 +10,6 @@ import {
 import { totalCostsAtom } from '../../state/costState';
 import { costPrecisionAtom } from '../../state/displaySettings';
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
-import { modeAtom } from '../../state/modeState';
 import { formatCurrency, formatNumber, plural } from '../../utils/format';
 import ClusterPicture from '../../components/Cluster/ClusterPicture';
 import {
@@ -43,44 +40,26 @@ const STARTING_POINTS: {
   },
 ];
 
-// What the example applications would cost, to show what an estimate looks
-// like before anything is entered.
 const example = startingAnswers('cloud-foundry');
-export const examplePlan = guidedPlan(example);
+const examplePlan = guidedPlan(example);
 const exampleInstances = example.apps.reduce(
   (sum, app) => sum + app.instances,
   0,
 );
 const exampleReserved = clusterReservedGib(examplePlan.nodes, example.modules);
-export const examplePrice =
-  calculateNodeConfigCosts({
-    timeConsumption: config.TimeConsumption.Default,
-    computeUnits: examplePlan.vmSize.computeUnits,
-    nodes: examplePlan.nodes,
-    machineTypeFactor: 1,
-  }) * config.ConversionRate.Default;
 
-// Step 1 of the wizard: the question, and the two ways to answer it. Nothing
-// is configured until an answer is picked, so an estimate made elsewhere is
-// never replaced without being asked.
-export function StartingPointStep({
-  origin,
-  onPick,
-}: {
-  // The chosen starting point, none before an answer.
-  origin: GuidedOrigin | null;
-  onPick: (origin: GuidedOrigin) => void;
-}) {
-  const setMode = useSetAtom(modeAtom);
+// A direct Guided link can arrive without a workload choice.
+// Keep any linked configuration intact until a workload is chosen.
+export function GuidedStart() {
+  const chooseOrigin = useSetAtom(chooseOriginAtom);
   const snapshot = useAtomValue(configSnapshotAtom);
   const total = useAtomValue(totalCostsAtom);
   const precision = useAtomValue(costPrecisionAtom);
   const period = useAtomValue(billingPeriodAtom);
-  const hasEstimate =
-    origin === null && !sameCluster(snapshot, DEFAULT_SNAPSHOT);
+  const hasEstimate = !sameCluster(snapshot, DEFAULT_SNAPSHOT);
 
   return (
-    <div className="guided-step">
+    <div className="guided-fields">
       <Title level="H2" size="H4" wrappingType="Normal">
         Which Kyma cluster do your applications need?
       </Title>
@@ -90,26 +69,23 @@ export function StartingPointStep({
       </Text>
       <ListChoice
         accessibleName="Starting point"
-        navigates={origin === null}
+        navigates
         options={STARTING_POINTS}
-        value={origin}
-        onChange={onPick}
+        value={null}
+        onChange={chooseOrigin}
       />
       {hasEstimate && (
         <MessageStrip design="Information" hideCloseButton>
           You already have an estimate of {formatCurrency(total.CC, precision)}{' '}
-          per {period.unit}. Starting here replaces it.{' '}
-          <Link onClick={() => setMode('advanced')}>
-            Keep it and open Advanced
-          </Link>
+          per {period.unit}. Starting here replaces it. You can restore it with
+          your browser’s Back button.
         </MessageStrip>
       )}
     </div>
   );
 }
 
-// A sample of the answer before anything is entered, so the reader sees what
-// the steps lead to.
+// Preview the example layout until a workload has been chosen.
 export function ExamplePreview() {
   return (
     <div className="guided-estimate">

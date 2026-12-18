@@ -17,23 +17,22 @@ import { createStore, Provider } from 'jotai';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
 import { nfsGiBQuantityState } from '../../state/storage/nfsGiBQuantityState';
 import { totalCostsAtom } from '../../state/costState';
+import { configSnapshotAtom } from '../../state/configSnapshot';
+import { modeAtom } from '../../state/modeState';
 import { formatCU, formatCurrency } from '../../utils/format';
 import { allow, pageAgent } from '../../ui/agent/policy';
 import {
   GUIDED_LIMITS,
   guidedAnswersAtom,
-  guidedViewAtom,
   startingAnswers,
 } from './guidedState';
 import { SettingsProvider } from '../../components/Settings/SettingsDialog';
 import SimpleMode from './SimpleMode';
 
-// jsdom has no UI5 layout. Keep the actual controls in the Wizard and footer slots.
+// Keep the interactive controls in jsdom without the UI5 page layout.
 vi.mock('@ui5/webcomponents-react', () => ({
   ...Object.fromEntries(
     [
-      'Wizard',
-      'WizardStep',
       'Title',
       'Text',
       'Table',
@@ -46,32 +45,8 @@ vi.mock('@ui5/webcomponents-react', () => ({
       'ObjectStatus',
     ].map((name) => [name, 'ui5-' + name.toLowerCase()]),
   ),
-  DynamicPage: ({
-    children,
-    footerArea,
-  }: {
-    children: ReactNode;
-    footerArea?: ReactNode;
-  }) => (
-    <>
-      {children}
-      {footerArea}
-    </>
-  ),
-  Bar: ({
-    startContent,
-    endContent,
-  }: {
-    startContent?: ReactNode;
-    endContent?: ReactNode;
-  }) => (
-    <>
-      {startContent}
-      {endContent}
-    </>
-  ),
+  DynamicPage: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock('../../utils/pageScroller', () => ({ scrollPageToTop: vi.fn() }));
 
 const agent = pageAgent(createAgent({ allow }));
 afterEach(() => {
@@ -107,7 +82,6 @@ test('the example and the edited layout show spare memory for the base nodes', a
   expect(screen.getByText('3 nodes × 16 GiB')).toBeTruthy();
   expect(screen.getByText('25,48 GiB spare in total')).toBeTruthy();
   expect(screen.getByText(/Each instance must fit on one node/)).toBeTruthy();
-  await change('Next Step');
   await change('Load', '12');
   await change(
     'How Much Capacity Does a Peak Need, Compared with Normal?',
@@ -137,7 +111,7 @@ test('a workload that exceeds cluster capacity has no spare memory claim', () =>
   expect(screen.queryByText(/GiB spare/)).toBeNull();
 });
 
-test('Guided choices update the same estimate through Review and Edit', async () => {
+test('Guided edits update one live estimate and transfer it directly to Advanced', async () => {
   const store = createStore();
   const user = userEvent.setup();
   render(
@@ -152,6 +126,12 @@ test('Guided choices update the same estimate through Review and Edit', async ()
     label: 'I run applications on Cloud Foundry',
   });
   await change('Starting point', 'cloud-foundry');
+  expect(control('Starting point')).toBeUndefined();
+  expect(screen.queryByText('Next Step')).toBeNull();
+  expect(screen.queryByText('Review')).toBeNull();
+  expect(screen.queryByLabelText('Start Over')).toBeNull();
+  expect(control('Fine-Tune in Advanced')).toBeDefined();
+  expect(control('Current estimate').value).toContain('Example Cost');
   const app = document.querySelector<InputDomRef>('#guided-app-0-name')!;
   expect(app.accessibleName).toBe('Name of application 1');
   fireEvent.input((await app.getFocusDomRefAsync())!, {
@@ -167,19 +147,16 @@ test('Guided choices update the same estimate through Review and Edit', async ()
     instances: 6,
     memoryMb: 2048,
   });
-  await change('Next Step');
   await change('Load', '30');
-  await change('Next Step');
   await change('Data Your Applications Keep on Disk', '250');
   await change('Kyma Modules', 'minimal');
-  await change('Review');
+  expect(control('Current estimate').value).toContain('Estimated Cost');
   expect(store.get(guidedAnswersAtom)).toMatchObject({
     peakFactor: 2,
     loadPercent: 30,
     dataGib: 250,
     modules: 'minimal',
   });
-  expect(store.get(guidedViewAtom)).toBe('result');
   await change('Edit Pricing');
   await change('Running Hours', 168);
   await change('Price per CU', 0.8);
@@ -192,19 +169,37 @@ test('Guided choices update the same estimate through Review and Edit', async ()
   act(() => store.set(nfsGiBQuantityState, 32));
   const advanced = control('Current estimate').value;
   expect(advanced).toContain('week');
-  await user.click(screen.getByLabelText('Start Over'));
-  expect(control('Current estimate')).toBeUndefined();
-  await user.click(await screen.findByText('Undo'));
-  expect(control('Current estimate').value).toBe(advanced);
-  expect(control('Continue in Advanced')).toBeDefined();
+  expect(control('Provision This Cluster')).toBeUndefined();
   await change('Use my answers again');
   expect(store.get(totalCostsAtom)).toEqual(total);
-  await change('Edit: What You Run');
-  expect(store.get(guidedViewAtom)).toBe('form');
   expect(control('Instances of application 1').value).toBe(6);
+  expect(control('Provision This Cluster')).toBeDefined();
+  const snapshot = store.get(configSnapshotAtom);
+  await change('Fine-Tune in Advanced');
+  expect(store.get(modeAtom)).toBe('advanced');
+  expect(store.get(configSnapshotAtom)).toEqual(snapshot);
 });
 
-test('A phone exposes only the current step and one estimate', async () => {
+test('the handoff uses the current configuration even if the answers differ', async () => {
+  const store = createStore();
+  store.set(modeAtom, 'simple');
+  store.set(guidedAnswersAtom, startingAnswers('new'));
+  store.set(nfsGiBQuantityState, 64);
+  const snapshot = store.get(configSnapshotAtom);
+  render(
+    <Provider store={store}>
+      <SettingsProvider>
+        <SimpleMode />
+      </SettingsProvider>
+    </Provider>,
+  );
+  expect(control('Use my answers again')).toBeDefined();
+  await change('Fine-Tune in Advanced');
+  expect(store.get(modeAtom)).toBe('advanced');
+  expect(store.get(configSnapshotAtom)).toEqual(snapshot);
+});
+
+test('A phone offers the entire form and one live estimate', async () => {
   const media = window.matchMedia;
   vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
     Object.assign(media(query), { matches: query.includes('max-width') }),
@@ -228,7 +223,9 @@ test('A phone exposes only the current step and one estimate', async () => {
   fireEvent.keyDown(row.getFocusDomRef()!, { key: 'Enter' });
   expect(store.get(guidedAnswersAtom)?.origin).toBe('new');
   expect(control('Starting point')).toBeUndefined();
-  expect(control('Load')).toBeUndefined();
+  expect(control('Load').value).toBe('steady');
+  expect(control('Data Your Applications Keep on Disk')).toBeDefined();
+  expect(control('Fine-Tune in Advanced')).toBeDefined();
   await change('How to size the applications', 'total');
   await change('Memory of All Running Instances Together', 48);
   const estimates = () =>
@@ -241,12 +238,10 @@ test('A phone exposes only the current step and one estimate', async () => {
     screen.getByText(/48 GiB .*split evenly across the nodes/),
   ).toBeTruthy();
   expect(estimates().map((item) => item.value)).toEqual([value]);
-  expect(control('Next Step')).toBeUndefined();
+  expect(control('Fine-Tune in Advanced')).toBeUndefined();
   await user.keyboard('{Escape}');
-  await waitFor(() => expect(control('Next Step')).toBeDefined());
-  await change('Next Step');
-  expect(control('Load').value).toBe('steady');
-  expect(control('How to size the applications')).toBeUndefined();
+  await waitFor(() => expect(control('Fine-Tune in Advanced')).toBeDefined());
+  expect(control('Memory of All Running Instances Together').value).toBe(48);
 });
 
 test('Cloud Foundry paste stays manual until the reviewed apps are accepted', async () => {

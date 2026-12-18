@@ -10,7 +10,7 @@ interface Props<T extends string> {
   options: readonly {
     value: T;
     label: string;
-    description: string;
+    description?: string;
     icon: string;
   }[];
   value: T | null;

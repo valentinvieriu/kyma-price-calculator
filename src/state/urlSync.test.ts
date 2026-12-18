@@ -13,7 +13,6 @@ import {
   encodeAnswers,
   guidedAnswersAtom,
   guidedSnapshot,
-  guidedViewAtom,
   startingAnswers,
 } from '../modes/simple/guidedState';
 import { UsageStatementV1 } from '../modes/explain/usageStatement';
@@ -81,9 +80,9 @@ afterEach(() => {
 });
 
 describe('opening a link', () => {
-  test('a bare address opens the guided questions', () => {
+  test('a bare address opens Home without an estimate', () => {
     const store = visit('');
-    expect(store.get(modeAtom)).toBe('simple');
+    expect(store.get(modeAtom)).toBe('home');
     expect(store.get(guidedAnswersAtom)).toBeNull();
     expect(store.get(linkProblemAtom)).toBeNull();
   });
@@ -101,18 +100,16 @@ describe('opening a link', () => {
     expect(store.get(modeAtom)).toBe('simple');
     expect(store.get(guidedAnswersAtom)).toEqual(answers);
     expect(store.get(configSnapshotAtom)).toEqual(guidedSnapshot(answers));
-    expect(store.get(guidedViewAtom)).toBe('form');
   });
 
-  test('the result view is shown when the link asks for it', () => {
-    const guide = encodeAnswers(startingAnswers('new'));
-    expect(
-      visit(`#mode=simple&view=result&guide=${guide}`).get(guidedViewAtom),
-    ).toBe('result');
-  });
-
-  test('the result view needs answers to show', () => {
-    expect(visit('#mode=simple&view=result').get(guidedViewAtom)).toBe('form');
+  test('a legacy result link retains answers and a separately edited configuration', () => {
+    const answers = startingAnswers('new');
+    const store = visit(
+      `#mode=simple&view=result&guide=${encodeAnswers(answers)}&config=${encodeSnapshot(customSnapshot)}`,
+    );
+    expect(store.get(guidedAnswersAtom)).toEqual(answers);
+    expect(store.get(configSnapshotAtom)).toEqual(customSnapshot);
+    expect(store.get(modeAtom)).toBe('simple');
   });
 
   test('a bill opens its explanation', () => {
@@ -179,12 +176,14 @@ describe('opening a link', () => {
 });
 
 describe('the link follows the page', () => {
-  test('entering the result adds the view to the link', () => {
+  test('editing an old result produces a normal Guided link', () => {
     const answers = startingAnswers('new');
-    const store = visit(`#mode=simple&guide=${encodeAnswers(answers)}`);
-    store.set(guidedViewAtom, 'result');
-    expect(window.location.hash).toContain('view=result');
-    store.set(guidedViewAtom, 'form');
+    const store = visit(
+      `#mode=simple&view=result&guide=${encodeAnswers(answers)}`,
+    );
+    const changed = { ...answers, dataGib: 250 };
+    store.set(guidedAnswersAtom, changed);
     expect(window.location.hash).not.toContain('view=');
+    expect(window.location.hash).toContain(`guide=${encodeAnswers(changed)}`);
   });
 });
