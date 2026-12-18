@@ -1,0 +1,42 @@
+.kpc-menu {
+  min-width: max(10rem, var(--anchor-width));
+  max-width: var(--available-width);
+  max-height: var(--available-height);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--ds-space-1);
+  border: 1px solid var(--ds-rule);
+  border-radius: var(--ds-radius-control);
+  background: var(--ds-surface-raised);
+  color: var(--ds-text);
+  box-shadow: var(--ds-shadow-overlay);
+}
+
+.kpc-menu [data-slot='menu-item'] {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-gap-inline);
+  padding: var(--ds-space-2) var(--ds-space-3);
+  min-height: var(--ds-control-height);
+  cursor: pointer;
+  border-radius: var(--ds-radius-small);
+}
+
+.kpc-menu [data-slot='menu-item'][data-highlighted] {
+  background: var(--ds-hover);
+}
+
+.kpc-menu [data-slot='menu-item']:focus-visible {
+  outline: var(--kpc-focus-ring);
+  outline-offset: -2px;
+}
+
+.kpc-menu [data-slot='menu-item'][data-disabled] {
+  opacity: var(--ds-disabled-opacity);
+  cursor: default;
+}
+
+.kpc-menu [data-slot='menu-separator'] {
+  border-top: 1px solid var(--ds-rule);
+  margin-block: var(--ds-space-1);
+}

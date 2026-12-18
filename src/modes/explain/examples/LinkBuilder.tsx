@@ -1,15 +1,11 @@
 import { useMemo, useState } from 'react';
-import {
-  Button,
-  DatePicker,
-  Input,
-  MessageStrip,
-  Option,
-  Select,
-  StepInput,
-  TextArea,
-  Title,
-} from '@ui5/webcomponents-react';
+import { Input } from '@ui-sdk/react/input';
+import { Textarea } from '@ui-sdk/react/textarea';
+import { MessageStrip, Title } from '@ui5/webcomponents-react';
+import Button from '../../../ui/actions/Button';
+import Select from '../../../ui/fields/Select';
+import NumberInput from '../../../components/common/NumberInput';
+import BillingDate from './BillingDate';
 import Field from '../../../components/common/Field';
 import { describeBillingPeriod } from '../../../utils/billingPeriod';
 import { formatCU, formatNumber, formatPercent } from '../../../utils/format';
@@ -38,6 +34,11 @@ import {
 
 const groupTitle = (id: string) =>
   EXAMPLE_GROUPS.find((group) => group.id === id)?.title ?? '';
+
+const sources = EXAMPLES.map(({ id, group, title }) => ({
+  value: id,
+  label: `${groupTitle(group)}: ${title}`,
+}));
 
 function Details({ items }: { items: string[] }) {
   return (
@@ -178,7 +179,12 @@ export default function LinkBuilder({
     onChange({ ...texts, usage: toText(next) });
 
   const rate = usage?.rate ?? config?.conversionRate;
-  const setRates = (value: string) => {
+  const [draftRate, setDraftRate] = useState<string | null>(null);
+  const commitRate = () => {
+    if (draftRate === null) return;
+    setDraftRate(null);
+    const value = draftRate.trim().replace(',', '.');
+    if (!Number.isFinite(Number(value))) return;
     const next = { ...texts };
     if (usage) {
       const { rate: _, ...rest } = usage;
@@ -195,30 +201,33 @@ export default function LinkBuilder({
   const end = typeof period.end === 'string' ? period.end : '';
 
   return (
-    <div className="examples-builder">
+    <div className="examples-builder" data-agent-hidden>
       <div className="examples-controls">
         <Field label="Start From" htmlFor="examples-source" wide>
           <Select
             id="examples-source"
+            accessibleName="Start From"
             value={sourceId}
-            onChange={(event) =>
-              onLoad(event.detail.selectedOption.value ?? '')
-            }
-          >
-            {EXAMPLES.map(({ id, group, title }) => (
-              <Option key={id} value={id}>
-                {`${groupTitle(group)}: ${title}`}
-              </Option>
-            ))}
-          </Select>
+            options={sources}
+            onChange={onLoad}
+          />
         </Field>
         <Field label="Conversion Rate" htmlFor="examples-rate">
           <Input
             id="examples-rate"
-            type="Number"
-            value={typeof rate === 'number' ? String(rate) : ''}
+            className="kpc-input"
+            inputMode="decimal"
+            value={draftRate ?? (typeof rate === 'number' ? String(rate) : '')}
             disabled={!usage && !config}
-            onChange={(event) => setRates(event.target.value)}
+            onValueChange={(next, details) => {
+              if (!/^[+-]?\d*[.,]?\d*$/.test(next)) return details.cancel();
+              setDraftRate(next);
+            }}
+            onBlur={commitRate}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') commitRate();
+              if (event.key === 'Escape') setDraftRate(null);
+            }}
           />
           <span className="caption">
             EUR per CU, in the statement and the configuration. Empty: list
@@ -226,40 +235,37 @@ export default function LinkBuilder({
           </span>
         </Field>
         <Field label="Billing Period" htmlFor="examples-start">
-          <span className="examples-pair">
-            <DatePicker
-              id="examples-start"
-              accessibleName="Billing period start"
-              valueFormat="yyyy-MM-dd"
-              displayFormat="yyyy-MM-dd"
+          <div className="kpc-inline">
+            <BillingDate
+              boundary="start"
               value={start}
               disabled={!usage}
-              onChange={(event) =>
-                usage && writeUsage(setPeriod(usage, event.target.value, end))
+              onChange={(date) =>
+                usage && writeUsage(setPeriod(usage, date, end))
               }
             />
-            <DatePicker
-              accessibleName="Billing period end"
-              valueFormat="yyyy-MM-dd"
-              displayFormat="yyyy-MM-dd"
+            <BillingDate
+              boundary="end"
               value={end}
               disabled={!usage}
-              onChange={(event) =>
-                usage && writeUsage(setPeriod(usage, start, event.target.value))
+              onChange={(date) =>
+                usage && writeUsage(setPeriod(usage, start, date))
               }
             />
-          </span>
+          </div>
         </Field>
         <Field label="Scale Node-Hours" htmlFor="examples-factor">
-          <span className="examples-pair">
-            <StepInput
+          <div className="kpc-inline">
+            <NumberInput
               id="examples-factor"
+              accessibleName="Scale Node-Hours"
               value={factor}
               min={0}
               step={0.1}
-              valuePrecision={2}
+              snapStep={0.01}
+              decimals={2}
               disabled={!usage}
-              onChange={(event) => setFactor(event.target.value)}
+              setValue={setFactor}
             />
             <Button
               disabled={!usage}
@@ -267,13 +273,13 @@ export default function LinkBuilder({
             >
               Scale
             </Button>
-          </span>
+          </div>
           <span className="caption">
             Every pool's node-hours times this factor.
           </span>
         </Field>
         <Field label="Charged Total">
-          <span className="examples-pair">
+          <div className="kpc-inline">
             <Button
               disabled={!priceable}
               onClick={() =>
@@ -296,7 +302,7 @@ export default function LinkBuilder({
             >
               None
             </Button>
-          </span>
+          </div>
           <span className="caption">
             Set from the calculator's sum of the statement.
           </span>
@@ -308,15 +314,13 @@ export default function LinkBuilder({
           <Title level="H4" size="H5" id="examples-usage-title">
             Usage Statement
           </Title>
-          <TextArea
-            className="examples-json"
+          <Textarea
+            className="kpc-input examples-json"
             rows={18}
             value={texts.usage}
             placeholder="Empty: the link carries no statement"
-            accessibleNameRef="examples-usage-title"
-            onInput={(event) =>
-              onChange({ ...texts, usage: event.target.value })
-            }
+            aria-labelledby="examples-usage-title"
+            onValueChange={(value) => onChange({ ...texts, usage: value })}
           />
           <UsageVerdict check={usageCheck} hasConfig={!!configCheck} />
         </div>
@@ -324,15 +328,13 @@ export default function LinkBuilder({
           <Title level="H4" size="H5" id="examples-config-title">
             Configuration
           </Title>
-          <TextArea
-            className="examples-json"
+          <Textarea
+            className="kpc-input examples-json"
             rows={18}
             value={texts.config}
             placeholder="Empty: the link carries no configuration"
-            accessibleNameRef="examples-config-title"
-            onInput={(event) =>
-              onChange({ ...texts, config: event.target.value })
-            }
+            aria-labelledby="examples-config-title"
+            onValueChange={(value) => onChange({ ...texts, config: value })}
           />
           <ConfigVerdict check={configCheck} usage={usageCheck} />
         </div>

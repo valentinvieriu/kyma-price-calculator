@@ -1,63 +1,60 @@
 import { useAtom } from 'jotai';
 import {
-  SegmentedButton,
-  SegmentedButtonItem,
-  Select,
-  Option,
-} from '@ui5/webcomponents-react';
-import { isMode, MODE_INFO, SWITCHABLE_MODES } from '../../modes/modes';
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@ui-sdk/react/segmented-control';
+import { MODE_INFO, SWITCHABLE_MODES } from '../../modes/modes';
 import { modeAtom } from '../../state/modeState';
+import Select from '../../ui/fields/Select';
+import useMediaQuery from '../common/useMediaQuery';
 
-// Moves between the modes on the same configuration. Modes that are only
-// reached through a link, like the explanation, are never listed.
-export default function ModeSwitch({ slot }: { slot?: string }) {
+const options = SWITCHABLE_MODES.map((value) => ({
+  value,
+  label: MODE_INFO[value].label,
+}));
+
+export default function ModeSwitch({ slot }: { slot: string }) {
   const [mode, setMode] = useAtom(modeAtom);
+  const phone = useMediaQuery('(max-width: 600px)');
+
+  // Linked explanations share the model but never appear in this switch.
+  const choose = (value: string | null) => {
+    const next = SWITCHABLE_MODES.find((option) => option === value);
+    if (!next) return false;
+    setMode(next);
+    return true;
+  };
+
+  if (phone) {
+    return (
+      <Select
+        id="mode-switch"
+        slot={slot}
+        className="mode-select"
+        accessibleName="Calculator mode"
+        options={options}
+        value={mode}
+        onChange={choose}
+      />
+    );
+  }
 
   return (
-    <SegmentedButton
+    <SegmentedControl
       id="mode-switch"
       slot={slot}
-      accessibleName="Calculator mode"
-      onSelectionChange={(event) => {
-        const selected = event.detail.selectedItems[0]?.dataset.mode;
-        if (isMode(selected)) setMode(selected);
+      className="kpc-segments"
+      aria-label="Calculator mode"
+      value={mode}
+      onValueChange={(value, details) => {
+        if (!choose(value)) details.cancel();
       }}
     >
-      {SWITCHABLE_MODES.map((option) => (
-        <SegmentedButtonItem
-          key={option}
-          data-mode={option}
-          selected={option === mode}
-        >
-          {MODE_INFO[option].label}
-        </SegmentedButtonItem>
+      {options.map(({ value, label }) => (
+        <SegmentedControlItem key={value} value={value}>
+          {label}
+        </SegmentedControlItem>
       ))}
-    </SegmentedButton>
-  );
-}
-
-// The same switch for phones, where a segmented button does not fit beside
-// the logo and Fiori uses a select instead.
-export function ModeSelect({ slot }: { slot?: string }) {
-  const [mode, setMode] = useAtom(modeAtom);
-
-  return (
-    <Select
-      id="mode-switch"
-      slot={slot}
-      accessibleName="Calculator mode"
-      // Wide enough for "Advanced".
-      style={{ width: '7.25rem' }}
-      onChange={(event) => {
-        const selected = event.detail.selectedOption?.dataset.mode;
-        if (isMode(selected)) setMode(selected);
-      }}
-    >
-      {SWITCHABLE_MODES.map((option) => (
-        <Option key={option} data-mode={option} selected={option === mode}>
-          {MODE_INFO[option].label}
-        </Option>
-      ))}
-    </Select>
+    </SegmentedControl>
   );
 }

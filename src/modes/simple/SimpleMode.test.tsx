@@ -1,0 +1,195 @@
+// @vitest-environment jsdom
+import type { ReactNode } from 'react';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createAgent } from '@ui-sdk/react/agent';
+import { createStore, Provider } from 'jotai';
+import { afterEach, expect, test, vi } from 'vite-plus/test';
+import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
+import { Notifications } from '../../ui/overlays/Toast';
+import { totalCostsAtom } from '../../state/costState';
+import { formatCU, formatCurrency } from '../../utils/format';
+import { allow, pageAgent } from '../../ui/agent/policy';
+import { guidedAnswersAtom, guidedViewAtom } from './guidedState';
+import SimpleMode from './SimpleMode';
+
+// jsdom has no UI5 layout. Keep the actual controls in the Wizard and footer slots.
+vi.mock('@ui5/webcomponents-react', () => ({
+  ...Object.fromEntries(
+    [
+      'Wizard',
+      'WizardStep',
+      'Title',
+      'Text',
+      'Table',
+      'TableRow',
+      'TableCell',
+      'TableHeaderCell',
+      'TableHeaderRow',
+      'Icon',
+      'MessageStrip',
+      'ObjectStatus',
+    ].map((name) => [name, 'ui5-' + name.toLowerCase()]),
+  ),
+  DynamicPage: ({
+    children,
+    footerArea,
+  }: {
+    children: ReactNode;
+    footerArea?: ReactNode;
+  }) => (
+    <>
+      {children}
+      {footerArea}
+    </>
+  ),
+  Bar: ({
+    startContent,
+    endContent,
+  }: {
+    startContent?: ReactNode;
+    endContent?: ReactNode;
+  }) => (
+    <>
+      {startContent}
+      {endContent}
+    </>
+  ),
+}));
+vi.mock('../../utils/pageScroller', () => ({ scrollPageToTop: vi.fn() }));
+
+const agent = pageAgent(createAgent({ allow }));
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const control = (label: string) =>
+  agent.snapshot().find((item) => item.label === label)!;
+async function change(label: string, value?: string | number) {
+  const { ref } = control(label);
+  const step =
+    value === undefined
+      ? { ref, action: 'press', args: [] }
+      : { ref, action: 'setValue', args: [value] };
+  expect(await agent.act({ steps: [step] })).toMatchObject({ ok: true });
+}
+
+test('Guided choices update the same estimate through Review and Edit', async () => {
+  const store = createStore();
+  const user = userEvent.setup();
+  render(
+    <Provider store={store}>
+      <SimpleMode />
+      <Notifications />
+    </Provider>,
+  );
+  expect(control('Starting point').items).toContainEqual({
+    value: 'cloud-foundry',
+    label: 'I run applications on Cloud Foundry',
+  });
+  await change('Starting point', 'cloud-foundry');
+  const app = screen.getByRole('textbox', { name: 'Name of application 1' });
+  await user.clear(app);
+  await user.type(app, 'private');
+  expect(JSON.stringify(agent.snapshot())).not.toMatch(
+    /private|Paste from Cloud Foundry|Remove|Start Over/,
+  );
+  await change('Instances of application 1', 6);
+  await change('Memory of one instance of application 1', '2048');
+  expect(store.get(guidedAnswersAtom)?.apps[0]).toMatchObject({
+    name: 'private',
+    instances: 6,
+    memoryMb: 2048,
+  });
+  await change('Next Step');
+  await change('Load', '30');
+  await change('Next Step');
+  await change('Data Your Applications Keep on Disk', '250');
+  await change('Kyma Modules', 'minimal');
+  await change('Review');
+  expect(store.get(guidedAnswersAtom)).toMatchObject({
+    peakFactor: 2,
+    loadPercent: 30,
+    dataGib: 250,
+    modules: 'minimal',
+  });
+  expect(store.get(guidedViewAtom)).toBe('result');
+  const total = store.get(totalCostsAtom);
+  expect(control('Current estimate').value).toContain(formatCurrency(total.CC));
+  expect(control('Current estimate').value).toContain(formatCU(total.CU));
+  act(() => store.set(timeConsumptionState, 168));
+  const advanced = control('Current estimate').value;
+  expect(advanced).toContain('week');
+  await user.click(screen.getByRole('button', { name: 'Start Over' }));
+  expect(control('Current estimate')).toBeUndefined();
+  await user.click(await screen.findByRole('button', { name: 'Undo' }));
+  expect(control('Current estimate').value).toBe(advanced);
+  expect(control('Continue in Advanced')).toBeDefined();
+  await change('Use my answers again');
+  expect(store.get(totalCostsAtom)).toEqual(total);
+  await change('Edit: What You Run');
+  expect(store.get(guidedViewAtom)).toBe('form');
+  expect(control('Instances of application 1').value).toBe(6);
+});
+
+test('A phone exposes only the current step and one estimate', async () => {
+  const media = window.matchMedia;
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+    Object.assign(media(query), { matches: query.includes('max-width') }),
+  );
+  const store = createStore();
+  const user = userEvent.setup();
+  render(
+    <Provider store={store}>
+      <SimpleMode />
+    </Provider>,
+  );
+  screen.getByRole('radio', { name: 'I am planning something new' }).focus();
+  await user.keyboard(' ');
+  expect(control('Starting point')).toBeUndefined();
+  expect(control('Load')).toBeUndefined();
+  await change('How to size the applications', 'total');
+  await change('Memory of All Running Instances Together', 48);
+  const estimates = () =>
+    agent.snapshot().filter((item) => item.component === 'estimate');
+  expect(estimates()).toHaveLength(1);
+  const { value } = estimates()[0];
+  expect(value).toContain(formatCurrency(store.get(totalCostsAtom).CC));
+  await change('Your Estimate');
+  expect(estimates().map((item) => item.value)).toEqual([value]);
+  expect(control('Next Step')).toBeUndefined();
+  await user.keyboard('{Escape}');
+  await change('Next Step');
+  expect(control('Load').value).toBe('steady');
+  expect(control('How to size the applications')).toBeUndefined();
+});
+
+test('Cloud Foundry paste stays manual until the reviewed apps are accepted', async () => {
+  const store = createStore();
+  const user = userEvent.setup();
+  render(
+    <Provider store={store}>
+      <SimpleMode />
+    </Provider>,
+  );
+  await change('Starting point', 'cloud-foundry');
+  await user.click(
+    screen.getByRole('button', { name: 'Paste from Cloud Foundry' }),
+  );
+  const input = await screen.findByRole('textbox', {
+    name: 'Your manifest.yml, or the output of cf apps',
+  });
+  await user.click(input);
+  await user.paste(
+    'applications:\n- name: private\n  instances: 4\n  memory: 2G',
+  );
+  expect(agent.snapshot()).toEqual([]);
+  expect(store.get(guidedAnswersAtom)?.apps[0].name).not.toBe('private');
+  await user.click(
+    screen.getByRole('button', { name: 'Use These Applications' }),
+  );
+  expect(store.get(guidedAnswersAtom)?.apps).toEqual([
+    { name: 'private', instances: 4, memoryMb: 2048 },
+  ]);
+});

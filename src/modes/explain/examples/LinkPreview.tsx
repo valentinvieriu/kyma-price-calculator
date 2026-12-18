@@ -31,6 +31,7 @@ export default function LinkPreview({ url }: { url: string }) {
     // oxlint-disable-next-line react/iframe-missing-sandbox
     <iframe
       ref={frame}
+      data-agent-hidden
       className="examples-preview"
       src={src}
       // Copy Link inside the preview writes the clipboard.

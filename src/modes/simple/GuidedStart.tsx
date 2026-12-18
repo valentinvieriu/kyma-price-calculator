@@ -1,12 +1,7 @@
 import { useAtomValue, useSetAtom } from 'jotai';
-import {
-  Link,
-  List,
-  ListItemStandard,
-  MessageStrip,
-  Text,
-  Title,
-} from '@ui5/webcomponents-react';
+import { MessageStrip, Text, Title } from '@ui5/webcomponents-react';
+import Link from '../../ui/actions/Link';
+import GuidedChoice from './GuidedChoice';
 import config from '../../config.json';
 import calculateNodeConfigCosts from '../../calculatorFunctions/nodeConfigCosts/calculateNodeConfigCosts';
 import {
@@ -26,22 +21,23 @@ import {
 } from './guidedState';
 
 const STARTING_POINTS: {
-  origin: GuidedOrigin;
+  value: GuidedOrigin;
   icon: string;
-  title: string;
-  text: string;
+  label: string;
+  description: string;
 }[] = [
   {
-    origin: 'cloud-foundry',
+    value: 'cloud-foundry',
     icon: 'journey-arrive',
-    title: 'I run applications on Cloud Foundry',
-    text: 'Paste your manifest or cf apps output, or list them by hand. We size a Kyma cluster for them.',
+    label: 'I run applications on Cloud Foundry',
+    description:
+      'Paste your manifest or cf apps output, or list them by hand. We size a Kyma cluster for them.',
   },
   {
-    origin: 'new',
+    value: 'new',
     icon: 'lightbulb',
-    title: 'I am planning something new',
-    text: 'Start from a rough idea of what you will run.',
+    label: 'I am planning something new',
+    description: 'Start from a rough idea of what you will run.',
   },
 ];
 
@@ -82,30 +78,13 @@ export function StartingPointStep({
         Tell us what you run on Cloud Foundry, or what you plan to run. You get
         the cluster it needs, drawn to scale, and what it costs per month.
       </Text>
-      <List
-        className="guided-list-choice"
-        selectionMode="Single"
-        separators="Inner"
-        accessibleName="Starting point"
-        onSelectionChange={(event) => {
-          const value = (event.detail.selectedItems[0] as HTMLElement)?.dataset
-            .value as GuidedOrigin | undefined;
-          if (value && value !== origin) onPick(value);
-        }}
-      >
-        {STARTING_POINTS.map(({ origin: value, icon, title, text }) => (
-          <ListItemStandard
-            key={value}
-            data-value={value}
-            icon={icon}
-            description={text}
-            wrappingType="Normal"
-            selected={origin === value}
-          >
-            {title}
-          </ListItemStandard>
-        ))}
-      </List>
+      <GuidedChoice
+        variant="list"
+        label="Starting point"
+        options={STARTING_POINTS}
+        value={origin}
+        onChange={onPick}
+      />
       {hasEstimate && (
         <MessageStrip design="Information" hideCloseButton>
           You already have an estimate of {formatCurrency(total.CC)} per{' '}

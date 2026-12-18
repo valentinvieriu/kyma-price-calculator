@@ -18,7 +18,7 @@ context('Configure a cluster', () => {
     cy.costShouldBe(Step.BASE_ADDITIONAL_NODE_VOLUME_INCREASE);
 
     // Additional worker node pool
-    cy.get('ui5-toolbar-button[text="Add Pool"]').click();
+    cy.contains('button', 'Add Pool').click();
     cy.costShouldBe(Step.WORKER_ADD_NODE);
 
     cy.get('#machine-setup-0-machine-type')
@@ -32,8 +32,9 @@ context('Configure a cluster', () => {
     cy.typeIntoStepInput('machine-setup-0-nodes', 5);
     cy.costShouldBe(Step.WORKER_AUTOSCALER_INCREASE);
 
-    // Storage: values are billed in 32 GiB blocks
-    cy.typeIntoStepInput('gib-quantity-input', 160);
+    // 128 GiB for applications plus 32 GiB included matches the 160 GiB
+    // total capacity in the pricing fixture.
+    cy.typeIntoStepInput('gib-quantity-input', 128);
     cy.costShouldBe(Step.STORAGE_GIB_INCREASE);
 
     cy.typeIntoStepInput('nfs-gib-quantity-input', 160);
@@ -48,19 +49,19 @@ context('Configure a cluster', () => {
     cy.get('#total-cost .value').contains('8.335,35');
 
     cy.get('#export-menu-button').click();
-    cy.get('ui5-menu-item[data-format="CSV"]').click();
+    cy.contains('[role="menuitem"]', 'CSV').click();
     cy.readFile('cypress/downloads/Kyma-Price-Calculations.csv').should(
       'exist',
     );
 
     cy.get('#export-menu-button').click();
-    cy.get('ui5-menu-item[data-format="XLSX"]').click();
+    cy.contains('[role="menuitem"]', 'Excel (XLSX)').click();
     cy.readFile('cypress/downloads/Kyma-Price-Calculations.xlsx').should(
       'exist',
     );
 
     // Back to the default: 3 nodes at a steady load.
-    cy.get('ui5-toolbar-button[text="Reset"]').click();
+    cy.contains('button', 'Reset').click();
     cy.get('#total-cost .value').contains('777,60');
   });
 });
@@ -70,24 +71,20 @@ context('Billing details users can verify', () => {
     cy.visit('/#mode=advanced');
 
     cy.typeIntoStepInput('gib-quantity-input', 33);
-    cy.get('ui5-step-input#gib-quantity-input').should(
-      'have.prop',
-      'value',
-      33,
-    );
-    cy.get('#storage-section').contains('Billed as 64 GiB (2 blocks)');
-    // 2 blocks − 1 free = 1 block × 0.02 × 720 h
-    cy.get('#storage-cost .value').contains('14,40 CU');
+    cy.stepInputText('gib-quantity-input').should('have.value', '33');
+    cy.get('#storage-section').contains('Billed as 96 GiB (3 blocks)');
+    // 33 GiB requested + 32 GiB included → (3 − 1 free) × 0.02 × 720 h
+    cy.get('#storage-cost .value').contains('28,80 CU');
   });
 
   it('accepts a conversion rate with one decimal', () => {
     cy.visit('/#mode=advanced');
 
     cy.typeIntoStepInput('conversion-rate-input', 0.8);
-    cy.get('ui5-step-input#conversion-rate-input').should(
-      'have.prop',
-      'valueState',
-      'None',
+    cy.stepInputText('conversion-rate-input').should(
+      'not.have.attr',
+      'aria-invalid',
+      'true',
     );
 
     // 777.60 CU × 0.80 = 622.08 EUR, CU unchanged
@@ -103,7 +100,7 @@ context('Reset', () => {
     cy.clickStepInputButton('nfs-gib-quantity-input', 'increase');
     cy.stepInputText('nfs-gib-quantity-input').should('have.value', '32');
 
-    cy.get('ui5-toolbar-button[text="Reset"]').click();
+    cy.contains('button', 'Reset').click();
     cy.stepInputText('nfs-gib-quantity-input').should('have.value', '0');
     cy.get('#storage-cost .value').contains('0,00 CU');
   });
@@ -113,6 +110,7 @@ context('Running hours', () => {
   it('can be set from the total with a preset', () => {
     cy.visit('/#mode=advanced');
 
+    cy.selectOption('base-pool-load', 'Daily peaks');
     cy.get('.hours-presets').contains('1 Week').click();
 
     // 5.04 nodes on average (daily peaks) × 0.36 CU/h × 168 h
@@ -127,13 +125,14 @@ context('Resources', () => {
     cy.visit('/#mode=advanced');
 
     cy.typeIntoStepInput('base-pool-volume', 40);
+    cy.contains('#base-pool button', 'How This Pool Is Priced').click();
     cy.get('#base-pool').contains(
       '2 vCPU · 8 GiB RAM · 120 GiB disk (80 GiB included + 40 GiB extra)',
     );
     // Charged for whole blocks: 40 GiB extra is billed as 64 GiB.
     cy.get('#base-pool').contains('3 nodes × 2 blocks (64 GiB)');
 
-    cy.get('ui5-toolbar-button[text="Add Pool"]').click();
+    cy.contains('button', 'Add Pool').click();
     cy.get('#cluster-resources').contains('4');
     cy.get('#cluster-resources').contains('440 GiB');
   });

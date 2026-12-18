@@ -1,5 +1,10 @@
 import { ReactNode, useId, useState } from 'react';
-import { Label } from '@ui5/webcomponents-react';
+import {
+  Field as FieldRoot,
+  FieldDescription,
+  FieldLabel,
+} from '@ui-sdk/react/field';
+import '../../ui/fields/fields.css';
 import HintToggle from './HintToggle';
 import './Field.css';
 
@@ -7,6 +12,7 @@ interface Props {
   label: string;
   htmlFor?: string;
   hint?: ReactNode;
+  hintSubject?: string;
   // Short, value-dependent remark, always visible.
   note?: ReactNode;
   wide?: boolean;
@@ -21,6 +27,7 @@ export default function Field({
   label,
   htmlFor,
   hint,
+  hintSubject = label,
   note,
   wide,
   className,
@@ -30,16 +37,14 @@ export default function Field({
   const hintId = useId();
 
   return (
-    <div
+    <FieldRoot
       className={`field${wide ? ' field--wide' : ''}${className ? ` ${className}` : ''}`}
     >
       <div className="field-label">
-        <Label for={htmlFor} wrappingType="Normal">
-          {label}
-        </Label>
+        <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
         {hint && (
           <HintToggle
-            subject={label}
+            subject={hintSubject}
             open={open}
             controls={hintId}
             onToggle={() => setOpen(!open)}
@@ -47,12 +52,16 @@ export default function Field({
         )}
       </div>
       {children}
-      {note && <div className="field-note">{note}</div>}
-      {hint && open && (
-        <div className="field-hint" id={hintId}>
-          {hint}
-        </div>
+      {note && (
+        <FieldDescription render={<div />} className="field-note">
+          {note}
+        </FieldDescription>
       )}
-    </div>
+      {hint && open && (
+        <FieldDescription render={<div />} className="field-hint" id={hintId}>
+          {hint}
+        </FieldDescription>
+      )}
+    </FieldRoot>
   );
 }

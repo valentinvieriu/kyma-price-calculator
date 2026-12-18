@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { activeTab, SECTIONS, TABS } from './activeSection';
 
-// The strip of tabs and actions (45px) that sticks to the top of the page.
-const STRIP_HEIGHT = 45;
-
 // The tab of the section being read follows the scroll.
 export default function useActiveSection() {
   const [active, setActive] = useState(TABS[0].id);
   const holdUntil = useRef(0);
   useEffect(() => {
+    const strip = document.querySelector('.advanced-strip');
     let scroller: HTMLElement | null = null;
     let frame = 0;
     const update = () => {
@@ -27,7 +25,7 @@ export default function useActiveSection() {
             scroller.scrollTop + scroller.clientHeight >=
             scroller.scrollHeight - 4,
           // The sticky strip covers the top of the scroller.
-          visibleTop: bounds.top + STRIP_HEIGHT,
+          visibleTop: strip?.getBoundingClientRect().bottom ?? bounds.top,
           visibleBottom: bounds.bottom,
           firstTab: SECTIONS[0].tab,
         }),

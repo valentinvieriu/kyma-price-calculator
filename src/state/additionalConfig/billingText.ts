@@ -9,8 +9,9 @@ export const HOUR_PRESETS: readonly { label: string; hours: number }[] = [
   { label: '1 Month', hours: TimeConsumption.Default },
 ];
 
-// Reads the hours of a selected preset button; null when missing or invalid.
-export function presetHours(value: string | undefined): number | null {
-  const hours = Number(value);
-  return hours > 0 ? hours : null;
+// A custom duration belongs in Running Hours, never in the preset group.
+export function presetHours(value: string | null | undefined): number | null {
+  return (
+    HOUR_PRESETS.find((item) => String(item.hours) === value)?.hours ?? null
+  );
 }

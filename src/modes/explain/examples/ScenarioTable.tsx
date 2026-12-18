@@ -1,5 +1,4 @@
 import {
-  Button,
   Table,
   TableCell,
   TableGroupRow,
@@ -7,6 +6,7 @@ import {
   TableHeaderRow,
   TableRow,
 } from '@ui5/webcomponents-react';
+import Button from '../../../ui/actions/Button';
 import { EXAMPLE_GROUPS, EXAMPLES, ExplainExample } from './examples';
 
 // What the link of an example carries, in a few words.
@@ -76,6 +76,7 @@ export default function ScenarioTable({ onEdit, onCopy, onOpen }: Props) {
                 <span className="examples-actions">
                   <Button
                     design="Transparent"
+                    data-agent-hidden
                     accessibleName={`Edit ${example.title}`}
                     onClick={() => onEdit(example)}
                   >
@@ -83,6 +84,7 @@ export default function ScenarioTable({ onEdit, onCopy, onOpen }: Props) {
                   </Button>
                   <Button
                     design="Transparent"
+                    data-agent-hidden
                     accessibleName={`Copy Link of ${example.title}`}
                     onClick={() => onCopy(example)}
                   >
@@ -90,7 +92,7 @@ export default function ScenarioTable({ onEdit, onCopy, onOpen }: Props) {
                   </Button>
                   <Button
                     design="Transparent"
-                    accessibleName={`Open ${example.title}`}
+                    accessibleName={`Open example ${example.title}`}
                     onClick={() => onOpen(example)}
                   >
                     Open

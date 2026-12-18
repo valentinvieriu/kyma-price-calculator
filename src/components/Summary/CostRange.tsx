@@ -1,4 +1,5 @@
-import { ReactNode, useId } from 'react';
+import type { ReactNode } from 'react';
+import { Radio, RadioGroup } from '@ui-sdk/react/radio';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { costRangeAtom } from '../../state/costState';
 import { selectedScenarioAtom } from '../../state/scenarioState';
@@ -42,9 +43,19 @@ interface CostRangeBlockProps {
   children?: ReactNode;
 }
 
-// The presentational part of the range: a track with a marker, and its
-// three figures as a native radio group (the arrow keys work). Read only,
-// the figures are plain text and the marked one is only emphasised.
+function Figure({ figure }: { figure: RangeFigure }) {
+  const { label, value, detail } = figure;
+  return (
+    <>
+      <span className="cost-range-label">{label}</span>
+      <span className="cost-range-value">{value}</span>
+      {detail && <span className="cost-range-detail">{detail}</span>}
+    </>
+  );
+}
+
+// Only Advanced lets the reader inspect a different scenario. A bill or a
+// shared explanation must never offer an edit to the underlying estimate.
 export function CostRangeBlock({
   title,
   aside,
@@ -57,7 +68,6 @@ export function CostRangeBlock({
   onSelect,
   children,
 }: CostRangeBlockProps) {
-  const groupName = useId();
   return (
     <section id="cost-range" className="cost-range" aria-label={ariaLabel}>
       <div className="cost-range-head">
@@ -82,28 +92,43 @@ export function CostRangeBlock({
           />
         </div>
       )}
-      {track && (
-        <fieldset className="cost-range-labels">
-          <legend className="cost-range-legend">{legend}</legend>
-          {figures.map(({ key, id, label, value, detail }) => (
-            <label key={key} id={id} className="cost-range-option">
-              <input
-                type="radio"
-                name={groupName}
-                className="cost-range-input"
-                checked={selected === key}
-                disabled={readOnly}
-                onChange={() => onSelect?.(key)}
-              />
-              <span className="cost-range-card">
-                <span className="cost-range-label">{label}</span>
-                <span className="cost-range-value">{value}</span>
-                {detail && <span className="cost-range-detail">{detail}</span>}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      )}
+      {track &&
+        (readOnly ? (
+          <div className="cost-range-labels">
+            {figures.map((figure) => (
+              <div
+                key={figure.key}
+                id={figure.id}
+                className="cost-range-card"
+                aria-current={figure.key === selected}
+              >
+                <Figure figure={figure} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <RadioGroup
+            className="cost-range-labels"
+            aria-label={legend}
+            value={selected}
+            onValueChange={(key, details) => {
+              if (!key || !figures.some((figure) => figure.key === key))
+                return details.cancel();
+              onSelect?.(key);
+            }}
+          >
+            {figures.map((figure) => (
+              <Radio
+                key={figure.key}
+                id={figure.id}
+                className="cost-range-card"
+                value={figure.key}
+              >
+                <Figure figure={figure} />
+              </Radio>
+            ))}
+          </RadioGroup>
+        ))}
       {children}
     </section>
   );

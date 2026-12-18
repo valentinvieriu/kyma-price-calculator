@@ -1,5 +1,6 @@
 import { useAtomValue } from 'jotai';
-import { Icon, Link, Title } from '@ui5/webcomponents-react';
+import { Icon, Title } from '@ui5/webcomponents-react';
+import Link from '../../ui/actions/Link';
 import HelpLink from '../../components/common/HelpLink';
 import ProvisionRows from '../../components/common/ProvisionRows';
 import { plural } from '../../utils/format';

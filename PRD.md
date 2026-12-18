@@ -55,7 +55,7 @@ mindmap
 **Non-Goals**
 
 - Not an invoice. The invoice remains the reference; Explain says so.
-- No accounts, persistence or server-side storage.
+- No accounts or server-side storage. Estimate links reproduce state. Only the Examples builder retains a draft for the tab.
 - No live metering or connection to a customer's subaccount.
 - No guessing on bad input: unreadable or out-of-range links are refused, not repaired.
 
@@ -70,7 +70,8 @@ flowchart LR
     Tools["Migration tool / AI assistant"] -- "#mode=simple&guide=" --> Guided
     Billing["Billing / cockpit"] -- "#mode=explain&usage=&config=" --> Explain["Explain<br/>read-only"]
     Link -- "#mode=explain&config=" --> Explain
-    Examples["Explain Examples<br/>hidden, internal"] --> Explain
+    Advanced -. "Share (prototype)" .-> Examples["Explain Examples<br/>internal"]
+    Examples --> Explain
 
     subgraph Core["Shared core"]
         Pricing["config.json prices"]
@@ -80,6 +81,8 @@ flowchart LR
     Advanced -.-> Core
     Explain -.-> Core
 ```
+
+On supporting browsers, WebMCP exposes the visible controls and formatted answer through `snapshot`, `query` and `act`. Agents use the same controls and state transitions as people. Reset, removal, clipboard, exports, imports and private data remain manual. The calculator also works without WebMCP.
 
 ### 3.1 Guided (landing mode)
 
@@ -100,7 +103,7 @@ flowchart LR
 
 ### 3.2 Advanced
 
-Every option the pricing model supports, in four tabs: **Node Pools**, **Storage and Services**, **Billing**, **Provisioning**.
+One scrolling configuration page has four section jumps for **Node Pools**, **Storage and Services**, **Billing** and **Provisioning**. All sections stay mounted while the current location changes.
 
 - Multiple worker pools (machine type, VM size, fixed or autoscaling, min and max nodes, expected load, extra disk).
 - Storage (volumes, NFS, snapshots), Redis, running hours, conversion rate.
@@ -109,7 +112,7 @@ Every option the pricing model supports, in four tabs: **Node Pools**, **Storage
 
 ### 3.3 Explain (read-only, link-only)
 
-Not reachable from the calculator UI. Opened by a link that carries an estimate, a bill, or both ([explain-links.md](docs/explain-links.md)).
+A link from a tool or from Examples carries an estimate, a bill, or both ([explain-links.md](docs/explain-links.md)).
 
 | Link carries         | Shows                                                                         |
 | -------------------- | ----------------------------------------------------------------------------- |
@@ -121,7 +124,7 @@ Refuses links that are cut short, use unknown VM sizes, negative quantities, inv
 
 ### 3.4 Explain Examples (internal)
 
-`#mode=explain-examples`: ready-made Explain links for every scenario and refusal case, plus a link builder. Used for development, QA and demos.
+The prototype includes **Explain Examples** in the Advanced Share menu (More Actions on phones). `#mode=explain-examples` provides scenario and refusal links for development, QA and demos. The link builder restores its tab-scoped draft on Back or reload when session storage is available.
 
 ## 4. Personas
 

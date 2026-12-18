@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Panel } from '@ui5/webcomponents-react';
+import Disclosure from '../../components/common/Disclosure';
 import config from '../../config.json';
 import { formatNumber, plural } from '../../utils/format';
 import {
@@ -8,7 +7,6 @@ import {
   KymaModules,
   clusterReservedGib,
 } from '../../calculatorFunctions/sizing/planCluster';
-import '../../components/common/Disclosure.css';
 
 const MIN_MACHINES = config.nodeConfig.AutoScalerMin.Min;
 // The Istio sidecar proxy's request, per pod in an injected namespace.
@@ -30,26 +28,9 @@ export default function ClusterWhy({
 }) {
   const size = plan.vmSize.memoryGib;
   const istio = modules === 'default';
-  const [collapsed, setCollapsed] = useState(true);
 
   return (
-    <Panel
-      collapsed={collapsed}
-      noAnimation
-      accessibleName="Why This Cluster"
-      onToggle={(event) => setCollapsed(event.target.collapsed)}
-      className="cluster-why disclosure"
-      header={
-        <button
-          type="button"
-          className="disclosure-title"
-          aria-expanded={!collapsed}
-          onClick={() => setCollapsed(!collapsed)}
-        >
-          Why This Cluster
-        </button>
-      }
-    >
+    <Disclosure className="cluster-why" title="Why This Cluster">
       <ul className="cluster-why-list">
         <li>
           Sized by memory, the way Cloud Foundry sizes applications. CPU follows
@@ -94,6 +75,6 @@ export default function ClusterWhy({
             : 'This is the largest cluster there is, and it is still not enough.'}
         </li>
       </ul>
-    </Panel>
+    </Disclosure>
   );
 }

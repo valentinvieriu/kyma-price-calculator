@@ -1,6 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '@ui-sdk/core/layer.css';
 import './components/common/tokens.css';
+import './ui/patterns.css';
+import { BrowserTools } from './ui/agent/bridge';
 import './index.css';
 import { ThemeProvider } from '@ui5/webcomponents-react';
 import '@ui5/webcomponents-icons/dist/AllIcons.js';
@@ -10,7 +13,7 @@ import { syncConfigWithUrl } from './state/urlSync';
 import './print.css';
 
 // Restore a shared estimate before the first render, then keep the URL current.
-syncConfigWithUrl(getDefaultStore());
+const stopSync = syncConfigWithUrl(getDefaultStore());
 
 type RootElement = Element | DocumentFragment;
 
@@ -20,7 +23,13 @@ const root = ReactDOM.createRoot(
 root.render(
   <React.StrictMode>
     <ThemeProvider>
+      <BrowserTools />
       <App />
     </ThemeProvider>
   </React.StrictMode>,
 );
+
+import.meta.hot?.dispose(() => {
+  root.unmount();
+  stopSync();
+});

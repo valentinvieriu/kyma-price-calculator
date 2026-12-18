@@ -141,7 +141,7 @@ flowchart TD
 | 🗄️ **Volume snapshots**   | Photocopies in the archive                  |          0.02 CU/h | None                  | Round the **total** up to lockers          |
 | 🧰 **Extra node disk**    | A bigger drawer built into each workstation |          0.02 CU/h | None                  | Round **per machine**, then × machines     |
 
-> ⚠️ **Heads-up for persistent volumes:** the free locker is used by the cluster for its own housekeeping, so the field asks for **total capacity including that 32 GiB**. If your apps need 64 GiB, enter **96 GiB** (3 lockers − 1 free = 2 paid).
+> ⚠️ **Persistent volumes** use one free locker for cluster operations. In Guided and Advanced enter just the **application data**. If your apps need 64 GiB, enter **64 GiB**. The calculator adds the included 32 GiB and stores 96 GiB in the configuration (3 lockers − 1 free = 2 paid).
 
 ### Extra node disk: why it's different
 

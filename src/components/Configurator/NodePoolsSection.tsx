@@ -1,7 +1,8 @@
 import { ANCHORS } from '../anchors';
 import { useEffect, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { MessageStrip, ToolbarButton } from '@ui5/webcomponents-react';
+import { MessageStrip } from '@ui5/webcomponents-react';
+import Button from '../../ui/actions/Button';
 import {
   additionalMachineSetupState,
   baseMachineSetupState,
@@ -41,10 +42,13 @@ export default function NodePoolsSection() {
     addedId.current = null;
     const index = additional.findIndex((m) => m.id === id);
     if (index < 0) return;
-    const panel = `machine-setup-${index}`;
-    scrollToElement(panel, { block: 'center' });
+    const machineType = `machine-setup-${index}-machine-type`;
+    scrollToElement(machineType);
     document
-      .getElementById(`${panel}-machine-type`)
+      .getElementById(machineType)
+      ?.querySelector<HTMLElement>(
+        '[data-slot="segmented-control-item"][data-checked]',
+      )
       ?.focus({ preventScroll: true });
   }, [additional]);
 
@@ -69,13 +73,9 @@ export default function NodePoolsSection() {
       }
       subtotal={subtotal}
       actions={
-        <ToolbarButton
-          icon="add"
-          design="Transparent"
-          overflowPriority="NeverOverflow"
-          text="Add Pool"
-          onClick={add}
-        />
+        <Button icon="add" design="Transparent" onClick={add}>
+          Add Pool
+        </Button>
       }
     >
       <PoolPanel

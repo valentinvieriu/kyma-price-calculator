@@ -1,0 +1,57 @@
+:where(.kpc-dialog) {
+  width: min(34rem, 94vw);
+}
+
+.kpc-dialog {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(var(--visual-viewport-height, 100dvh) - 2rem);
+  max-width: calc(100vw - 2rem);
+  padding: 0;
+  border: none;
+  border-radius: var(--ds-radius-card);
+  background: var(--ds-surface-raised);
+  color: var(--ds-text);
+  box-shadow: var(--ds-shadow-overlay);
+  overflow: hidden;
+}
+
+.kpc-dialog::backdrop {
+  background: var(--ds-backdrop);
+  opacity: var(--ds-backdrop-opacity);
+}
+
+.kpc-dialog-title {
+  color: var(--ds-text-title);
+  font-family: var(--ds-font-bold);
+  font-size: var(--ds-size-h5);
+  font-weight: normal;
+  padding: var(--ds-space-4);
+  margin: 0;
+  border-bottom: 1px solid var(--ds-rule);
+}
+
+.kpc-dialog-body {
+  padding: var(--ds-space-4);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.kpc-dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ds-gap-inline);
+  border-top: 1px solid var(--ds-rule);
+  padding: var(--ds-space-2) var(--ds-space-4);
+}
+
+@media (max-width: 600px) {
+  .kpc-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    height: var(--visual-viewport-height, 100dvh);
+    max-height: var(--visual-viewport-height, 100dvh);
+    border-radius: 0;
+  }
+}

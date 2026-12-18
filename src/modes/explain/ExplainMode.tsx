@@ -1,11 +1,9 @@
 import { ReactNode, useLayoutEffect, useMemo, useState } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import {
-  Button,
   Card,
   DynamicPage,
   IllustratedMessage,
-  Label,
   MessageStrip,
   ObjectStatus,
   Table,
@@ -17,6 +15,8 @@ import {
   Title,
 } from '@ui5/webcomponents-react';
 import '@ui5/webcomponents-fiori/dist/illustrations/UnableToLoad.js';
+import Button from '../../ui/actions/Button';
+import { costRangeViewAtom } from '../../state/breakdown/scenarioOptions';
 import { describeBillingPeriod } from '../../utils/billingPeriod';
 import { useDocumentTitle } from '../../utils/documentTitle';
 import CopyLinkButton from '../../components/PageLayout/CopyLinkButton';
@@ -228,16 +228,6 @@ function ChargeMismatch({ check }: { check: NonNullable<Statement['check']> }) {
   );
 }
 
-// The state of the statement, in the header.
-function StatementStatus({ statement }: { statement: Statement }) {
-  const { state, text } = statementStatus(statement);
-  return (
-    <ObjectStatus state={state} showDefaultIcon>
-      {text}
-    </ObjectStatus>
-  );
-}
-
 // What the bill was charged, when that is not what these prices add up to:
 // one row under the status, the Capacity Units beside the amount.
 function ChargedRow({ charged }: { charged: { cu: string; amount: string } }) {
@@ -335,6 +325,7 @@ function AnswerCard({
 }) {
   const view = statementView(statement);
   const { billed, charged, heroLabel, heroCaption, amount } = view;
+  const status = statementStatus(statement);
   const facts = statement.meta;
   const range = useMemo(
     () =>
@@ -344,12 +335,37 @@ function AnswerCard({
     [billed, cluster, statement],
   );
 
+  // The statement heading, runtime metadata and charge names may be private.
+  // Publish only the formatted figures and period already on the answer card.
+  const estimateRange = useAtomValue(costRangeViewAtom);
+  const figures = billed
+    ? range && !range.fixed
+      ? range.figures
+      : []
+    : canScale
+      ? estimateRange.options
+      : [];
+  const answer = [
+    heroLabel,
+    amount,
+    heroCaption,
+    status.text,
+    ...figures
+      .filter(({ key }) => key === 'min' || key === 'max')
+      .map(({ label, value }) => `${label} ${value}`),
+    charged && `Charged ${charged.amount} · ${charged.cu}`,
+    billed && 'Your invoice remains the reference.',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <Card className="summary explain-answer" accessibleName="Cost answer">
       <div className="summary-body">
         <section className="summary-hero" aria-label={heroLabel}>
           <HeaderKpi
             hero
+            estimate={answer}
             label={heroLabel}
             value={amount}
             caption={heroCaption}
@@ -357,7 +373,9 @@ function AnswerCard({
         </section>
         {billed && (
           <section className="explain-status" aria-label="Status">
-            <StatementStatus statement={statement} />
+            <ObjectStatus state={status.state} showDefaultIcon>
+              {status.text}
+            </ObjectStatus>
             {charged && <ChargedRow charged={charged} />}
           </section>
         )}
@@ -392,6 +410,7 @@ function AnswerCard({
         {facts.length > 0 && (
           <section
             className="explain-block"
+            data-agent-hidden
             aria-labelledby="explain-runtime-title"
           >
             <Title id="explain-runtime-title" level="H2" size="H5">
@@ -456,7 +475,7 @@ export default function ExplainMode() {
       <FloorplanFrame>
         <DynamicPage className="explain-page" hidePinButton>
           <h1 className="visually-hidden">Cost Explanation</h1>
-          <div className="statement-problem">
+          <div className="statement-problem" data-agent-hidden>
             <IllustratedMessage
               name="UnableToLoad"
               titleText="This Link Cannot Be Opened"
@@ -468,7 +487,9 @@ export default function ExplainMode() {
             </IllustratedMessage>
             {details.length > 0 && (
               <div className="statement-problem-details">
-                <Label>Details for whoever created the link</Label>
+                <span className="helper">
+                  Details for whoever created the link
+                </span>
                 <ul className="caption">
                   {details.map((detail) => (
                     <li key={detail}>{detail}</li>
@@ -487,7 +508,10 @@ export default function ExplainMode() {
       <DynamicPage className="explain-page" hidePinButton>
         <div className="explain-layout">
           <div className="page-heading-row">
-            <header className="page-heading">
+            <header
+              className="page-heading"
+              data-agent-hidden={billed || undefined}
+            >
               <Title level="H1" size="H4">
                 {title}
               </Title>
@@ -499,7 +523,10 @@ export default function ExplainMode() {
             <ChargeMismatch check={statement.check} />
           )}
           <div className="page-grid">
-            <div className="page-config">
+            <div
+              className="page-config"
+              data-agent-hidden={billed || undefined}
+            >
               <Section id="charges" title="Charges">
                 <Headline statement={statement} />
                 <Charges statement={statement} />
@@ -525,7 +552,7 @@ export default function ExplainMode() {
               />
             </aside>
           </div>
-          <div className="page-config">
+          <div className="page-config" data-agent-hidden={billed || undefined}>
             {/* One or two rectangles say nothing the charges above do not. */}
             {lineCount >= 3 && (
               <Section

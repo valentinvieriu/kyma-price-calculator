@@ -1,4 +1,3 @@
-import { Label, Text } from '@ui5/webcomponents-react';
 import './LegalDisclaimer.css';
 
 // SAP's other estimators (Discovery Center, Build Runtime) close the page with
@@ -11,8 +10,8 @@ export const LEGAL_DISCLAIMER =
 export default function LegalDisclaimer() {
   return (
     <footer className="legal-disclaimer">
-      <Label className="legal-disclaimer-title">Legal Disclaimer</Label>
-      <Text className="legal-disclaimer-text">{LEGAL_DISCLAIMER}</Text>
+      <strong>Legal Disclaimer</strong>
+      {LEGAL_DISCLAIMER}
     </footer>
   );
 }

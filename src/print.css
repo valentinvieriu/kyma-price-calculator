@@ -35,9 +35,15 @@
     height: auto !important;
   }
 
-  /* Guided's footer holds only its actions. */
-  .floorplan ui5-dynamic-page.guided-page::part(footer) {
+  /* The compact form's only total is in the footer. */
+  .floorplan
+    ui5-dynamic-page.guided-page:not(:has(.guided-footer-price))::part(footer) {
     display: none !important;
+  }
+
+  .guided-footer-price {
+    color: var(--ds-text) !important;
+    text-decoration: none !important;
   }
 
   /* A page that fits its content (Guided) lays it out absolutely inside the
@@ -62,8 +68,16 @@
   .copy-cu,
   .advanced-strip,
   .snackbar,
-  ui5-toast,
-  [slot='footerArea'] ui5-button {
+  .kpc-notifications,
+  .kpc-dialog,
+  .kpc-menu,
+  .section-toolbar,
+  .cost-flow-action,
+  .hint-toggle,
+  [data-slot='number-input-increment'],
+  [data-slot='number-input-decrement'],
+  .guided-footer-actions,
+  .advanced-breakdown-button {
     display: none !important;
   }
 
@@ -80,8 +94,7 @@
   .section,
   .summary,
   .guided-card,
-  .charges tr,
-  .charges li,
+  .charges ui5-table-row,
   .summary-calc-row {
     break-inside: avoid;
   }

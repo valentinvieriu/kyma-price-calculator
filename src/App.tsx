@@ -2,13 +2,15 @@ import { ComponentType, lazy, Suspense } from 'react';
 import { useAtomValue } from 'jotai';
 import { setTheme } from '@ui5/webcomponents-base/dist/config/Theme.js';
 import '@ui5/webcomponents-react/dist/Assets.js';
-import '@ui5/webcomponents-icons/dist/AllIcons.js';
+import { Notifications } from './ui/overlays/Toast';
 import './App.css';
 import './components/PageLayout/Page.css';
 import Navbar from './components/Navigation/Navbar';
 import FloorplanFrame from './components/PageLayout/FloorplanFrame';
 import { Mode } from './modes/modes';
 import { modeAtom } from './state/modeState';
+
+void setTheme('sap_horizon');
 
 // One view per mode, each loaded when it is first opened: a link into the
 // explanation does not download the configurator, and the other way round.
@@ -37,7 +39,7 @@ function PageSkeleton({ mode }: { mode: Mode }) {
               <div className="skeleton-bar skeleton-bar--subtitle" />
             </div>
             <div className="page-grid">
-              <div className="skeleton-column">
+              <div className="kpc-stack">
                 <div className="skeleton-card skeleton-card--tall" />
                 <div className="skeleton-card" />
               </div>
@@ -48,7 +50,7 @@ function PageSkeleton({ mode }: { mode: Mode }) {
           <div className="skeleton-content page-grid">
             {/* Guided: the wizard bar sits in the first column, above the card. */}
             {mode === 'simple' ? (
-              <div className="skeleton-column">
+              <div className="kpc-stack">
                 <div className="skeleton-steps">
                   {[0, 1, 2, 3].map((step) => (
                     <span key={step} className="skeleton-step" />
@@ -68,7 +70,6 @@ function PageSkeleton({ mode }: { mode: Mode }) {
 }
 
 export default function App() {
-  void setTheme('sap_horizon');
   const mode = useAtomValue(modeAtom);
   const View = views[mode];
 
@@ -80,6 +81,7 @@ export default function App() {
           <View />
         </Suspense>
       </main>
+      <Notifications />
     </div>
   );
 }

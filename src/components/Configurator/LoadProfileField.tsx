@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Option, Select } from '@ui5/webcomponents-react';
+import Select from '../../ui/fields/Select';
 import config from '../../config.json';
 import {
   hoursAtMax,
@@ -12,83 +12,72 @@ import NumberInput from '../common/NumberInput';
 
 const CUSTOM = 'custom';
 const { TimeAtMax } = config;
+const options = [
+  ...LOAD_PROFILES.map(({ label, description, percent }) => ({
+    label,
+    description,
+    value: String(percent),
+    additionalText: `${percent} %`,
+  })),
+  { value: CUSTOM, label: 'Custom' },
+];
 
 interface Props {
   id: string;
+  poolTitle: string;
   percent: number;
   hours: number;
   setPercent: (percent: number) => void;
 }
 
-// How busy the pool is, as a profile or a custom share of the time at maximum.
-// The estimate in the summary and the charts uses it.
 export default function LoadProfileField({
   id,
+  poolTitle,
   percent,
   hours,
   setPercent,
 }: Props) {
-  // Picking "Custom" keeps the current share but shows the number field, even
-  // when that share happens to match a profile. External resets (Reset button
-  // or shared link) return the select to the matching profile.
-  const [customPicked, setCustomPicked] = useState(false);
-  const [emitted, setEmitted] = useState(percent);
-  const [previous, setPrevious] = useState(percent);
-  if (percent !== previous) {
-    setPrevious(percent);
-    if (percent !== emitted) {
-      setEmitted(percent);
-      if (loadProfile(percent)) setCustomPicked(false);
-    }
-  }
+  // A custom share can match a preset. Keep editing it until a preset is
+  // chosen or a different share arrives from Reset, Undo or a shared link.
+  const [customShare, setCustomShare] = useState<number | null>(null);
+  if (customShare !== null && customShare !== percent) setCustomShare(null);
   const profile = loadProfile(percent);
-  const isCustom = customPicked || !profile;
+  const isCustom = customShare === percent || !profile;
   const atMax = formatNumber(hoursAtMax(hours, percent), 1);
-
-  const commitPercent = (next: number) => {
-    setEmitted(next);
-    setPercent(next);
-  };
+  const label = `${poolTitle} Estimated Load`;
 
   return (
     <Field
       label="Estimated Load"
       htmlFor={`${id}-load`}
+      hintSubject={label}
       hint="How long the pool runs at its maximum. Billing counts node-hours, so this share sets the estimate between the minimum and the maximum."
       note={`≈ ${atMax} of ${hours} h at maximum`}
     >
       <Select
         id={`${id}-load`}
         className="load-profile-select"
+        accessibleName={label}
+        options={options}
         value={isCustom ? CUSTOM : String(percent)}
-        onChange={(event) => {
-          const value = event.detail.selectedOption.value;
-          setCustomPicked(value === CUSTOM);
-          if (value !== CUSTOM) commitPercent(Number(value));
+        onChange={(value) => {
+          setCustomShare(value === CUSTOM ? percent : null);
+          if (value !== CUSTOM) setPercent(Number(value));
         }}
-      >
-        {LOAD_PROFILES.map((option) => (
-          <Option
-            key={option.percent}
-            value={String(option.percent)}
-            additionalText={`${option.percent} %`}
-            tooltip={option.description}
-          >
-            {option.label}
-          </Option>
-        ))}
-        <Option value={CUSTOM}>Custom</Option>
-      </Select>
+      />
       {isCustom ? (
         <NumberInput
           id={`${id}-load-percent`}
           value={percent}
-          setValue={commitPercent}
+          setValue={(next) => {
+            setCustomShare(next);
+            setPercent(next);
+          }}
           min={TimeAtMax.Min}
           max={TimeAtMax.Max}
           step={TimeAtMax.Step}
           unit="% at maximum"
-          accessibleName="Share of the time at maximum"
+          accessibleName={`${poolTitle} Share of Time at Maximum`}
         />
       ) : (
         <span className="load-profile-description">{profile.description}</span>

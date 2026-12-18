@@ -18,53 +18,49 @@
   align-items: center;
   box-sizing: border-box;
   height: var(--advanced-strip-height);
-  /* The shared inset, so the last button lines up with the side card. At the
-     start it is the first tab's TEXT that lines up with the cards' text: a
-     tab has 1rem of padding of its own (--_ui5_tc_headeritem_padding), a
-     card --kpc-card-pad, and the strip makes up the difference. */
-  padding-inline: calc(var(--kpc-inset) + var(--kpc-card-pad) - 1rem)
-    var(--kpc-inset);
-  background: var(--sapObjectHeader_Background);
-  border-bottom: 1px solid var(--sapObjectHeader_BorderColor);
+  padding-inline: var(--kpc-inset);
+  background: var(--ds-surface-object);
+  border-bottom: 1px solid var(--ds-rule-object);
 }
 
 .advanced-tabs {
   flex: 1;
   min-width: 0;
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
-/* The strip carries the inset and the one rule; the container's own are off. */
-.advanced-tabs::part(tabstrip) {
-  padding-inline: 0;
-  border-bottom: none;
-  /* Its inset rule and drop shadow would double the strip's. */
-  box-shadow: none;
-}
-
-.advanced-actions {
-  /* A width of its own, as wide as Share and Reset: a toolbar that sized
-     itself to its content would stay as narrow as the overflow button once it
-     had overflowed. Pulled out by its 0.5rem padding so the last button lines
-     up with the card's edge. It overflows into "..." when it gets narrower. */
+.advanced-tabs .kpc-button {
   flex: none;
-  width: 13.0625rem;
-  max-width: 50%;
-  margin-inline-end: -0.5rem;
-  /* The strip has the one rule. */
-  border-bottom: none;
+  color: var(--ds-text);
+  padding-inline: var(--ds-space-3);
+  border-radius: 0;
+  outline-offset: -3px;
 }
 
-/* Phones: Share and Reset are in the overflow menu, so only its button. */
-@media (max-width: 600px) {
-  .advanced-actions {
-    width: 3.5rem;
+.advanced-tabs [aria-current='location'] {
+  color: var(--ds-text-accent);
+  box-shadow: inset 0 -3px var(--ds-selected-border);
+}
+
+.advanced-actions.kpc-inline {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+/* Keep destinations in reach just before labels shorten on phones. */
+@media (max-width: 700px) {
+  .advanced-tabs .kpc-button {
+    padding-inline: var(--ds-space-1);
   }
 }
 
 .advanced-content {
   /* Letterboxed on wide screens with the title, tabs and footer: all share
      one inset, so their left and right edges line up. */
-  padding: var(--kpc-stack-gap) var(--kpc-inset) 2rem;
+  padding: var(--kpc-stack-gap) var(--kpc-inset) calc(2 * var(--ds-space-4));
 }
 
 /* The floating footer bar (total and Cost Breakdown) would cover the legal
@@ -85,17 +81,19 @@
     --advanced-side-top: calc(
       var(--advanced-strip-height) + var(--kpc-stack-gap)
     );
-    top: calc(var(--advanced-side-top) - 0.5rem);
+    top: calc(var(--advanced-side-top) - var(--ds-space-2));
     max-height: calc(
-      100dvh - var(--shell-height) - var(--advanced-side-top) - 0.5rem
+      100dvh - var(--shell-height) - var(--advanced-side-top) -
+        var(--ds-space-2)
     );
     overflow-y: auto;
-    padding: 0.5rem;
-    margin: -0.5rem;
+    padding: var(--ds-space-2);
+    margin: calc(-1 * var(--ds-space-2));
   }
 }
 
-/* Jumps land below the sticky strip, with a gap. */
+/* Keep section jumps and controls reached with Shift+Tab below the strip. */
+.advanced-content :is(button, input, a),
 .advanced-page section[id],
 .advanced-page #assumptions {
   scroll-margin-top: calc(var(--advanced-strip-height) + var(--kpc-stack-gap));
@@ -103,6 +101,17 @@
 
 /* The total in the footer of a narrow screen. */
 .advanced-footer-price {
-  font-family: var(--sapFontBoldFamily);
+  font-family: var(--ds-font-bold);
   font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  white-space: normal;
+}
+
+@media (max-width: 400px) {
+  .advanced-footer-price {
+    font-size: var(--ds-size-small);
+  }
+  .advanced-page .advanced-breakdown-button {
+    padding-inline: var(--ds-space-2);
+  }
 }

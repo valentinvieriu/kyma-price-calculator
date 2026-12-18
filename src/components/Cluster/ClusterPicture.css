@@ -36,14 +36,14 @@
   flex-direction: column-reverse;
   height: var(--machine-height);
   border: 1.5px solid var(--kpc-machine-border);
-  border-radius: 0.5rem;
-  background: var(--sapTile_Background, #fff);
+  border-radius: var(--kpc-inner-radius);
+  background: var(--ds-surface-raised);
   overflow: hidden;
 }
 
 .cluster--small .cluster-machine-body {
   border-width: 1px;
-  border-radius: 0.25rem;
+  border-radius: var(--kpc-track-radius);
 }
 
 /* Hatched: the share the system keeps, not yours to use. */
@@ -64,7 +64,7 @@
   justify-content: center;
   min-height: 2px;
   background: var(--part-color);
-  outline: 1px solid var(--sapTile_Background, #fff);
+  outline: 1px solid var(--ds-surface-raised);
   outline-offset: -1px;
   overflow: hidden;
 }
@@ -82,8 +82,8 @@
 .cluster-part-label {
   padding: 0 0.25rem;
   color: var(--part-text);
-  font-family: var(--sapFontBoldFamily);
-  font-size: var(--sapFontSmallSize);
+  font-family: var(--ds-font-bold);
+  font-size: var(--ds-size-small);
   line-height: 1.1;
   text-align: center;
   white-space: nowrap;
@@ -91,8 +91,8 @@
 }
 
 .cluster-machine-caption {
-  color: var(--sapContent_LabelColor);
-  font-size: var(--sapFontSmallSize);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-size-small);
   font-variant-numeric: tabular-nums;
   text-align: center;
   white-space: nowrap;
@@ -115,8 +115,8 @@
 .cluster-more {
   align-self: center;
   grid-column: span 3;
-  color: var(--sapContent_LabelColor);
-  font-size: var(--sapFontSmallSize);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-size-small);
   white-space: nowrap;
 }
 
@@ -144,7 +144,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--sapFontSmallSize);
+  font-size: var(--ds-size-small);
 }
 
 .cluster-legend li {
@@ -157,7 +157,7 @@
   flex: none;
   width: 0.75rem;
   height: 0.75rem;
-  border-radius: 0.1875rem;
+  border-radius: var(--kpc-dot-radius);
   background: var(--part-color);
 }
 

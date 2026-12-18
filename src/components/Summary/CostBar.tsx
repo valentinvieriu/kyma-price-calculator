@@ -1,6 +1,7 @@
 import { CSSProperties, useState } from 'react';
 import { useAtomValue } from 'jotai';
-import { Bar, Button, Dialog } from '@ui5/webcomponents-react';
+import Button from '../../ui/actions/Button';
+import Dialog from '../../ui/overlays/Dialog';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
 import { formatCost, formatCurrency, formatPercent } from '../../utils/format';
 import useMediaQuery from '../common/useMediaQuery';
@@ -44,20 +45,6 @@ export function CostFlowAction() {
         initialFocus="cost-flow-close"
         headerText={TITLE}
         onClose={() => setOpen(false)}
-        footer={
-          <Bar
-            design="Footer"
-            endContent={
-              <Button
-                id="cost-flow-close"
-                design="Emphasized"
-                onClick={() => setOpen(false)}
-              >
-                Close
-              </Button>
-            }
-          />
-        }
       >
         {open && <CostSankey detail="full" dense />}
       </Dialog>

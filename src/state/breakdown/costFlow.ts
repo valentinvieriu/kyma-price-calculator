@@ -10,12 +10,12 @@ import type {
   SankeyNodeInput,
 } from '../../components/Summary/sankeyLayout';
 
-export const TOTAL_COLOR = 'var(--sapNeutralColor, #788fa6)';
-export const PAY_COLOR = 'var(--sapBrandColor, #0070f2)';
-export const DISCOUNT_COLOR = 'var(--sapPositiveColor, #256f3a)';
+export const TOTAL_COLOR = 'var(--kpc-cost-total)';
+export const PAY_COLOR = 'var(--kpc-cost-pay)';
+export const DISCOUNT_COLOR = 'var(--kpc-cost-discount)';
 // The bands into those nodes: a lighter step of the same palette hue.
-const PAY_LINK_COLOR = 'var(--sapChart_Sequence_1_Plus2, #62b3ff)';
-const DISCOUNT_LINK_COLOR = 'var(--sapChart_Sequence_Good_Plus2, #7fd09a)';
+const PAY_LINK_COLOR = 'var(--kpc-cost-pay-link)';
+const DISCOUNT_LINK_COLOR = 'var(--kpc-cost-discount-link)';
 
 export interface CostFlowInput {
   groups: CostLineGroup[];

@@ -1,28 +1,20 @@
-:root {
-  /* Fixed shell bar height, and where content below it starts (shell bar + gap); shared
-     by the .App margin, the sticky panel's `top` and jump targets so they can't desync. */
-  --shell-height: 3.25rem;
-  --page-top-offset: calc(var(--shell-height) + 20px);
-}
-
 /* Horizon's page canvas: cards stand out against it without extra borders. */
 body {
   margin: 0;
-  background: var(--sapBackgroundColor);
-  color: var(--sapTextColor);
-  font-family: var(--sapFontFamily);
-  font-size: var(--sapFontSize);
+  background: var(--ds-canvas);
+  color: var(--ds-text);
+  font-family: var(--ds-font);
+  font-size: var(--ds-size-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 code {
-  font-family:
-    source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+  font-family: var(--ds-font-mono);
 }
 
 * {
   box-sizing: border-box;
-  scrollbar-color: var(--sapScrollBar_FaceColor) transparent;
+  scrollbar-color: var(--ds-scrollbar) transparent;
   -webkit-overflow-scrolling: touch;
 }

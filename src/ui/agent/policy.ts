@@ -1,0 +1,171 @@
+import type {
+  AgentAction,
+  AgentComponent,
+  createAgent,
+} from '@ui-sdk/react/agent';
+import { getDefaultStore } from 'jotai';
+import { modeAtom } from '../../state/modeState';
+
+type Agent = ReturnType<typeof createAgent>;
+
+// Restrict press to the resolved button. A press on a parent can also find
+// destructive menu items and submit buttons inside a dialog.
+const buttons = new Set([
+  'Go to Node Pools',
+  'Go to Storage and Services',
+  'Go to Billing',
+  'Go to Provisioning',
+  'Go to Running Hours',
+  'Go to Conversion Rate',
+  'Assumptions and Notes',
+  'Previous Step',
+  'Previous',
+  'Next Step',
+  'Review',
+  'Edit',
+  'Edit: What You Run',
+  'Edit: Busy Times',
+  'Edit: Data',
+  'Edit: Kyma Modules',
+  'Edit: Kyma Redis (Legacy)',
+  'Add Application',
+  'Keep it and open Advanced',
+  'Continue in Advanced',
+  'Use my answers again',
+  'Your Estimate',
+  'Cost Breakdown',
+  'Cost Flow',
+  'Add Pool',
+  'Close',
+]);
+
+function supported(component: string, label: string, action: string) {
+  const mode = getDefaultStore().get(modeAtom);
+  if (mode === 'explain') return false;
+  if (mode === 'explain-examples') {
+    return (
+      component === 'button' &&
+      action === 'press' &&
+      label.startsWith('Open example ')
+    );
+  }
+  switch (component) {
+    case 'button':
+      return (
+        action === 'press' && (buttons.has(label) || label.startsWith('About '))
+      );
+    case 'select':
+      return action === 'setValue' || action === 'setOpen';
+    case 'radio':
+    case 'segmented-control':
+    case 'number-input':
+      return action === 'setValue';
+    case 'collapsible':
+    case 'dialog':
+      return action === 'setOpen';
+    default:
+      return false;
+  }
+}
+
+export function allow({
+  component,
+  label,
+  action,
+  args,
+  confirm,
+}: AgentAction) {
+  if (confirm !== undefined || !label || !supported(component, label, action))
+    return false;
+  if (action === 'press') return args.length === 0;
+  if (args.length !== 1) return false;
+  const [value] = args;
+  if (action === 'setOpen')
+    return typeof value === 'boolean' && (component !== 'dialog' || !value);
+  if (component === 'number-input')
+    return typeof value === 'number' && Number.isFinite(value);
+  // Controlled choices validate membership against their live enabled options.
+  return typeof value === 'string';
+}
+
+// Return an explicit projection. The bridge also knows row text, dialog
+// contents, source paths and values from controls on previous pages.
+function visible(entries: AgentComponent[]): AgentComponent[] {
+  return entries.flatMap((entry) => {
+    const {
+      ref,
+      component,
+      label,
+      actions,
+      items,
+      value,
+      open,
+      min,
+      max,
+      step,
+      more,
+    } = entry;
+    if (
+      !label ||
+      entry.disabled ||
+      entry.offPage ||
+      entry.confirm !== undefined
+    )
+      return [];
+    if (component === 'dialog' && !open) return [];
+    const permitted = actions.filter((action) =>
+      supported(component, label, action),
+    );
+    if (!permitted.length && component !== 'estimate') return [];
+    return [
+      {
+        ref,
+        component,
+        label,
+        actions: permitted,
+        items,
+        value,
+        open,
+        min,
+        max,
+        step,
+        more,
+      },
+    ];
+  });
+}
+
+export function pageAgent(agent: Agent): Agent {
+  const snapshot = () => visible(agent.snapshot());
+  return {
+    ...agent,
+    snapshot,
+    async query(input) {
+      if (input?.closed) return { error: 'Open the section first.' };
+      const result = await agent.query(input);
+      return Array.isArray(result)
+        ? visible(result)
+        : { error: 'Query a visible control by ref.' };
+    },
+    async act(input, options) {
+      const result = await agent.act(input, options);
+      const current = snapshot();
+      const appeared = new Set(result.appeared.map(({ ref }) => ref));
+      return {
+        ok: result.ok,
+        error: result.error && {
+          step: result.error.step,
+          message:
+            'Action failed. Check the current controls and arguments. Earlier steps still apply.',
+        },
+        steps: result.steps.map(({ step, ref }) => ({ step, ref })),
+        appeared: current.filter(({ ref }) => appeared.has(ref)),
+        values: Object.fromEntries(
+          current
+            .filter((item) => item.value != null)
+            .map((item) => [item.ref, item.value]),
+        ),
+      };
+    },
+  };
+}

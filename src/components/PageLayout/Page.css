@@ -2,7 +2,7 @@
 .page {
   max-width: var(--kpc-page-max);
   margin: 0 auto;
-  padding: 1.5rem var(--kpc-gutter) 2rem;
+  padding: var(--ds-space-6) var(--kpc-gutter) 2rem;
 }
 
 .page-grid {
@@ -32,11 +32,11 @@
 .page-heading {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--ds-space-1);
 }
 
 .page-heading-subline {
-  color: var(--sapContent_LabelColor);
+  color: var(--ds-text-muted);
 }
 
 /* The heading with an action at the end of its line (Copy Link): the text
@@ -45,7 +45,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
+  gap: var(--ds-gap-inline) var(--ds-gap-stack);
 }
 
 .page-heading-row > .page-heading {
@@ -53,20 +53,14 @@
   min-width: 0;
 }
 
-/* The cards of the advanced mode look like those of the other modes. */
-.section,
 .summary {
   border-radius: var(--kpc-card-radius);
   box-shadow: var(--kpc-card-shadow);
 }
 
-.summary {
-  box-shadow: var(--kpc-card-shadow);
-}
-
 @media (max-width: 960px) {
   .page {
-    padding: 1rem var(--kpc-gutter) 6rem;
+    padding: var(--ds-space-4) var(--kpc-gutter) 6rem;
   }
 
   .page-grid {
@@ -81,4 +75,10 @@
 /* Keep in-page jump targets clear of the fixed navigation bar. */
 main [id] {
   scroll-margin-top: var(--page-top-offset);
+}
+
+.section:focus-visible,
+.assumptions:focus-visible {
+  outline: var(--kpc-focus-ring);
+  outline-offset: 2px;
 }

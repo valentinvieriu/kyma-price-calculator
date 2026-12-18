@@ -2,23 +2,13 @@
 .legal-disclaimer {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--ds-space-1);
   grid-column: 1 / -1;
   min-width: 0;
-  padding-block: 0.5rem;
-  font-size: var(--sapFontSmallSize);
-  color: var(--sapContent_LabelColor);
-}
-
-.legal-disclaimer-title,
-.legal-disclaimer-text {
-  font-size: var(--sapFontSmallSize);
-  color: var(--sapContent_LabelColor);
+  padding-block: var(--ds-space-2);
+  font-size: var(--ds-size-small);
+  color: var(--ds-text-muted);
   line-height: 1.4;
-}
-
-.legal-disclaimer-title {
-  font-weight: bold;
 }
 
 @media print {

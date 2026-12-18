@@ -15,17 +15,17 @@
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
-  padding-block: 0.25rem;
+  padding-block: var(--ds-space-1);
 }
 
 .examples-what strong {
-  font-family: var(--sapFontBoldFamily);
+  font-family: var(--ds-font-bold);
   font-weight: normal;
 }
 
 .examples-what span {
-  color: var(--sapContent_LabelColor);
-  font-size: var(--sapFontSmallSize);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-size-small);
   line-height: 1.4;
 }
 
@@ -33,7 +33,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 0.25rem;
+  gap: var(--ds-space-1);
 }
 
 /* ---- Link builder ---- */
@@ -41,70 +41,110 @@
 .examples-builder {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--ds-space-6);
 }
 
 /* The quick controls: the scenario on its own row, then two columns. */
 .examples-controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem 1.5rem;
+  gap: var(--ds-space-4) var(--ds-space-6);
   max-width: 64rem;
 }
 
-.examples-controls ui5-select {
+.examples-controls .kpc-select {
   width: min(100%, 36rem);
 }
 
-.examples-pair {
+.examples-date {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  max-width: 100%;
 }
 
-.examples-pair ui5-date-picker {
-  width: 10rem;
+.examples-date .kpc-input {
+  width: 8rem;
+}
+
+.examples-date [data-invalid] {
+  border-color: var(--ds-negative);
+}
+
+.examples-calendar {
+  max-width: var(--available-width);
+  max-height: var(--available-height);
+  overflow: auto;
+  padding: var(--ds-space-2);
+  background: var(--ds-surface-raised);
+  color: var(--ds-text);
+  border: 1px solid var(--ds-rule-group);
+  border-radius: var(--ds-radius-control);
+  box-shadow: var(--ds-shadow-overlay);
+}
+
+.examples-calendar .kpc-inline {
+  justify-content: space-between;
+}
+
+.examples-calendar [data-slot='calendar-day'] {
+  width: var(--ds-control-height);
+  height: var(--ds-control-height);
+  text-align: center;
+  border-radius: var(--ds-radius-small);
+  cursor: pointer;
+}
+
+.examples-calendar [data-outside] {
+  color: var(--ds-text-muted);
+}
+
+.examples-calendar [data-today] {
+  font-family: var(--ds-font-bold);
+}
+
+.examples-calendar [data-slot='calendar-day']:hover {
+  background: var(--ds-hover);
+}
+
+.examples-calendar [data-slot='calendar-day'][data-selected] {
+  background: var(--ds-selected);
+  color: var(--ds-text-accent);
+}
+
+.examples-calendar [data-slot='calendar-day']:focus-visible {
+  outline: var(--kpc-focus-ring);
+  outline-offset: -2px;
 }
 
 .examples-editors {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem;
+  gap: var(--ds-space-6);
   align-items: start;
 }
 
 .examples-editor {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--ds-space-2);
   min-width: 0;
 }
 
-.examples-json {
+.kpc-input.examples-json,
+.kpc-input.examples-link {
   width: 100%;
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-size-small);
 }
 
-.examples-json::part(textarea) {
-  font-family: var(--sapFontMonoFamily, monospace);
-  font-size: var(--sapFontSmallSize);
+.kpc-input.examples-json {
   line-height: 1.45;
+  resize: vertical;
 }
 
 .examples-details {
-  margin: 0.25rem 0 0;
-  padding-inline-start: 1.25rem;
-}
-
-/* ---- Result ---- */
-
-.examples-link {
-  width: 100%;
-}
-
-.examples-link::part(input) {
-  font-family: var(--sapFontMonoFamily, monospace);
-  font-size: var(--sapFontSmallSize);
+  margin: var(--ds-space-1) 0 0;
+  padding-inline-start: var(--ds-space-5);
 }
 
 /* Tall enough for the answer card and the first charges of the page. */
@@ -112,9 +152,9 @@
   display: block;
   width: 100%;
   height: 56rem;
-  border: 1px solid var(--sapGroup_ContentBorderColor);
+  border: 1px solid var(--ds-rule-group);
   border-radius: var(--kpc-inner-radius);
-  background: var(--sapBackgroundColor);
+  background: var(--ds-canvas);
 }
 
 @media (max-width: 960px) {

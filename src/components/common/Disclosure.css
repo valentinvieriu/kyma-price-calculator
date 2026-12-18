@@ -1,34 +1,45 @@
-/* A collapsible row inside a card, not a rounded box of its own: the title
-   sits on one line and the content follows without borders. */
-.disclosure {
-  border-radius: 0;
-  box-shadow: none;
-  background: none;
-}
-
-.disclosure::part(header) {
-  /* The chevron's box has an inset of its own; pull it out so the title
-     starts on the card's text edge. */
-  margin-inline-start: -0.875rem;
-  padding-inline: 0;
-  min-height: 2.5rem;
-  border-bottom: none;
-  border-radius: 0;
-}
-
-.disclosure::part(content) {
-  padding-inline: 0;
-  background: none;
-  border-top: none;
-}
-
-/* The title of a disclosure, the same 14px bold label in every card. */
 .disclosure-title {
   padding: 0;
   background: none;
   border: none;
-  font-family: var(--sapFontBoldFamily);
-  font-size: var(--sapFontSize);
-  color: var(--sapTextColor);
+  font-family: var(--ds-font-bold);
+  font-size: var(--ds-size-body);
+  color: var(--ds-text);
   cursor: pointer;
+}
+
+.disclosure-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ds-gap-inline);
+  margin: 0;
+}
+
+.disclosure [data-slot='collapsible-trigger'] {
+  display: inline-flex;
+  gap: var(--ds-gap-inline);
+  align-items: center;
+  text-align: start;
+  min-height: var(--ds-control-height);
+  border-radius: var(--ds-radius-control);
+}
+
+.disclosure [data-slot='collapsible-trigger']:hover {
+  color: var(--ds-action-hover-text);
+}
+
+.disclosure [data-slot='collapsible-trigger']:focus-visible {
+  outline: var(--kpc-focus-ring);
+  outline-offset: 1px;
+}
+
+.disclosure-title ui5-icon {
+  flex: none;
+  color: var(--ds-action);
+  transition: transform var(--ds-motion-fast);
+}
+
+.disclosure-title[data-open] ui5-icon {
+  transform: rotate(90deg);
 }

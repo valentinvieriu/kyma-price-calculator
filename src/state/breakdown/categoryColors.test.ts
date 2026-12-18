@@ -4,17 +4,15 @@ import { BASE_STEP, categoryShade, LIGHTEST_STEP } from './categoryColors';
 describe('categoryShade', () => {
   test('the base step is the plain sequence colour', () => {
     expect(categoryShade('storage', BASE_STEP)).toBe(
-      'var(--sapChart_Sequence_2)',
+      'var(--kpc-cost-storage-2)',
     );
   });
 
-  test('lighter steps use the Plus tokens, darker ones the Minus tokens', () => {
+  test('lighter steps have higher numbers than the darkest shade', () => {
     expect(categoryShade('nodes', BASE_STEP + 1)).toBe(
-      'var(--sapChart_Sequence_1_Plus1)',
+      'var(--kpc-cost-nodes-3)',
     );
-    expect(categoryShade('services', 0)).toBe(
-      'var(--sapChart_Sequence_3_Minus2)',
-    );
+    expect(categoryShade('services', 0)).toBe('var(--kpc-cost-services-0)');
   });
 
   test('steps beyond the ladder stick to its ends', () => {

@@ -1,7 +1,7 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--ds-gap-inline);
   min-width: 0;
 }
 
@@ -12,23 +12,24 @@
 .field-label {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--ds-space-1);
+  color: var(--ds-text-muted);
 }
 
 .field-hint {
-  color: var(--sapContent_LabelColor);
-  font-size: var(--sapFontSmallSize);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-size-small);
   line-height: 1.4;
 }
 
 .field-note {
-  color: var(--sapTextColor);
-  font-size: var(--sapFontSmallSize);
-  font-family: var(--sapFontBoldFamily);
+  color: var(--ds-text);
+  font-size: var(--ds-size-small);
+  font-family: var(--ds-font-bold);
 }
 
 /* Documentation links inside explanatory text match its size. */
-.field-hint ui5-link,
-.storage-row-description ui5-link {
-  font-size: var(--sapFontSmallSize);
+.field-hint a,
+.storage-row-description a {
+  font-size: var(--ds-size-small);
 }

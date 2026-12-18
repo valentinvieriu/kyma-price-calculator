@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Toast } from '@ui5/webcomponents-react';
+import Button from '../../ui/actions/Button';
+import Toast from '../../ui/overlays/Toast';
 import { copyText } from '../../utils/clipboard';
 import { formatNumber, wholeCapacityUnits } from '../../utils/format';
 
@@ -21,16 +22,15 @@ export default function CopyCuButton({ cu }: { cu: number }) {
   return (
     <>
       <Button
+        data-agent-hidden
         className="copy-cu"
         design="Transparent"
         icon="copy"
-        tooltip="Copy Capacity Units"
+        compact
         accessibleName="Copy Capacity Units"
-        onClick={() => void copy()}
+        onClick={copy}
       />
-      <Toast open={toast !== null} onClose={() => setToast(null)}>
-        {toast}
-      </Toast>
+      <Toast message={toast} onClose={() => setToast(null)} />
     </>
   );
 }

@@ -1,26 +1,19 @@
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from 'react';
 import { useAtomValue } from 'jotai';
+import { Input } from '@ui-sdk/react/input';
+import Button from '../../ui/actions/Button';
+import Select from '../../ui/fields/Select';
+import Field from '../../components/common/Field';
+import GuidedChoice from './GuidedChoice';
+import scrollToElement from '../../utils/scrollTo';
 import {
-  Button,
-  Input,
-  Label,
-  List,
-  ListItemStandard,
   MessageStrip,
-  Option,
-  RadioButton,
-  SegmentedButton,
-  SegmentedButtonItem,
-  Select,
   Table,
   TableCell,
   TableHeaderCell,
   TableHeaderRow,
   TableRow,
   Text,
-  Toolbar,
-  ToolbarButton,
-  ToolbarSpacer,
   Title,
 } from '@ui5/webcomponents-react';
 import config from '../../config.json';
@@ -59,20 +52,51 @@ import ImportDialog from './ImportDialog';
 
 const tiers = config.RedisCosts.Tiers;
 const DATA_CHOICES_GIB = [0, 50, 100, 250, 500];
+const DATA_OPTIONS = [
+  ...DATA_CHOICES_GIB.map((gib) => ({
+    value: String(gib),
+    label: gib === 0 ? 'None' : `${gib} GiB`,
+  })),
+  { value: 'other', label: 'Other' },
+];
+const LOAD_OPTIONS = LOAD_PROFILES.map(({ label, percent, description }) => ({
+  label,
+  value: percent ? String(percent) : 'steady',
+  description: percent
+    ? description
+    : 'About the same load around the clock. The cluster keeps one size.',
+}));
+const TOTAL_MEMORY_LABEL = 'Memory of All Running Instances Together';
+const MEMORY_OPTIONS = MEMORY_OPTIONS_MB.map((mb) => ({
+  value: String(mb),
+  label: memoryLabel(mb),
+}));
+const PEAK_LABEL = 'How Much Capacity Does a Peak Need, Compared with Normal?';
+const DATA_LABEL = 'Data Your Applications Keep on Disk';
+const MODULE_LABEL = 'Kyma Modules';
+const REDIS_LABEL = 'Redis Cache Provisioned by Kyma (Legacy)';
 
 interface StepProps {
   answers: GuidedAnswers;
   answer: (changes: Partial<GuidedAnswers>) => void;
 }
 
-// The value of the segment or list item a selection event reports.
-const chosen = (items: HTMLElement[]) => items[0]?.dataset.value;
-
 // Step 2: what runs. A list like the one Cloud Foundry shows, or just the
 // total for those who only know that.
 export function AppsStep({ answers, answer }: StepProps) {
   const { apps } = answers;
   const [importing, setImporting] = useState(false);
+  // Keys stay out of public answers. Recycle a removed key only after
+  // the retained rows so their focused inputs keep their identity.
+  const [rowKeys, setRowKeys] = useState(() =>
+    Array.from({ length: GUIDED_LIMITS.apps }, (_, i) => `application-${i}`),
+  );
+  const remove = (index: number) => {
+    const keys = [...rowKeys];
+    keys.push(...keys.splice(index, 1));
+    setRowKeys(keys);
+    answer({ apps: apps.filter((_, i) => i !== index) });
+  };
   // On a phone the toolbar keeps the import's text and Add shrinks to its icon.
   const narrow = useMediaQuery('(max-width: 600px)');
   const fromCloudFoundry = answers.origin === 'cloud-foundry';
@@ -91,37 +115,28 @@ export function AppsStep({ answers, answer }: StepProps) {
           ? 'One line per application, as Cloud Foundry runs it today: cf app <name> shows its instances and memory.'
           : 'One line per application or service you plan to run. Rough numbers are fine.'}
       </Text>
-      <SegmentedButton
-        accessibleName="How to size the applications"
-        onSelectionChange={(event) => {
-          const changes = sizingChange(
-            answers,
-            chosen(event.detail.selectedItems),
-          );
+      <GuidedChoice
+        label="How to size the applications"
+        options={[
+          { value: 'apps', label: 'List Applications' },
+          { value: 'total', label: 'Total Memory' },
+        ]}
+        value={answers.sizing}
+        onChange={(value) => {
+          const changes = sizingChange(answers, value);
           if (changes) answer(changes);
         }}
-      >
-        <SegmentedButtonItem
-          data-value="apps"
-          selected={answers.sizing === 'apps'}
-        >
-          List Applications
-        </SegmentedButtonItem>
-        <SegmentedButtonItem
-          data-value="total"
-          selected={answers.sizing === 'total'}
-        >
-          Total Memory
-        </SegmentedButtonItem>
-      </SegmentedButton>
+      />
 
       {answers.sizing === 'total' ? (
-        <div className="guided-field">
-          <Label for="guided-memory">
-            Memory of All Running Instances Together
-          </Label>
+        <Field
+          className="guided-field"
+          label={TOTAL_MEMORY_LABEL}
+          htmlFor="guided-memory"
+        >
           <NumberInput
             id="guided-memory"
+            accessibleName={TOTAL_MEMORY_LABEL}
             value={answers.memoryGib}
             setValue={(memoryGib) => answer({ memoryGib })}
             min={GUIDED_LIMITS.memoryGib.min}
@@ -129,9 +144,8 @@ export function AppsStep({ answers, answer }: StepProps) {
             step={8}
             snapStep={GUIDED_LIMITS.memoryGib.step}
             unit="GiB in total"
-            accessibleName="Memory your applications use in total"
           />
-        </div>
+        </Field>
       ) : (
         <>
           {isExample(answers) && (
@@ -142,30 +156,25 @@ export function AppsStep({ answers, answer }: StepProps) {
             </MessageStrip>
           )}
           <div className="guided-table">
-            <Toolbar
-              design="Solid"
-              accessibleName="Applications actions"
-              className="guided-table-toolbar"
-            >
+            <div className="guided-table-toolbar kpc-inline">
               <Title level="H3" size="H6" className="guided-table-title">
                 {`Applications (${apps.length})`}
               </Title>
-              <ToolbarSpacer />
               {fromCloudFoundry && (
-                <ToolbarButton
+                <Button
                   icon="upload"
-                  design="Default"
-                  text={narrow ? 'Paste' : 'Paste from Cloud Foundry'}
-                  tooltip="Paste from Cloud Foundry"
+                  title="Paste from Cloud Foundry"
                   accessibleName="Paste from Cloud Foundry"
                   onClick={() => setImporting(true)}
-                />
+                  data-agent-hidden
+                >
+                  {narrow ? 'Paste' : 'Paste from Cloud Foundry'}
+                </Button>
               )}
-              <ToolbarButton
+              <Button
                 icon="add"
                 design="Transparent"
-                text={narrow ? undefined : 'Add'}
-                tooltip="Add Application"
+                title="Add Application"
                 accessibleName="Add Application"
                 disabled={apps.length >= GUIDED_LIMITS.apps}
                 onClick={() =>
@@ -173,8 +182,10 @@ export function AppsStep({ answers, answer }: StepProps) {
                     apps: [...apps, { name: '', instances: 1, memoryMb: 1024 }],
                   })
                 }
-              />
-            </Toolbar>
+              >
+                {!narrow && 'Add'}
+              </Button>
+            </div>
             <Table
               accessibleName="Applications"
               overflowMode="Popin"
@@ -196,14 +207,14 @@ export function AppsStep({ answers, answer }: StepProps) {
                   >
                     Total
                   </TableHeaderCell>
-                  <TableHeaderCell width="3rem" popinHidden>
+                  <TableHeaderCell width="3rem">
                     <span className="visually-hidden">Remove</span>
                   </TableHeaderCell>
                 </TableHeaderRow>
               }
             >
               {apps.map((app, index) => (
-                <TableRow key={index} rowKey={String(index)}>
+                <TableRow key={rowKeys[index]} rowKey={rowKeys[index]}>
                   <TableCell>
                     <div className="guided-app-name-cell">
                       <span
@@ -218,11 +229,11 @@ export function AppsStep({ answers, answer }: StepProps) {
                         id={`guided-app-${index}-name`}
                         value={app.name}
                         placeholder={`App ${index + 1}`}
-                        maxlength={GUIDED_LIMITS.nameLength}
-                        accessibleName={`Name of application ${index + 1}`}
-                        onInput={(event) =>
-                          setApp(index, { name: event.target.value })
-                        }
+                        className="kpc-input"
+                        data-agent-hidden
+                        maxLength={GUIDED_LIMITS.nameLength}
+                        aria-label={`Name of application ${index + 1}`}
+                        onValueChange={(name) => setApp(index, { name })}
                       />
                     </div>
                   </TableCell>
@@ -243,19 +254,11 @@ export function AppsStep({ answers, answer }: StepProps) {
                       className="guided-app-memory"
                       accessibleName={`Memory of one instance of application ${index + 1}`}
                       value={String(app.memoryMb)}
-                      onChange={(event) => {
-                        const memoryMb = Number(
-                          event.detail.selectedOption.value,
-                        );
-                        if (memoryMb) setApp(index, { memoryMb });
-                      }}
-                    >
-                      {MEMORY_OPTIONS_MB.map((mb) => (
-                        <Option key={mb} value={String(mb)}>
-                          {memoryLabel(mb)}
-                        </Option>
-                      ))}
-                    </Select>
+                      options={MEMORY_OPTIONS}
+                      onChange={(value) =>
+                        setApp(index, { memoryMb: Number(value) })
+                      }
+                    />
                   </TableCell>
                   <TableCell horizontalAlign="End">
                     <Text className="guided-app-total">
@@ -266,12 +269,11 @@ export function AppsStep({ answers, answer }: StepProps) {
                     <Button
                       icon="decline"
                       design="Transparent"
-                      tooltip="Remove application"
+                      title="Remove application"
+                      data-agent-hidden
                       accessibleName={`Remove application ${index + 1}`}
                       disabled={apps.length === 1}
-                      onClick={() =>
-                        answer({ apps: apps.filter((_, i) => i !== index) })
-                      }
+                      onClick={() => remove(index)}
                     />
                   </TableCell>
                 </TableRow>
@@ -307,21 +309,12 @@ export function PeakStep({ answers, answer }: StepProps) {
 
   // The follow-up question appears below the fold on a short screen: bring it
   // into view when a choice makes it appear.
-  const followUp = useRef<HTMLDivElement>(null);
   const wasSteady = useRef(steady);
   useEffect(() => {
     let frame = 0;
     if (wasSteady.current && !steady) {
-      const reduced = window.matchMedia?.(
-        '(prefers-reduced-motion: reduce)',
-      ).matches;
       // After the field is laid out, or its height is not known yet.
-      frame = requestAnimationFrame(() =>
-        followUp.current?.scrollIntoView?.({
-          block: 'center',
-          behavior: reduced ? 'auto' : 'smooth',
-        }),
-      );
+      frame = requestAnimationFrame(() => scrollToElement('guided-peak'));
     }
     wasSteady.current = steady;
     return () => cancelAnimationFrame(frame);
@@ -335,63 +328,29 @@ export function PeakStep({ answers, answer }: StepProps) {
       <Text className="guided-help">
         How does the load of your applications change over a month?
       </Text>
-      <List
-        className="guided-list-choice"
-        selectionMode="Single"
-        separators="Inner"
-        accessibleName="Load"
-        onSelectionChange={(event) => {
-          const changes = loadChange(
-            answers,
-            chosen(event.detail.selectedItems),
-          );
+      <GuidedChoice
+        label="Load"
+        variant="list"
+        options={LOAD_OPTIONS}
+        value={steady ? 'steady' : String(answers.loadPercent)}
+        onChange={(value) => {
+          const changes = loadChange(answers, value);
           if (changes) answer(changes);
         }}
-      >
-        <ListItemStandard
-          data-value="steady"
-          selected={steady}
-          wrappingType="Normal"
-          description="About the same load around the clock. The cluster keeps one size."
-        >
-          Steady
-        </ListItemStandard>
-        {LOAD_PROFILES.filter(({ percent }) => percent > 0).map(
-          ({ label, percent, description }) => (
-            <ListItemStandard
-              key={percent}
-              data-value={String(percent)}
-              wrappingType="Normal"
-              selected={!steady && answers.loadPercent === percent}
-              description={description}
-            >
-              {label}
-            </ListItemStandard>
-          ),
-        )}
-      </List>
+      />
       {!steady && (
-        <div className="guided-field" ref={followUp}>
-          <Label id="guided-peak-label">
-            How Much Capacity Does a Peak Need, Compared with Normal?
-          </Label>
-          <SegmentedButton
-            accessibleNameRef="guided-peak-label"
-            onSelectionChange={(event) => {
-              const factor = Number(chosen(event.detail.selectedItems));
-              if (factor) answer({ peakFactor: factor });
-            }}
-          >
-            {PEAK_FACTORS.map((factor) => (
-              <SegmentedButtonItem
-                key={factor}
-                data-value={String(factor)}
-                selected={answers.peakFactor === factor}
-              >
-                {`${formatNumber(factor, 1)}×`}
-              </SegmentedButtonItem>
-            ))}
-          </SegmentedButton>
+        <div id="guided-peak" className="guided-field">
+          <Field label={PEAK_LABEL}>
+            <GuidedChoice
+              label={PEAK_LABEL}
+              options={PEAK_FACTORS.map((factor) => ({
+                value: String(factor),
+                label: `${formatNumber(factor, 1)}×`,
+              }))}
+              value={String(answers.peakFactor)}
+              onChange={(value) => answer({ peakFactor: Number(value) })}
+            />
+          </Field>
           {plan && fitsWithoutScaling(answers, plan) && (
             <MessageStrip design="Information" hideCloseButton>
               {plan.nodes === 1
@@ -424,11 +383,11 @@ export function ExtrasStep({ answers, answer }: StepProps) {
   const saved =
     clusterReservedGib(nodes, 'default') - clusterReservedGib(nodes, 'minimal');
 
-  const selectData = (value: string | undefined) => {
+  const selectData = (value: string) => {
     const changes = dataChange(customData, value);
     if (changes) answer(changes);
   };
-  const selectModules = (value: string | undefined) => {
+  const selectModules = (value: string) => {
     const changes = modulesChange(value);
     if (changes) answer(changes);
   };
@@ -439,44 +398,24 @@ export function ExtrasStep({ answers, answer }: StepProps) {
         4. Data and Modules
       </Title>
       <div className="guided-field">
-        <Label id="guided-data-label">
-          Data Your Applications Keep on Disk
-        </Label>
-        {phone ? (
-          <Select
-            className="guided-select"
-            accessibleNameRef="guided-data-label"
-            value={customData ? 'other' : String(answers.dataGib)}
-            onChange={(event) => selectData(event.detail.selectedOption.value)}
-          >
-            {DATA_CHOICES_GIB.map((gib) => (
-              <Option key={gib} value={String(gib)}>
-                {gib === 0 ? 'None' : `${gib} GiB`}
-              </Option>
-            ))}
-            <Option value="other">Other</Option>
-          </Select>
-        ) : (
-          <SegmentedButton
-            accessibleNameRef="guided-data-label"
-            onSelectionChange={(event) =>
-              selectData(chosen(event.detail.selectedItems))
-            }
-          >
-            {DATA_CHOICES_GIB.map((gib) => (
-              <SegmentedButtonItem
-                key={gib}
-                data-value={String(gib)}
-                selected={answers.dataGib === gib}
-              >
-                {gib === 0 ? 'None' : `${gib} GiB`}
-              </SegmentedButtonItem>
-            ))}
-            <SegmentedButtonItem data-value="other" selected={customData}>
-              Other
-            </SegmentedButtonItem>
-          </SegmentedButton>
-        )}
+        <Field label={DATA_LABEL}>
+          {phone ? (
+            <Select
+              className="guided-select"
+              accessibleName={DATA_LABEL}
+              options={DATA_OPTIONS}
+              value={customData ? 'other' : String(answers.dataGib)}
+              onChange={selectData}
+            />
+          ) : (
+            <GuidedChoice
+              label={DATA_LABEL}
+              options={DATA_OPTIONS}
+              value={customData ? 'other' : String(answers.dataGib)}
+              onChange={selectData}
+            />
+          )}
+        </Field>
         {customData && (
           <NumberInput
             id="guided-data"
@@ -484,10 +423,10 @@ export function ExtrasStep({ answers, answer }: StepProps) {
             setValue={(dataGib) => answer({ dataGib })}
             min={GUIDED_LIMITS.dataGib.min}
             max={GUIDED_LIMITS.dataGib.max}
-            step={32}
+            step={config.Storage.Step}
             snapStep={GUIDED_LIMITS.dataGib.step}
             unit="GiB"
-            accessibleName="Data your applications keep on disk"
+            accessibleName="Custom application data in GiB"
           />
         )}
         <Text className="guided-help">
@@ -497,51 +436,25 @@ export function ExtrasStep({ answers, answer }: StepProps) {
         </Text>
       </div>
 
-      <div className="guided-field">
-        <Label id="guided-modules-label">Kyma Modules</Label>
-        {phone ? (
-          // Two stacked radio buttons keep the full name of the option, which
-          // short segment labels would have to drop.
-          <div role="radiogroup" aria-labelledby="guided-modules-label">
-            {MODULE_CHOICES.map(({ value, label }) => (
-              <RadioButton
-                key={value}
-                name="guided-modules"
-                text={label}
-                checked={answers.modules === value}
-                onChange={() => selectModules(value)}
-              />
-            ))}
-          </div>
-        ) : (
-          <SegmentedButton
-            accessibleNameRef="guided-modules-label"
-            onSelectionChange={(event) =>
-              selectModules(chosen(event.detail.selectedItems))
-            }
-          >
-            {MODULE_CHOICES.map(({ value, label }) => (
-              <SegmentedButtonItem
-                key={value}
-                data-value={value}
-                selected={answers.modules === value}
-              >
-                {label}
-              </SegmentedButtonItem>
-            ))}
-          </SegmentedButton>
-        )}
+      <Field label={MODULE_LABEL} className="guided-field">
+        <GuidedChoice
+          label={MODULE_LABEL}
+          variant={phone ? 'radios' : 'segments'}
+          options={MODULE_CHOICES}
+          value={answers.modules}
+          onChange={selectModules}
+        />
         <Text className="guided-help">
           {answers.modules === 'default'
             ? 'Istio, API Gateway and SAP BTP Operator. Istio also runs on every machine.'
             : `Without Istio and API Gateway the cluster keeps about ${formatNumber(saved, 2)} GiB more for your applications, but they cannot be exposed with API Rules.`}
         </Text>
-      </div>
-
-      <div className="guided-field guided-legacy">
-        <Label for="guided-redis">
-          Redis Cache Provisioned by Kyma (Legacy)
-        </Label>
+      </Field>
+      <Field
+        className="guided-field guided-legacy"
+        label={REDIS_LABEL}
+        htmlFor="guided-redis"
+      >
         <Text className="guided-help">
           Kyma&apos;s own Redis cache was a temporary offering and is kept for
           clusters that already use it. For anything new, use the Redis service
@@ -551,28 +464,18 @@ export function ExtrasStep({ answers, answer }: StepProps) {
         <Select
           id="guided-redis"
           className="guided-select"
-          accessibleName="Redis cache provisioned by Kyma"
+          accessibleName={REDIS_LABEL}
           value={answers.redisTier}
-          onChange={(event) => {
-            const redisTier = event.detail.selectedOption.value;
-            if (redisTier) answer({ redisTier });
-          }}
-        >
-          {tiers.map(({ key, storageGib }) => (
-            <Option
-              key={key}
-              value={key}
-              additionalText={
-                storageGib
-                  ? `${storageGib} GiB · ${formatCU(calculateAdditionalCosts({ redisStorageGib: storageGib, timeConsumption: hours }))}`
-                  : undefined
-              }
-            >
-              {storageGib ? key : 'Not using it'}
-            </Option>
-          ))}
-        </Select>
-      </div>
+          onChange={(redisTier) => answer({ redisTier })}
+          options={tiers.map(({ key, storageGib }) => ({
+            value: key,
+            label: storageGib ? key : 'Not using it',
+            additionalText: storageGib
+              ? `${storageGib} GiB · ${formatCU(calculateAdditionalCosts({ redisStorageGib: storageGib, timeConsumption: hours }))}`
+              : undefined,
+          }))}
+        />
+      </Field>
     </div>
   );
 }

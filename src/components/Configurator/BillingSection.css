@@ -1,7 +1,7 @@
 .billing-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 1rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--ds-gap-stack) var(--kpc-col-gap);
 }
 
 .hours-presets {
@@ -11,7 +11,7 @@
 .hours-controls {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--ds-space-2);
 }
 
 /* Wide enough: the hours go right after the presets, and the conversion rate
@@ -28,7 +28,7 @@
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.375rem 0.75rem;
+    gap: var(--ds-space-2) var(--ds-space-3);
   }
 
   .hours-presets {

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { copyText } from '../../utils/clipboard';
-import { Toast, ToolbarButton } from '@ui5/webcomponents-react';
+import Button from '../../ui/actions/Button';
+import Toast from '../../ui/overlays/Toast';
 import { poolCostsAtom } from '../../state/costState';
 import ProvisionRows from '../common/ProvisionRows';
 import Section from '../common/Section';
@@ -14,6 +15,7 @@ export default function ProvisionSection() {
   const [toast, setToast] = useState<string | null>(null);
 
   const parameters = pools.map(({ machine }, index) => ({
+    id: machine.id,
     title: index === 0 ? 'Base Pool' : `Additional Pool ${index}`,
     rows: [
       ['machineType', 'Machine Type', machine.machineType.value],
@@ -43,18 +45,20 @@ export default function ProvisionSection() {
       title="Provision This Cluster"
       description="Enter these when you create the Kyma runtime, in the order of your pools."
       actions={
-        <ToolbarButton
+        <Button
+          data-agent-hidden
           icon="copy"
           design="Transparent"
-          overflowPriority="NeverOverflow"
-          text="Copy"
+          accessibleName="Copy Provisioning Parameters"
           onClick={copy}
-        />
+        >
+          Copy
+        </Button>
       }
     >
       <div className="provision-pools">
-        {parameters.map(({ title, rows }) => (
-          <div className="provision-pool" key={title}>
+        {parameters.map(({ id, title, rows }) => (
+          <div className="provision-pool" key={id}>
             <h4 className="section-subheading">{title}</h4>
             <ProvisionRows
               rows={rows.map(([key, label, value]) => ({
@@ -66,9 +70,7 @@ export default function ProvisionSection() {
           </div>
         ))}
       </div>
-      <Toast open={toast !== null} onClose={() => setToast(null)}>
-        {toast}
-      </Toast>
+      <Toast message={toast} onClose={() => setToast(null)} />
     </Section>
   );
 }

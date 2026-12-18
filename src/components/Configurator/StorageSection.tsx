@@ -1,7 +1,7 @@
 import { ANCHORS } from '../anchors';
 import { ReactNode, useId, useState } from 'react';
 import { PrimitiveAtom, useAtom, useAtomValue } from 'jotai';
-import { Label } from '@ui5/webcomponents-react';
+import { Label } from '@ui-sdk/react/label';
 import config from '../../config.json';
 import { storageCostBreakdownAtom } from '../../state/costState';
 import { activeNodeVolumeAtom } from '../../state/scenarioState';
@@ -38,7 +38,7 @@ interface RangeSettings {
 }
 
 interface AboutProps {
-  id?: string;
+  id: string;
   label: string;
   // How applications can use this storage, e.g. "Shared across nodes".
   usage: string;
@@ -53,9 +53,7 @@ function StorageAbout({ id, label, usage, description }: AboutProps) {
   return (
     <div className="storage-row-about">
       <div className="storage-row-title">
-        <Label for={id} wrappingType="Normal">
-          {label}
-        </Label>
+        <Label htmlFor={id}>{label}</Label>
         {description && (
           <HintToggle
             subject={label}
@@ -76,7 +74,6 @@ function StorageAbout({ id, label, usage, description }: AboutProps) {
 }
 
 interface RowProps extends AboutProps {
-  id: string;
   // What to enter, e.g. "Your application data".
   quantityLabel: string;
   quantityAtom: PrimitiveAtom<number>;

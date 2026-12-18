@@ -1,7 +1,9 @@
 import { ANCHORS } from '../anchors';
 import { ReactNode } from 'react';
 import { useAtomValue } from 'jotai';
-import { Icon, Link, Panel, Title } from '@ui5/webcomponents-react';
+import { Icon, Title } from '@ui5/webcomponents-react';
+import Link from '../../ui/actions/Link';
+import Disclosure from '../common/Disclosure';
 import config from '../../config.json';
 import { STORAGE_BLOCK_SIZE_GIB } from '../../calculatorFunctions/storageCosts/storageBlocks';
 import {
@@ -32,10 +34,10 @@ function SettingLink({
 
   return (
     <Link
-      onClick={() => {
-        scrollToElement('billing-section', { block: 'center' });
-        document.getElementById(BILLING_INPUTS[setting])?.focus();
-      }}
+      accessibleName={
+        setting === 'hours' ? 'Go to Running Hours' : 'Go to Conversion Rate'
+      }
+      onClick={() => scrollToElement(BILLING_INPUTS[setting], { focus: true })}
     >
       {children}
     </Link>
@@ -185,16 +187,16 @@ export function AssumptionsContent() {
 
 export default function AssumptionsPanel({ open, onOpenChange }: Props) {
   return (
-    <Panel
+    <Disclosure
       id={ANCHORS.assumptions}
+      tabIndex={-1}
       className="assumptions"
-      headerText="Assumptions and Notes"
-      headerLevel="H3"
-      collapsed={!open}
-      noAnimation
-      onToggle={(event) => onOpenChange(!event.target.collapsed)}
+      title="Assumptions and Notes"
+      headingLevel="h3"
+      open={open}
+      onOpenChange={onOpenChange}
     >
       <AssumptionsContent />
-    </Panel>
+    </Disclosure>
   );
 }

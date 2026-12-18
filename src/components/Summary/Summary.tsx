@@ -1,12 +1,13 @@
 import { useAtomValue } from 'jotai';
-import { Card, Link, Title } from '@ui5/webcomponents-react';
+import { Card, Title } from '@ui5/webcomponents-react';
 import { canScaleAtom } from '../../state/costState';
 import {
   activeScenarioCategoriesAtom,
   effectiveScenarioAtom,
 } from '../../state/scenarioState';
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
-import { formatCost, formatCurrency } from '../../utils/format';
+import { formatCU, formatCurrency, formatEstimate } from '../../utils/format';
+import Link from '../../ui/actions/Link';
 import HeaderKpi from '../PageLayout/HeaderKpi';
 import CopyCuButton from './CopyCuButton';
 import { HERO_LABELS } from './heroLabels';
@@ -37,6 +38,11 @@ export default function Summary({ onShowAssumptions, embedded }: Props) {
     <div className="summary-body">
       <section className="summary-hero" aria-label="Estimated cost">
         <HeaderKpi
+          estimate={formatEstimate(
+            HERO_LABELS[scenario],
+            totalCosts,
+            period.unit,
+          )}
           hero
           id={embedded ? undefined : 'total-in-currency'}
           label={HERO_LABELS[scenario]}
@@ -45,7 +51,7 @@ export default function Summary({ onShowAssumptions, embedded }: Props) {
             <>
               per {period.unit} ·{' '}
               <span id="total-cost">
-                <span className="value">{formatCost(totalCosts.CU)} CU</span>
+                <span className="value">{formatCU(totalCosts.CU)}</span>
               </span>
             </>
           }
@@ -75,9 +81,7 @@ export default function Summary({ onShowAssumptions, embedded }: Props) {
       <div className="summary-help">
         <HelpLink docKey="metering">How Capacity Units are calculated</HelpLink>
         {onShowAssumptions && (
-          <Link design="Default" onClick={onShowAssumptions}>
-            Assumptions and Notes
-          </Link>
+          <Link onClick={onShowAssumptions}>Assumptions and Notes</Link>
         )}
       </div>
     </div>

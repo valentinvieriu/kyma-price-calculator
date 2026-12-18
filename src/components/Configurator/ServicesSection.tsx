@@ -1,6 +1,6 @@
 import { ANCHORS } from '../anchors';
 import { useAtom, useAtomValue } from 'jotai';
-import { Option, Select } from '@ui5/webcomponents-react';
+import Select from '../../ui/fields/Select';
 import { redisState } from '../../state/additionalConfig/redisState';
 import {
   redisFormulaAtom,
@@ -13,6 +13,8 @@ import Formula from '../common/Formula';
 import HelpLink from '../common/HelpLink';
 import Section from '../common/Section';
 import './ServicesSection.css';
+
+const label = 'Redis Cache Provisioned by Kyma (Legacy)';
 
 export default function ServicesSection() {
   const [redis, setRedis] = useAtom(redisState);
@@ -34,26 +36,23 @@ export default function ServicesSection() {
       subtotal={subtotal}
       optional
     >
-      <Field
-        label="Redis Cache Provisioned by Kyma (Legacy)"
-        htmlFor="redis-select"
-      >
-        <div className="services-control">
+      <Field label={label} htmlFor="redis-select">
+        <div className="kpc-inline">
           <Select
             id="redis-select"
             className="redis-select"
+            accessibleName={label}
             value={redis.tier}
-            onChange={(event) => {
-              const size = redisSizeForTier(event.detail.selectedOption.value);
+            options={options.map(({ key, additionalText }) => ({
+              value: key,
+              label: key === 'None' ? 'Not using it' : key,
+              additionalText,
+            }))}
+            onChange={(value) => {
+              const size = redisSizeForTier(value);
               if (size) setRedis(size);
             }}
-          >
-            {options.map(({ key, additionalText }) => (
-              <Option key={key} value={key} additionalText={additionalText}>
-                {key === 'None' ? 'Not using it' : key}
-              </Option>
-            ))}
-          </Select>
+          />
           <HelpLink docKey="redis">Redis tiers</HelpLink>
         </div>
       </Field>

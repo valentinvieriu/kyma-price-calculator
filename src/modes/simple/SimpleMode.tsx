@@ -3,19 +3,18 @@ import { useCallback, useRef, useState } from 'react';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import {
   DynamicPage,
-  Bar,
-  Button,
-  Dialog,
   Title,
-  Link,
   MessageStrip,
   Wizard,
   WizardStep,
 } from '@ui5/webcomponents-react';
+import Dialog from '../../ui/overlays/Dialog';
+import Link from '../../ui/actions/Link';
+import useAnnounceTotal from '../../components/common/useAnnounceTotal';
 import CopyLinkButton from '../../components/PageLayout/CopyLinkButton';
 import FloorplanFrame from '../../components/PageLayout/FloorplanFrame';
 import { LinkProblemStrip } from '../../components/PageLayout/PageTitle';
-import { historyPushAtom, modeAtom } from '../../state/modeState';
+import { modeAtom } from '../../state/modeState';
 import Snackbar from '../../components/common/Snackbar';
 import useMediaQuery from '../../components/common/useMediaQuery';
 import { useDocumentTitle } from '../../utils/documentTitle';
@@ -32,16 +31,23 @@ import {
   guidedAnswersAtom,
   guidedInSyncAtom,
   guidedViewAtom,
-  startingAnswers,
 } from './guidedState';
+import {
+  chooseOriginAtom,
+  reviewGuidedAtom,
+  startOverAtom,
+  undoStartOverAtom,
+  type GuidedBackup,
+} from './guidedActions';
 import './SimpleMode.css';
 
 // Said when the configuration was changed elsewhere, e.g. fine-tuned in
 // Advanced: the answers no longer describe it.
-function DriftBanner({ answers }: { answers: GuidedAnswers }) {
+function AnswerFeedback({ answers }: { answers: GuidedAnswers }) {
   const setAnswers = useSetAtom(guidedAnswersAtom);
   const setMode = useSetAtom(modeAtom);
   const inSync = useAtomValue(guidedInSyncAtom);
+  useAnnounceTotal('estimated');
   if (inSync) return null;
 
   return (
@@ -50,7 +56,13 @@ function DriftBanner({ answers }: { answers: GuidedAnswers }) {
       describe it.{' '}
       <Link onClick={() => setAnswers(answers)}>Use my answers again</Link>
       {' or '}
-      <Link onClick={() => setMode('advanced')}>continue in Advanced</Link>.
+      <Link
+        accessibleName="Continue in Advanced"
+        onClick={() => setMode('advanced')}
+      >
+        continue in Advanced
+      </Link>
+      .
     </MessageStrip>
   );
 }
@@ -72,9 +84,8 @@ function Steps({
   compact: boolean;
   onSelect: (step: number) => void;
 }) {
-  const pushHistory = useSetAtom(historyPushAtom);
+  const chooseOrigin = useSetAtom(chooseOriginAtom);
   const setAnswers = useSetAtom(guidedAnswersAtom);
-  const setView = useSetAtom(guidedViewAtom);
   const answer = (changes: Partial<GuidedAnswers>) =>
     answers && setAnswers({ ...answers, ...changes });
 
@@ -125,19 +136,14 @@ function Steps({
         titleText="Starting Point"
         selected={selected === STEP.start}
       >
-        <div className="guided-card">
+        <div
+          className="guided-card"
+          data-agent-hidden={(compact && selected !== STEP.start) || undefined}
+        >
           <StartingPointStep
             origin={answers?.origin ?? null}
             onPick={(origin) => {
-              if (answers) {
-                setAnswers({ ...answers, origin });
-                return;
-              }
-              // So Back returns to the start.
-              pushHistory();
-              setAnswers(startingAnswers(origin));
-              setView('form');
-              onSelect(STEP.apps);
+              if (chooseOrigin(origin)) onSelect(STEP.apps);
             }}
           />
         </div>
@@ -151,7 +157,12 @@ function Steps({
           selected={selected === index + 1}
         >
           {answers && (
-            <div className="guided-card">
+            <div
+              className="guided-card"
+              data-agent-hidden={
+                (compact && selected !== index + 1) || undefined
+              }
+            >
               <Content answers={answers} answer={answer} />
             </div>
           )}
@@ -165,8 +176,10 @@ function Steps({
 // price. The result is an ordinary configuration, so it opens in the other
 // modes as it is.
 export default function SimpleMode() {
-  const [answers, setAnswers] = useAtom(guidedAnswersAtom);
-  const pushHistory = useSetAtom(historyPushAtom);
+  const answers = useAtomValue(guidedAnswersAtom);
+  const review = useSetAtom(reviewGuidedAtom);
+  const clear = useSetAtom(startOverAtom);
+  const restore = useSetAtom(undoStartOverAtom);
   const [view, setView] = useAtom(guidedViewAtom);
   const [step, setStep] = useState<number>(STEP.start);
 
@@ -174,18 +187,19 @@ export default function SimpleMode() {
   const phone = useMediaQuery('(max-width: 600px)');
   const [estimateOpen, setEstimateOpen] = useState(false);
   // What Start Over cleared, to bring back with Undo.
-  const [undo, setUndo] = useState<{
-    answers: GuidedAnswers;
-    view: typeof view;
-    step: number;
-  } | null>(null);
+  const [undo, setUndo] = useState<(GuidedBackup & { step: number }) | null>(
+    null,
+  );
   const closeUndo = useCallback(() => setUndo(null), []);
   const startOver = () => {
-    if (answers) setUndo({ answers, view, step });
-    setAnswers(null);
-    setView('form');
+    const previous = clear();
+    if (previous) setUndo({ ...previous, step });
     setStep(STEP.start);
   };
+
+  if (answers && undo) setUndo(null);
+  if (estimateOpen && (!answers || !compact || view !== 'form'))
+    setEstimateOpen(false);
 
   const { cluster, parts } = useGuidedFigures(answers);
   const { footer, toast } = useGuidedFooter({
@@ -199,9 +213,7 @@ export default function SimpleMode() {
     onStep: setStep,
     onShowEstimate: () => setEstimateOpen(true),
     onReview: () => {
-      // So Back from the result returns to the form.
-      pushHistory();
-      setView('result');
+      review();
       scrollPageToTop();
     },
     onEdit: () => setView('form'),
@@ -243,7 +255,7 @@ export default function SimpleMode() {
           )}
           <div className="guided-main">
             <LinkProblemStrip />
-            {answers && <DriftBanner answers={answers} />}
+            {answers && <AnswerFeedback answers={answers} />}
             {summary ? (
               <>
                 {/* Narrow screens have no estimate card beside the answers:
@@ -262,7 +274,7 @@ export default function SimpleMode() {
             ) : (
               <Steps
                 answers={answers}
-                selected={step}
+                selected={answers ? step : STEP.start}
                 compact={compact}
                 onSelect={setStep}
               />
@@ -280,27 +292,12 @@ export default function SimpleMode() {
           {summary && <LegalDisclaimer />}
         </div>
       </DynamicPage>
-      {compact && answers && (
+      {compact && answers && !summary && (
         <Dialog
           open={estimateOpen}
-          stretch={phone}
           initialFocus="guided-estimate-close"
           headerText="Your Estimate"
           onClose={() => setEstimateOpen(false)}
-          footer={
-            <Bar
-              design="Footer"
-              endContent={
-                <Button
-                  id="guided-estimate-close"
-                  design="Emphasized"
-                  onClick={() => setEstimateOpen(false)}
-                >
-                  Close
-                </Button>
-              }
-            />
-          }
         >
           <GuidedEstimate answers={answers} showUnpriced embedded />
         </Dialog>
@@ -311,9 +308,7 @@ export default function SimpleMode() {
           message="Answers cleared"
           actionText="Undo"
           onAction={() => {
-            pushHistory();
-            setAnswers(undo.answers);
-            setView(undo.view);
+            restore(undo);
             setStep(undo.step);
           }}
           onClose={closeUndo}

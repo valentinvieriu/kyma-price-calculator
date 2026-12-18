@@ -1,3 +1,4 @@
+import type { CostRange } from '../state/costState';
 import config from '../config.json';
 
 const FALLBACK_LOCALE = 'en-US';
@@ -9,6 +10,8 @@ let locale =
   (typeof navigator !== 'undefined' && navigator.language) || FALLBACK_LOCALE;
 
 // The character this locale writes between whole and fractional part.
+export const getLocale = () => locale;
+
 export const decimalSeparator = () =>
   new Intl.NumberFormat(locale)
     .formatToParts(1.1)
@@ -61,3 +64,16 @@ export const formatPercent = (share: number) =>
 
 export const plural = (count: number, word: string) =>
   `${formatNumber(count)} ${word}${count === 1 ? '' : 's'}`;
+
+// The active card and its compact counterpart publish one answer.
+export function formatEstimate(
+  label: string,
+  total: CostRange['estimated'],
+  unit: string,
+  range?: CostRange,
+) {
+  const result = `${label} · ${formatCurrency(total.CC)} · ${formatCU(total.CU)} per ${unit}`;
+  return range
+    ? `${result} · ${formatCurrency(range.min.CC)} – ${formatCurrency(range.max.CC)}`
+    : result;
+}

@@ -1,39 +1,58 @@
 # Kyma Cost Estimator: Design Guidelines
 
-> Status: living document. Captures the SAP design patterns the app already follows, so new work stays consistent. When code and this document disagree, fix one of them.
->
-> Related: [PRD.md](PRD.md) (problem, modes, personas, journeys) · [AGENTS.md](AGENTS.md) (contributor and agent guide)
+See [PRD.md](PRD.md) for user journeys and [AGENTS.md](AGENTS.md) for the UI SDK workflow and a working WebMCP request.
 
-## 1. Principles
+## 1. Design Direction
 
-1. **SAP Fiori first.** The app is an SAP product page. Use SAP Fiori patterns and [UI5 Web Components for React](https://sap.github.io/ui5-webcomponents-react/) before custom markup. Custom UI is the exception and must look native to Horizon.
-2. **Theme parameters, never raw values.** Colours, fonts, radii and shadows come from SAP theming parameters (`--sap*`) or from the app tokens that wrap them (`--kpc-*`). Hex values appear only as `var(--sap…, #fallback)` fallbacks, never as the primary value; keep it that way.
-3. **The answer is always in view.** Every mode pairs the inputs (or detail) with an _answer card_: the total as the hero, its range and how it adds up.
-4. **Same figure, same look, every mode.** A cost category keeps its colour, a KPI keeps its layout, and wording is shared across Guided, Advanced and Explain.
-5. **Explain, don't decorate.** Each visual (range bar, cost flow, cluster picture) carries meaning, and has a text equivalent for screen readers.
-6. **No surprises from links.** A link that can't be read says so (a message strip or an illustrated message). It never silently shows a default that could pass for the reader's own cost.
+Help a planner answer “What will this cost?” and an operator explain why. Keep the answer, its period and the next meaningful decision together. Use SAP Horizon for visual language and Fiori floorplans. Compose interactive controls with the React UI SDK. Keep one owner for each interaction and one pricing path for every reader.
+
+### Interaction principles
+
+- The feature owns the value. UI SDK owns focus, keys and transient selection. Pointer, keyboard and WebMCP changes enter through the same callback. Derive the selected choice and estimate from Jotai on every render.
+- Replace the hash for ordinary edits. Mode changes and explicit checkpoints push history. Reload, Back, Undo and an incoming link must update the visible inputs. Refuse unreadable links with the reason.
+- Returning to Guided keeps Advanced edits. Restoring answers uses `restoreGuidedAnswersAtom`. Applying new answers writes `guidedAnswersAtom`. Show the drift warning until the person explicitly reconciles them. Reset and Start Over offer Undo.
+- A jump focuses the destination through the page helpers. Scrolling alone leaves focus alone. Escape dismisses the innermost surface and returns focus to its opener.
+- Show a single accessible answer. Keep Advanced scenario inspection local, Explain read-only and the Examples builder's tab draft separate from the statement. Give every visual a text equivalent.
+
+### Review before shipping
+
+Check the action with Tab and the keyboard, then with the published tools. Confirm that choices, total and reload agree. Try a narrow container, a long label and dismissing a popup. Check one page heading, one primary action per area and one settled announcement. Review privacy for every label and value the tools return.
+
+### Find a role
+
+Run `npm run tokens -- focus` or `npm run tokens -- gap`. The output shows CSS aliases with their selector, media condition and source line. [tokens.css](src/components/common/tokens.css) is the catalogue. It keeps Horizon inputs and fallbacks private. `npm run check` checks missing and circular aliases.
+
+| Purpose             | Roles                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Layout              | `--ds-space-1` through `--ds-space-6`, `--ds-gap-inline`, `--ds-gap-stack`, `.kpc-inline`, `.kpc-stack`            |
+| Canvas and type     | `--ds-canvas`, `--ds-surface`, `--ds-text`, `--ds-text-muted`, `--ds-font-bold`, `--ds-size-small`                 |
+| Boundaries          | `--ds-control-border` identifies an input, `--ds-rule` divides rows, `--kpc-focus-ring` marks keyboard focus       |
+| States              | `--ds-hover`, `--ds-selected`, `--ds-selected-border`, `--ds-pressed`, `--ds-disabled-opacity`, `--ds-motion-fast` |
+| Feedback and layers | `--ds-critical`, `--ds-positive`, `--ds-negative`, `--ds-radius-control`, `--ds-shadow-overlay`                    |
+
+Keep estimator conventions in `--kpc-*`. Leave geometry such as machine heights, marker positions and path coordinates with the drawing. Keep responsive overrides with their base roles.
 
 ## 2. Foundation
 
 | Aspect        | Choice                                                                                                                       |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Design system | SAP Fiori, **Horizon** theme (`setTheme('sap_horizon')` in `src/App.tsx`)                                                    |
-| Components    | `@ui5/webcomponents-react` 2.x (plus `-fiori` and `-icons`), wrapped in `ThemeProvider` in `src/index.tsx`                   |
+| Components    | `@ui-sdk/react` parts with Horizon styles. UI5 supplies specialised Fiori surfaces, assets and `ThemeProvider`               |
 | Icons         | SAP icon font (`@ui5/webcomponents-icons`, all icons loaded). Use icon names such as `chain-link`, `money-bills`, `database` |
 | Illustrations | Fiori illustrations (`@ui5/webcomponents-fiori`), for example `UnableToLoad`                                                 |
-| Fonts         | `--sapFontFamily` (72); bold text uses the bold family at normal weight, as Horizon does                                     |
-| Canvas        | `body` on `--sapBackgroundColor`, so cards stand out without borders                                                         |
-| State         | Everything lives in the URL hash; there is no login, backend or personalisation                                              |
+| Fonts         | `--ds-font` (SAP 72) and `--ds-font-bold` at normal weight                                                                   |
+| Canvas        | `body` on `--ds-canvas`, so cards stand out without borders                                                                  |
+| State         | Jotai owns the estimate. The hash restores it. Only Examples saves a draft for the tab.                                      |
 
 ## 3. Page Anatomy and Floorplans
 
-Every page has the same frame: a fixed **shell bar** and, below it, a **floorplan** that scrolls inside itself (`FloorplanFrame`). No floorplan has its own title bar: the shell bar is the only sticky chrome, so anything that sticks clears `--shell-height` (3.25rem) and nothing else.
+A fixed **shell bar** sits above a **floorplan** that scrolls inside `FloorplanFrame`. The frame clears `--shell-height`. The Advanced section strip and the Guided step navigator stick within the floorplan. Leave room for them when focusing a destination.
 
 ```mermaid
 flowchart TB
   subgraph Shell["ShellBar (fixed, --shell-height)"]
     direction LR
-    B["Branding: Kyma logo + 'Kyma Cost Estimator'"] --- S["Mode switch (SegmentedButton, Select on phones)"]
+    B["Branding: Kyma logo + 'Kyma Cost Estimator'"] --- S["Mode switch (SegmentedControl, Select on phones)"]
   end
   subgraph Floor["Floorplan (DynamicPage or Wizard, scrolls inside FloorplanFrame)"]
     direction LR
@@ -53,14 +72,18 @@ flowchart TB
 
 ### Floorplan per mode
 
-| Mode                 | SAP floorplan / pattern                                                             | Main column                                                                         | Aside                      | Footer                                                              |
-| -------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------- |
-| **Guided**           | `DynamicPage` hosting a **`Wizard`** (guided process), then a result page           | Steps 1–4 as `WizardStep`s, answered in place                                       | Live estimate card         | `Bar design="FloatingFooter"`: Back, Next Step / Review, Start Over |
-| **Advanced**         | `DynamicPage` without a header band; **`TabContainer`** strip of sections + toolbar | Sections (cluster, node pools, storage, services, billing) as `Section`s            | Sticky cost breakdown card | Floating footer with the total and a dialog, on narrow screens      |
-| **Explain**          | `DynamicPage` (`hidePinButton`), read-only, object-page-like                        | Detail cards: charges `Table`, what changes cost, runtime info                      | Answer card (`Card`)       | none                                                                |
-| **Explain Examples** | `DynamicPage` with a scenario `Table` and a link builder form                       | Scenario groups (`TableGroupRow`), link builder (`Input`, `DatePicker`, `TextArea`) | none                       | none                                                                |
+| Mode                 | SAP floorplan / pattern                                                   | Main column                                                                         | Aside                      | Footer                                                                      |
+| -------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------------- |
+| **Guided**           | `DynamicPage` hosting a **`Wizard`** (guided process), then a result page | Steps 1–4 as `WizardStep`s, answered in place                                       | Live estimate card         | `Bar design="FloatingFooter"`: Previous Step, Next Step, Review, Start Over |
+| **Advanced**         | `DynamicPage` with a sticky navigation strip and action group             | Pools, resources, storage, services, billing and provisioning in `Section`s         | Sticky cost breakdown card | Floating footer with the total and a dialog, on narrow screens              |
+| **Explain**          | `DynamicPage` (`hidePinButton`), read-only, object-page-like              | Detail cards: charges `Table`, what changes cost, runtime info                      | Answer card (`Card`)       | none                                                                        |
+| **Explain Examples** | `DynamicPage` with a scenario `Table` and a link builder form             | Scenario groups (`TableGroupRow`), link builder (`Input`, `DatePicker`, `Textarea`) | none                       | none                                                                        |
 
-Rules:
+### Retained Fiori surfaces
+
+[Navbar](src/components/Navigation/Navbar.tsx) keeps UI5 ShellBar, ShellBarBranding and ShellBarSpacer. The brand is a home link. Place the SDK mode switch in the content slot. When wrapping a slotted control, forward `slot` to the rendered element. DynamicPage owns scrolling and Bar lays out footer content. The Guided Wizard retains its step headers and keyboard navigation. SDK step buttons reach the same steps.
+
+Keep UI5 Table and its row, cell, group and header parts for responsive application and charge data. Use Card, Title, Text, Tag, Icon, ObjectStatus, MessageStrip and IllustratedMessage for presentation and feedback. Keep UI5 part overrides beside the owning view. Commands inside these surfaces use the shared controls below.
 
 - **One `h1` per page.** The shell bar uses the branding slot (not `primaryTitle`, which renders an `h1`); each mode renders its own page heading.
 - **Loading mirrors the floorplan.** Modes are lazy-loaded; `PageSkeleton` in `App.tsx` draws the shape of the coming floorplan (wizard bar, columns, cards), so nothing jumps. Skeleton animation stops under `prefers-reduced-motion`.
@@ -77,86 +100,84 @@ The shared design language lives in `src/components/common/tokens.css`. Use thes
 | `--kpc-gutter`                      | 3rem · 2rem below 1440px · 1rem at ≤600px    | Page side padding (Fiori responsive paddings) |
 | `--kpc-col-gap` / `--kpc-stack-gap` | 1.5rem / 1rem                                | Between columns / between stacked cards       |
 | `--kpc-aside`                       | `minmax(22rem, 28rem)`, 22rem at 961–1199px  | Width of the answer column                    |
-| `--kpc-card-radius`                 | `--sapTile_BorderCornerRadius`               | Cards and surfaces                            |
-| `--kpc-inner-radius`                | `--sapButton_BorderCornerRadius`             | Elements inside cards                         |
+| `--kpc-card-radius`                 | `--ds-radius-card`                           | Cards and surfaces                            |
+| `--kpc-inner-radius`                | `--ds-radius-control`                        | Elements inside cards                         |
 | `--kpc-card-pad`                    | 1.25rem (answer card 1.5rem, 1rem on phones) | Card padding                                  |
-| Card shadow                         | `--sapContent_Shadow0`                       | Resting elevation                             |
-| `.kpc-surface`                      | white card on the canvas                     | Areas no UI5 card provides                    |
+| `--kpc-card-shadow`                 | `--ds-shadow-card`                           | Resting elevation                             |
+| `.kpc-surface`                      | card on the canvas                           | Areas no UI5 card provides                    |
 
 ### Breakpoints
 
-| Width      | Behaviour                                                                                                                               |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| ≥ 1440px   | Full gutters (3rem)                                                                                                                     |
-| 961–1439px | 2rem gutters; aside fixed at 22rem between 961 and 1199px                                                                               |
-| ≤ 960px    | One column. The answer card leaves the side: the footer shows the total and opens it in a `Dialog`. The wizard walks one step at a time |
-| ≤ 600px    | Phone: mode switch becomes a `Select`, product name and button labels drop to icons, 1rem gutters                                       |
+| Width      | Behaviour                                                                                                                                       |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| ≥ 1440px   | Full gutters (3rem)                                                                                                                             |
+| 961–1439px | 2rem gutters; aside fixed at 22rem between 961 and 1199px                                                                                       |
+| ≤ 960px    | Guided shows one step. The form and Advanced move the total into a footer that opens a dialog. Guided results and Explain lead with the answer. |
+| ≤ 600px    | The switch becomes a `Select`. Shorten labels and use 1rem gutters. Move secondary commands into the overflow menu.                             |
 
 Use `useMediaQuery('(max-width: 960px)')` and `useMediaQuery('(max-width: 600px)')` for the same breakpoints in components.
 
-## 5. Component Inventory
+## 5. Composition Recipes
 
-Pick the UI5 component that SAP uses for the job. These are the patterns already in the code; extend them before adding new ones.
+### Short choices
 
-| Need                     | Use                                                                                                                                                                                  | Where it lives / example                                |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| Product bar              | `ShellBar` + `ShellBarBranding` + `ShellBarSpacer`                                                                                                                                   | `components/Navigation/Navbar.tsx`                      |
-| Switch between modes     | `SegmentedButton` (desktop), `Select` (phone)                                                                                                                                        | `PageLayout/ModeSwitch.tsx`                             |
-| Guided process           | `Wizard` / `WizardStep`                                                                                                                                                              | `modes/simple/SimpleMode.tsx`                           |
-| Page with sticky footer  | `DynamicPage` + `Bar design="FloatingFooter"`                                                                                                                                        | Guided, Advanced                                        |
-| Jump between sections    | `TabContainer` / `Tab`                                                                                                                                                               | Advanced                                                |
-| Configuration area       | `Section`: compact title bar (title `H3`/size `H4`, subtotal, `Toolbar`) ruled off from content that opens with a one-line description; node pools are bordered item cards inside it | `components/common/Section.tsx`                         |
-| Collapsible detail       | `Panel` (`headerLevel`, `noAnimation`)                                                                                                                                               | `AssumptionsPanel`, `PoolPanel`, `CalculationPanel`     |
-| Headline figure          | `HeaderKpi`: `Label` + large `ObjectStatus` + caption (Fiori header KPI)                                                                                                             | `PageLayout/HeaderKpi.tsx` (`hero` for the answer card) |
-| Answer / summary         | `Card` with `accessibleName`                                                                                                                                                         | `Summary/Summary.tsx`, Explain answer                   |
-| Numbers                  | `StepInput` via `NumberInput` (locale-aware decimal separator)                                                                                                                       | `components/common/NumberInput.tsx`                     |
-| Choose one of few / many | `SegmentedButton` / `Select` + `Option`, `RadioButton`, `List`                                                                                                                       | Billing, pool type, Guided answers                      |
-| Tabular detail           | `Table` (`TableHeaderRow`, `TableRow`, `TableGroupRow`)                                                                                                                              | Explain charges, Examples, Guided apps                  |
-| Status / tags            | `ObjectStatus`, `Tag`                                                                                                                                                                | Explain status, pool tags                               |
-| Secondary action set     | `Menu` / `MenuItem` (export, overflow)                                                                                                                                               | `Summary/ExportButtons.tsx`, Guided footer              |
-| Modal task               | `Dialog` with a `Bar design="Footer"` and one `Emphasized` button                                                                                                                    | CF import, narrow-screen breakdown                      |
-| Link to SAP Help         | `HelpLink`: `Link`, new tab, `endIcon="action"`                                                                                                                                      | `components/common/HelpLink.tsx`                        |
-| Copy link / copy figure  | `Button design="Transparent"` + `Toast`                                                                                                                                              | `CopyLinkButton`, `CopyCuButton`                        |
-| Undoable action          | `Snackbar` (custom, because `Toast` has no action button)                                                                                                                            | Start Over, Reset                                       |
-| Page-level warning       | `MessageStrip design="Critical"`                                                                                                                                                     | Link problems, Guided drift, bill mismatch              |
-| Nothing to show          | `IllustratedMessage` (`UnableToLoad`) with one `Emphasized` way out                                                                                                                  | Explain with a refused link                             |
-| End-of-page notice       | `LegalDisclaimer` (`Label` + `Text`, not a dialog)                                                                                                                                   | Guided result, Advanced, Explain                        |
+[HoursPresets](src/components/Configurator/BillingSection.tsx) composes `SegmentedControl` and `SegmentedControlItem` from `@ui-sdk/react/segmented-control`. Give the root a name and `.kpc-segments`. Style the item’s `data-checked` and `:focus-visible` in [patterns.css](src/ui/patterns.css). It is one Tab stop. Arrows select, disabled items are skipped and the row wraps within the field.
 
-### Buttons
+The Running Hours field controls both the segments and number from `timeConsumptionState`. Pass the current preset as a string, or `null` for custom hours. Check the requested value against the options in `onValueChange`. Cancel invalid changes with `details.cancel()`. WebMCP `setValue` with the option for **1 Week** and the keyboard both write 168.
 
-- One **`Emphasized`** button per area: the next step (`Next Step`, `Review`, `Copy Parameters`, `Close`).
-- Everything else is **`Transparent`** (or `Default` in toolbars). No `Positive`/`Negative` designs for navigation.
-- The way back to nothing (**Start Over**, **Reset**) is always last and is undoable.
-- On phones, icon-only buttons keep their name in `tooltip` and `accessibleName`.
+### Fields and longer choices
+
+[Field](src/components/common/Field.tsx) pairs FieldLabel and an input ID. Use FieldDescription for the persistent note and the optional hint. Name repeated fields with row context. An **About** button toggles its hint with Enter, Space or `press`. Keep hints below the field and let units wrap.
+
+- [NumberInput](src/components/common/NumberInput.tsx) keeps unfinished text local. Commit with Enter or blur. It accepts both decimal separators, clamps and snaps. Arrows and the buttons step by the configured increment. Use `snapStep` for typed precision. A storage request of 33 GiB stays 33 when buttons step by 32. Publish `setValue` with a finite number.
+- [Select](src/ui/fields/Select.tsx) takes a controlled string and named options. Enter opens, arrows navigate, Enter selects and Escape closes. Use `setOpen` with a boolean or `setValue` with an enabled option. [ModeSwitch](src/components/PageLayout/ModeSwitch.tsx) shares `modeAtom` between desktop segments and the phone Select. Both list only `SWITCHABLE_MODES`.
+- For visible alternatives compose RadioGroup and Radio with `.kpc-radios`. Use `.kpc-input` for the SDK Input. The feature owns committed changes.
+
+### Commands and feedback
+
+[Button](src/ui/actions/Button.tsx) takes Default, Transparent or Emphasized. Use one primary action per area. On phones keep the accessible name and tooltip on icon-only commands. [Link](src/ui/actions/Link.tsx) is an inline command. [HelpLink](src/components/common/HelpLink.tsx) renders a real anchor for documentation. Allow `press` on named safe commands only. Keep clipboard actions, exports and removal manual. Put Reset or Start Over last.
+
+[Disclosure](src/components/common/Disclosure.tsx) uses Collapsible with a heading and optional aside. Use local open state or pass the parent's open state for external jumps. Enter, Space or `setOpen` toggle the panel. Keep focus on the trigger. [AssumptionsPanel](src/components/PageLayout/AssumptionsPanel.tsx) has links that focus the editable billing fields in Advanced.
+
+[Dialog](src/ui/overlays/Dialog.tsx) accepts the feature's open state, title, initial focus ID and optional footer. Tab stays inside. Narrow screens use the available viewport. Close with Escape, Close or `setOpen(false)`. [Menu](src/ui/overlays/Menu.tsx) owns its trigger, list and keyboard movement. Both restore focus on dismissal. Use the shared [Toast](src/ui/overlays/Toast.tsx) for status or a copy fallback, [Snackbar](src/components/common/Snackbar.tsx) with a state-backed Undo for reversible resets. Keep the notification region mounted once in App.
+
+### Answer
+
+[HeaderKpi](src/components/PageLayout/HeaderKpi.tsx) shows a label, status value, caption and optional action or note. Its `estimate` prop uses [EstimateOutput](src/ui/EstimateOutput.tsx) to publish the same formatted figure with no actions or additional Tab stop. Use `formatEstimate` for a scenario or range. Keep a single visible KPI on each surface, including the compact footer and foreground dialog.
+
+### Guided questions and results
+
+Use [GuidedChoice](src/modes/simple/GuidedChoice.tsx) for `list` (descriptive starting points), `segments` (short options) and `radios` (longer choices). Arrow keys and `setValue` select an enabled item. Number the Instances and Memory controls by row. Application names and paste contents stay private. [ImportDialog](src/modes/simple/ImportDialog.tsx) is manual.
+
+[SimpleMode](src/modes/simple/SimpleMode.tsx) owns step position. Keep the Wizard scroll guard so only an explicit step change moves focus. Use `press` on Next Step, Previous Step (Previous on phones), Review and Edit. Inactive narrow steps stay outside agent results. The compact **Your Estimate** action opens the answer. Review brings the cluster, cost and sizing explanation together. The mode switch opens the same estimate in Advanced. [Guided actions](src/modes/simple/guidedActions.ts) group the writes for starting, reviewing and undoing. Undo restores the previous configuration and answers independently so a drift warning survives.
+
+### Advanced configuration and scenarios
+
+[AdvancedMode](src/modes/advanced/AdvancedMode.tsx) keeps all sections mounted. Use **Go to** buttons with `aria-current="location"` for the section in view. Enter or `press` focuses a destination below the strip. [Pool actions](src/state/nodes/poolActions.ts) preserve pool identity. Add Pool focuses the new pool. Give its controls distinct names and derive available VM sizes from its machine type. Re-query options after changing it.
+
+[CostRange](src/components/Summary/CostRange.tsx) uses an **Autoscaling scenario** RadioGroup. Arrows or `setValue` update `selectedScenarioAtom`, the total, rows and flow together. This inspection ends on leaving Advanced. With multiple charge lines, **Cost Flow** opens a large chart on wide screens. On narrow screens **Cost Breakdown** opens the rows and scenario choices. Keep Share and Reset together, merged into **More Actions** on phones. [Reset and Undo](src/modes/advanced/advancedActions.ts) preserve browser history.
+
+### Explain and Examples
+
+[ExplainMode](src/modes/explain/ExplainMode.tsx) uses static range figures. State the period, CU, currency, charge comparison and invoice caveat where applicable. A refused link explains the problem and publishes no estimate. The read-only answer excludes bill labels, runtime details and link payloads.
+
+The prototype keeps **Explain Examples** under Advanced’s Share menu. [ExamplesPage](src/modes/explain/examples/ExamplesPage.tsx) owns its tab-scoped draft. Use SDK Input, Textarea, Select and NumberInput. [BillingDate](src/modes/explain/examples/BillingDate.tsx) composes DatePicker for each UTC boundary. Escape closes its calendar. Keep both dates independent so the link parser can refuse a reversed period. Only **Open example** plus a scenario title supports `press`. The builder, clipboard and embedded preview stay outside the tools.
 
 ## 6. Colour and Data Visualisation
 
-All chart colours are SAP chart parameters; nothing is calculated or hard-coded.
+Use roles from [tokens.css](src/components/common/tokens.css) for CSS, SVG and TypeScript. Keep the charge order and shade order in [categoryColors.ts](src/state/breakdown/categoryColors.ts).
 
-| Meaning                                   | Token                                                                                       |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Cost categories: nodes, storage, services | `--sapChart_OrderedColor_1/2/3` (`state/breakdown/categoryColors.ts`)                       |
-| Items within a category                   | Shades of the same sequence, darkest first: `--sapChart_Sequence_n_Minus2 … _Plus3`         |
-| Applications (cluster picture)            | `--kpc-app-1..9`: SAP Blue "Blue Categories" order, alternating dark and light shades       |
-| Platform and system parts                 | IBCS neutrals, `--sapChart_Sequence_Neutral*`                                               |
-| Text on chart colours                     | white on dark shades, `--sapTextColor` on light ones                                        |
-| Accent text                               | `--sapInformativeTextColor`                                                                 |
-| States                                    | `ObjectStatus` / `MessageStrip` designs (`Critical`, `Negative`, `Positive`, `Information`) |
+| Meaning                     | Roles                                                                                                       |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Nodes, storage and services | `--kpc-cost-nodes`, `--kpc-cost-storage`, `--kpc-cost-services`                                             |
+| Items in a category         | Append `-0` through `-5` from darkest to lightest                                                           |
+| Flow totals and links       | `--kpc-cost-total`, `--kpc-cost-pay`, `--kpc-cost-discount` and their link shades                           |
+| Cluster applications        | `--kpc-app-1` through `--kpc-app-9` alternate dark and light SAP Blue shades                                |
+| Platform and system         | `--kpc-modules`, `--kpc-reserved-line`, `--kpc-reserved-base`, `--kpc-machine-border`, `--kpc-machine-peak` |
+| Foreground                  | `--ds-text-contrast` on dark shades, `--ds-text` on light ones, `--kpc-accent-text` for emphasis            |
+| Status                      | UI5 ObjectStatus and MessageStrip designs for critical, negative, positive and informational feedback       |
 
-```mermaid
-flowchart LR
-  Total["Total (hero)"] --> Nodes["Nodes · OrderedColor_1"]
-  Total --> Storage["Storage · OrderedColor_2"]
-  Total --> Services["Services · OrderedColor_3"]
-  Nodes --> N1["Pool A · Sequence_1_Minus2"]
-  Nodes --> N2["Pool B · Sequence_1_Minus1"]
-```
-
-Rules:
-
-- A category keeps its colour on every chart (Sankey cost flow, cost bar, range, Explain share bars, legend dots).
-- Colour is never the only carrier of meaning: rows have labels and values, the cost flow has a screen-reader description (`state/breakdown/costFlow.ts`), and machines added at busy times are outlined, not just tinted.
-- Charts print in colour (`print-color-adjust: exact` in `print.css`).
+Keep a category’s colour across the Sankey flow, cost bar, range, share bars and legend dots. Give rows labels and values. Describe the flow for screen readers in [costFlow.ts](src/state/breakdown/costFlow.ts) and outline machines added at busy times. Keep chart colours in print.
 
 ## 7. Typography
 
@@ -164,11 +185,11 @@ Rules:
 | ------------- | ----------------------------------------------------------------- |
 | Page heading  | `Title` (one `h1` per page)                                       |
 | Section title | `Title level="H3" size="H4"`; group titles `level="H4" size="H6"` |
-| Labels        | `Label`                                                           |
-| Body          | `Text` or plain text at `--sapFontSize`                           |
-| Helper text   | `.helper`: `--sapFontSize`, `--sapContent_LabelColor`             |
-| Caption       | `.caption`: `--sapFontSmallSize`                                  |
-| Hero figure   | `HeaderKpi hero`: value at 2rem                                   |
+| Labels        | SDK `FieldLabel`                                                  |
+| Body          | `Text` or plain text at `--ds-size-body`                          |
+| Helper text   | `.helper` uses `--ds-size-body` and `--ds-text-muted`             |
+| Caption       | `.caption` uses `--ds-size-small`                                 |
+| Hero figure   | `HeaderKpi hero` uses `--ds-size-hero`                            |
 
 Keep the heading levels semantic (`level`) and choose the visual size separately (`size`).
 
@@ -198,24 +219,24 @@ flowchart TD
 
 Target: WCAG 2.2 AA, in line with SAP's accessibility standard.
 
-- **Landmarks and names.** Sections are `<section aria-labelledby>`; cards, toolbars and the mode switch have `accessibleName`; the legal notice is a `<footer>`.
+- **Landmarks and names.** Give sections, cards, action groups and the mode switch an accessible name. Use a `<footer>` for the legal notice.
 - **Announcements.** `utils/announcer.ts` and `useAnnounceTotal` speak a changed total politely once it settles, never on page load, through UI5's `InvisibleMessage`.
 - **Focus.** Jumping to a field focuses it (`utils/scrollTo`). The Guided wizard's focus handling is patched so scrolling never throws focus back (see `SimpleMode.tsx`); keep that guard when upgrading UI5.
 - **Text alternatives.** Charts have text equivalents; decorative icons use `mode="Decorative"`; `.visually-hidden` names groups that have no visible label.
-- **Motion.** Respect `prefers-reduced-motion`; panels use `noAnimation`.
-- **Keyboard.** Everything reachable by Tab; use UI5 components rather than clickable `div`s.
+- **Motion.** Respect `prefers-reduced-motion` for skeletons, transitions and jumps.
+- **Keyboard.** Tab reaches each group. Use arrow keys within radio groups, segments, menus and calendars.
 
 ## 11. Print and Export
 
-- `src/print.css` lets the floorplan flow so the browser paginates; the shell bar stays as a static masthead; colours print exactly.
+- `src/print.css` lets the browser paginate the floorplan. Keep a static masthead, the total, selected values, chart colours and legal text. Hide toolbars, stepper buttons and transient feedback.
 - Exports (`Summary/ExportButtons.tsx`, `xlsx`) reuse the on-screen wording, including the legal disclaimer.
 
 ## 12. Do and Don't
 
 | Do                                                                                        | Don't                                            |
 | ----------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Use a UI5 component and its `design` prop                                                 | Rebuild buttons, dialogs or tables in plain HTML |
-| Use `--sap*` parameters or `--kpc-*` tokens                                               | Hard-code colours, fonts, radii or shadows       |
+| Compose public UI SDK parts and style their slots                                         | Rebuild buttons, dialogs or tables in plain HTML |
+| Use `--ds-*` roles or `--kpc-*` patterns                                                  | Hard-code colours, fonts, radii or shadows       |
 | Reuse `Section`, `HeaderKpi`, `HelpLink`, `CopyLinkButton`, `Snackbar`, `LegalDisclaimer` | Create a second version of an existing pattern   |
 | Keep one `Emphasized` action per area                                                     | Put several primary buttons side by side         |
 | Keep the answer card beside the inputs, or in the footer and a dialog on narrow screens   | Push the total below the fold                    |

@@ -7,15 +7,10 @@ import HelpLink from '../../components/common/HelpLink';
 import { clusterResources } from '../../calculatorFunctions/resources/calculateResources';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
 import { MONTHLY_HOURS } from '../../utils/billingPeriod';
-import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
+import { useGuidedCost } from './guidedFigures';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import HeaderKpi from '../../components/PageLayout/HeaderKpi';
-import {
-  canScaleAtom,
-  costRangeAtom,
-  machineSetupsAtom,
-  totalCostsAtom,
-} from '../../state/costState';
+import { machineSetupsAtom } from '../../state/costState';
 import {
   formatCU,
   formatCurrency,
@@ -28,7 +23,6 @@ import ClusterWhy from './ClusterWhy';
 import {
   GuidedAnswers,
   backingServicesNote,
-  guidedInSyncAtom,
   guidedPeakNodes,
   guidedPlanAtom,
   isUntouched,
@@ -59,15 +53,12 @@ export default function GuidedEstimate({
   embedded?: boolean;
 }) {
   const plan = useAtomValue(guidedPlanAtom);
-  const inSync = useAtomValue(guidedInSyncAtom);
+  const { inSync, total, period, range, canScale, label, estimate } =
+    useGuidedCost(answers);
   const categories = useAtomValue(costCategoriesAtom);
   const machines = useAtomValue(machineSetupsAtom);
   const rate = useAtomValue(applyConversionRateState);
   const hours = useAtomValue(timeConsumptionState);
-  const period = useAtomValue(billingPeriodAtom);
-  const total = useAtomValue(totalCostsAtom);
-  const range = useAtomValue(costRangeAtom);
-  const canScale = useAtomValue(canScaleAtom);
   const resources = clusterResources(machines);
 
   const peak = plan ? guidedPeakNodes(answers, plan) : 0;
@@ -86,7 +77,8 @@ export default function GuidedEstimate({
       <HeaderKpi
         hero
         id="guided-total"
-        label={isUntouched(answers) ? 'Example Cost' : 'Estimated Cost'}
+        label={label}
+        estimate={estimate}
         value={formatCurrency(total.CC)}
         caption={`per ${period.unit} · ${formatCU(total.CU)}`}
         captionAction={<CopyCuButton cu={total.CU} />}

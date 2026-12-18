@@ -1,11 +1,8 @@
 import { useMemo, useState } from 'react';
-import {
-  Bar,
-  Button,
-  Dialog,
-  MessageStrip,
-  TextArea,
-} from '@ui5/webcomponents-react';
+import { Textarea } from '@ui-sdk/react/textarea';
+import { MessageStrip } from '@ui5/webcomponents-react';
+import Button from '../../ui/actions/Button';
+import Dialog from '../../ui/overlays/Dialog';
 import { formatNumber, plural } from '../../utils/format';
 import { GuidedApp, listServices } from './guidedState';
 import { parseCloudFoundryApps } from './importApps';
@@ -39,46 +36,44 @@ export default function ImportDialog({ open, onClose, onUse }: Props) {
       headerText="Paste from Cloud Foundry"
       onClose={onClose}
       className="guided-import-dialog"
+      initialFocus="guided-import-text"
+      manual
       footer={
-        <Bar
-          design="Footer"
-          endContent={
-            <>
-              <Button
-                design="Emphasized"
-                disabled={apps.length === 0}
-                onClick={() => {
-                  onUse(
-                    apps.map((app) => ({
-                      name: app.name,
-                      instances: app.instances,
-                      memoryMb: app.memoryMb,
-                    })),
-                    services,
-                  );
-                  setText('');
-                }}
-              >
-                Use These Applications
-              </Button>
-              <Button design="Transparent" onClick={onClose}>
-                Cancel
-              </Button>
-            </>
-          }
-        />
+        <>
+          <Button
+            design="Emphasized"
+            disabled={apps.length === 0}
+            onClick={() => {
+              onUse(
+                apps.map((app) => ({
+                  name: app.name,
+                  instances: app.instances,
+                  memoryMb: app.memoryMb,
+                })),
+                services,
+              );
+              setText('');
+            }}
+          >
+            Use These Applications
+          </Button>
+          <Button design="Transparent" onClick={onClose}>
+            Cancel
+          </Button>
+        </>
       }
     >
       <div className="guided-import-body">
-        <TextArea
-          className="guided-import-text"
+        <Textarea
+          id="guided-import-text"
+          className="kpc-input guided-import-text"
           rows={9}
           value={text}
           placeholder={
             'applications:\n- name: web\n  instances: 2\n  memory: 1G'
           }
-          accessibleName="Your manifest.yml, or the output of cf apps"
-          onInput={(event) => setText(event.target.value)}
+          aria-label="Your manifest.yml, or the output of cf apps"
+          onValueChange={setText}
         />
         <p className="guided-help">
           Paste your manifest.yml, or the output of <code>cf apps</code>.

@@ -10,8 +10,10 @@ describe('billing editor data', () => {
     ]);
   });
 
-  test('reads preset hours from a button attribute', () => {
+  test('accepts only current preset values', () => {
     expect(presetHours('168')).toBe(168);
+    expect(presetHours(null)).toBeNull();
+    expect(presetHours('37')).toBeNull();
     expect(presetHours(undefined)).toBeNull();
     expect(presetHours('')).toBeNull();
     expect(presetHours('abc')).toBeNull();

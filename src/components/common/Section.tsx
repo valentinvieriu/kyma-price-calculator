@@ -1,6 +1,6 @@
 import { ReactNode, useId } from 'react';
 import { useAtomValue } from 'jotai';
-import { Title, Toolbar } from '@ui5/webcomponents-react';
+import { Title } from '@ui5/webcomponents-react';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import { describeBillingPeriod } from '../../utils/billingPeriod';
@@ -16,7 +16,6 @@ interface Props {
   subtotal?: number;
   // Marks sections a cluster can do without, e.g. storage and services.
   optional?: boolean;
-  // `ToolbarButton`s that act on this section, shown top right.
   actions?: ReactNode;
   children: ReactNode;
 }
@@ -37,7 +36,12 @@ export default function Section({
   const period = describeBillingPeriod(useAtomValue(timeConsumptionState));
   const titleId = useId();
   return (
-    <section id={id} className="section" aria-labelledby={titleId}>
+    <section
+      id={id}
+      className="section"
+      tabIndex={-1}
+      aria-labelledby={titleId}
+    >
       <div className="section-head">
         <div className="section-head-text">
           <Title id={titleId} level="H3" size="H4">
@@ -57,13 +61,13 @@ export default function Section({
             </span>
           )}
           {actions && (
-            <Toolbar
-              className="section-toolbar"
-              design="Transparent"
-              accessibleName={`${title} actions`}
+            <div
+              className="section-toolbar kpc-inline"
+              role="group"
+              aria-label={`${title} actions`}
             >
               {actions}
-            </Toolbar>
+            </div>
           )}
         </div>
       </div>

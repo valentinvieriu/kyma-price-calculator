@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Toast } from '@ui5/webcomponents-react';
+import Button from '../../ui/actions/Button';
+import Toast from '../../ui/overlays/Toast';
 import { copyText } from '../../utils/clipboard';
 import useMediaQuery from '../common/useMediaQuery';
 
@@ -22,18 +23,16 @@ export default function CopyLinkButton() {
   return (
     <>
       <Button
+        data-agent-hidden
         className="copy-link"
         design="Transparent"
         icon="chain-link"
-        tooltip={phone ? 'Copy Link' : undefined}
         accessibleName="Copy Link"
-        onClick={() => void copyLink()}
+        onClick={copyLink}
       >
         {phone ? undefined : 'Copy Link'}
       </Button>
-      <Toast open={toast !== null} onClose={() => setToast(null)}>
-        {toast}
-      </Toast>
+      <Toast message={toast} onClose={() => setToast(null)} />
     </>
   );
 }

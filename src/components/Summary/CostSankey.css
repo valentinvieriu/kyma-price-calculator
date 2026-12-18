@@ -27,7 +27,7 @@
 .cost-sankey-links path:not(.cost-sankey-overlay) {
   /* Bands are a lighter palette shade than their nodes, at full strength. */
   fill-opacity: 1;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--ds-motion-fast) ease;
 }
 
 .cost-sankey-links path.cost-sankey-dim {
@@ -39,34 +39,34 @@
 }
 
 .cost-sankey-hatch {
-  fill: var(--sapTile_Background, #fff);
+  fill: var(--ds-surface-raised);
   fill-opacity: 0.55;
 }
 
 .cost-sankey-label {
-  font-size: var(--sapFontSmallSize, 0.75rem);
-  fill: var(--sapContent_LabelColor);
+  font-size: var(--ds-size-small);
+  fill: var(--ds-text-muted);
   pointer-events: none;
 }
 
 .cost-sankey-name {
-  fill: var(--sapTextColor);
+  fill: var(--ds-text);
 }
 
 /* Captions between columns sit on top of the bands, on a light plate (the
    chart's filter) in the card's colour. */
 .cost-sankey-plate {
-  flood-color: var(--sapTile_Background, #fff);
+  flood-color: var(--ds-surface-raised);
   flood-opacity: 0.85;
 }
 
 /* Captions on a band are all in text colour: label grey is too faint there. */
 .cost-sankey-label--over tspan {
-  fill: var(--sapTextColor);
+  fill: var(--ds-text);
 }
 
 .cost-sankey--full .cost-sankey-label {
-  font-size: var(--sapFontSize, 0.875rem);
+  font-size: var(--ds-size-body);
 }
 
 .cost-sankey--full .cost-sankey-name {
@@ -74,7 +74,7 @@
 }
 
 .cost-sankey-total line {
-  stroke: var(--sapList_BorderColor, #e5e5e5);
+  stroke: var(--ds-rule);
 }
 
 .cost-sankey-total .cost-sankey-name {
@@ -83,6 +83,6 @@
 
 .cost-sankey-empty {
   margin: 0;
-  color: var(--sapContent_LabelColor);
-  font-size: var(--sapFontSmallSize);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-size-small);
 }

@@ -5,7 +5,9 @@ export default function scrollToElement(
   {
     focus = false,
     block = 'center',
-    behavior = 'smooth',
+    behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth',
   }: {
     focus?: boolean;
     block?: ScrollLogicalPosition;

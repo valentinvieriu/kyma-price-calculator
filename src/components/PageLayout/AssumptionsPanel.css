@@ -1,12 +1,16 @@
-/* Sits among the ui5-card sections, so it gets their shape and elevation. */
-.assumptions {
+.disclosure.assumptions {
+  background: var(--ds-surface-raised);
   box-shadow: var(--kpc-card-shadow);
   border-radius: var(--kpc-card-radius);
-  overflow: hidden;
+  padding-inline: var(--kpc-card-pad);
 }
 
-.assumptions::part(header) {
-  padding-inline: 0.375rem var(--kpc-card-pad);
+.assumptions .disclosure-header {
+  min-height: 3rem;
+}
+
+.assumptions [data-slot='collapsible-panel'] {
+  padding-block: var(--ds-space-2) var(--kpc-card-pad);
 }
 
 .assumptions-groups {
@@ -18,25 +22,25 @@
 
 .assumptions-group {
   break-inside: avoid;
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--ds-space-5);
 }
 
 .assumptions-group-title {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  color: var(--sapContent_IconColor);
+  gap: var(--ds-gap-inline);
+  color: var(--ds-icon);
 }
 
 .assumptions-group ul {
-  margin: 0.5rem 0 0;
-  padding-left: 1.25rem;
+  margin: var(--ds-space-2) 0 0;
+  padding-inline-start: var(--ds-space-5);
   display: grid;
   gap: 0.375rem;
 }
 
 .assumptions-group li {
-  font-size: var(--sapFontSize);
-  color: var(--sapTextColor);
+  font-size: var(--ds-size-body);
+  color: var(--ds-text);
   line-height: 1.5;
 }

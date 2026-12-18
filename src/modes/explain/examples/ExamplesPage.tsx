@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react';
-import {
-  DynamicPage,
-  Input,
-  Title,
-  Toast,
-  ToolbarButton,
-} from '@ui5/webcomponents-react';
+import { Input } from '@ui-sdk/react/input';
+import { DynamicPage, Title } from '@ui5/webcomponents-react';
+import Button from '../../../ui/actions/Button';
+import Toast from '../../../ui/overlays/Toast';
 import CopyLinkButton from '../../../components/PageLayout/CopyLinkButton';
 import FloorplanFrame from '../../../components/PageLayout/FloorplanFrame';
 import Section from '../../../components/common/Section';
@@ -56,9 +53,7 @@ function loadBuilder(): BuilderState {
 // Links for 2,000 characters and more are cut by some mail and chat tools.
 const LONG_LINK = 2000;
 
-// Hidden, link-only: ready-made links into Explain, and a builder to change
-// one and see what Explain makes of it. For whoever builds or tests these
-// links; nothing in the calculator leads here (#mode=explain-examples).
+// The builder has its own draft. Only opening a link changes the hash.
 export default function ExamplesPage() {
   useDocumentTitle('Explain Examples');
   const [builder, setBuilder] = useState(loadBuilder);
@@ -99,7 +94,7 @@ export default function ExamplesPage() {
               </Title>
               <span className="page-heading-subline">
                 Ready-made links into the Explain page, and a builder to change
-                one and see the result. Nothing in the calculator links here.
+                one and see the result.
               </span>
             </header>
             <CopyLinkButton />
@@ -113,7 +108,10 @@ export default function ExamplesPage() {
             <ScenarioTable
               onEdit={(example) => {
                 load(example);
-                scrollToElement('link-builder', { block: 'start' });
+                scrollToElement('link-builder', {
+                  block: 'start',
+                  focus: true,
+                });
               }}
               onCopy={(example) => void copy(appUrl(exampleHash(example)))}
               onOpen={(example) => open(exampleHash(example))}
@@ -125,15 +123,18 @@ export default function ExamplesPage() {
             title="Link Builder"
             description="Both payloads are JSON and optional. Explain's own parser checks them as you type; the quick controls rewrite the JSON."
             actions={
-              <ToolbarButton
+              <Button
+                data-agent-hidden
                 design="Transparent"
-                text="Reset"
-                tooltip="Load the chosen scenario again"
+                accessibleName="Reset Link Builder"
+                title="Load the chosen scenario again"
                 onClick={() => {
                   const example = exampleById(builder.sourceId);
                   if (example) load(example);
                 }}
-              />
+              >
+                Reset
+              </Button>
             }
           >
             <LinkBuilder
@@ -157,32 +158,37 @@ export default function ExamplesPage() {
             }`}
             actions={
               <>
-                <ToolbarButton
+                <Button
+                  data-agent-hidden
                   design="Transparent"
-                  text="Copy Link"
+                  accessibleName="Copy Built Link"
                   onClick={() => void copy(url)}
-                />
-                <ToolbarButton
+                >
+                  Copy Link
+                </Button>
+                <Button
+                  data-agent-hidden
                   design="Transparent"
-                  text="Open"
+                  accessibleName="Open Built Link"
                   onClick={() => open(hash)}
-                />
+                >
+                  Open
+                </Button>
               </>
             }
           >
             <Input
-              className="examples-link"
+              data-agent-hidden
+              className="kpc-input examples-link"
               value={url}
-              readonly
-              accessibleName="Link"
+              readOnly
+              aria-label="Link"
             />
             <LinkPreview url={url} />
           </Section>
         </div>
       </DynamicPage>
-      <Toast open={toast !== null} onClose={() => setToast(null)}>
-        {toast}
-      </Toast>
+      <Toast message={toast} onClose={() => setToast(null)} />
     </FloorplanFrame>
   );
 }

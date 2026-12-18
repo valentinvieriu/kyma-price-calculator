@@ -1,16 +1,13 @@
 import { useState } from 'react';
 import { useAtomValue } from 'jotai';
+import { Tag, Title } from '@ui5/webcomponents-react';
 import {
-  Option,
-  Panel,
-  SegmentedButton,
-  SegmentedButtonItem,
-  Select,
-  Tag,
-  Title,
-  Toolbar,
-  ToolbarButton,
-} from '@ui5/webcomponents-react';
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@ui-sdk/react/segmented-control';
+import Button from '../../ui/actions/Button';
+import Select from '../../ui/fields/Select';
+import Disclosure from '../common/Disclosure';
 import config from '../../config.json';
 import { MachineSetup } from '../../state/nodes/machineSetupState';
 import { PoolCosts } from '../../state/costState';
@@ -37,7 +34,6 @@ import Formula from '../common/Formula';
 import HelpLink from '../common/HelpLink';
 import NumberInput from '../common/NumberInput';
 import LoadProfileField from './LoadProfileField';
-import '../common/Disclosure.css';
 import './PoolPanel.css';
 
 const machineTypes = config.nodeConfig.MachineTypes;
@@ -65,8 +61,6 @@ export default function PoolPanel({
 }: Props) {
   const { machine, scenarios } = pool;
   const isBase = !onRemove;
-  // The arithmetic is there to check the price, not to read on every edit.
-  const [formulaCollapsed, setFormulaCollapsed] = useState(true);
   const hours = useAtomValue(timeConsumptionState);
   const conversionRate = useAtomValue(applyConversionRateState);
   const scenario = useAtomValue(effectiveScenarioAtom);
@@ -74,6 +68,8 @@ export default function PoolPanel({
   // Autoscaling is the user's choice; whether it has room to scale out is
   // what decides the costs shown.
   const { autoscaling } = machine;
+  const scalingMode = autoscaling ? 'autoscaling' : 'fixed';
+  const nodesLabel = autoscaling ? 'Minimum Nodes' : 'Nodes';
   // The maximum from before switching to fixed size, so switching back to
   // autoscaling restores it without forcing re-entry.
   const [savedMax, setSavedMax] = useState<number | null>(null);
@@ -116,55 +112,40 @@ export default function PoolPanel({
         )}
         {/* The base pool cannot be deleted. */}
         {onRemove && (
-          <Toolbar
-            className="pool-toolbar"
+          <Button
+            data-agent-hidden
+            icon="delete"
             design="Transparent"
-            accessibleName={`${title} actions`}
+            accessibleName={`Delete ${title}`}
+            onClick={onRemove}
           >
-            <ToolbarButton
-              icon="delete"
-              design="Transparent"
-              overflowPriority="NeverOverflow"
-              text="Delete"
-              onClick={onRemove}
-            />
-          </Toolbar>
+            Delete
+          </Button>
         )}
       </div>
-      <div className="pool-content">
+      <div className="pool-content kpc-stack">
         <div className="pool-fields">
           {/* The base pool's type is fixed; its header tag shows it. */}
           {!isBase && (
             <Field label="Machine Type" wide className="pool-field-type">
-              <SegmentedButton
+              <SegmentedControl
                 id={`${id}-machine-type`}
-                className="pool-machine-type"
-                accessibleName="Machine type"
-                onSelectionChange={(event) =>
-                  updateMachine(
-                    withMachineType(
-                      machine,
-                      event.detail.selectedItems[0]?.dataset.value,
-                    ),
-                  )
-                }
+                className="kpc-segments pool-machine-type"
+                aria-label={`${title} Machine Type`}
+                value={machine.machineType.value}
+                onValueChange={(next, details) => {
+                  const changed = withMachineType(machine, next ?? undefined);
+                  if (changed === machine || next === machine.machineType.value)
+                    return details.cancel();
+                  updateMachine(changed);
+                }}
               >
                 {machineTypes.map(({ value }) => (
-                  <SegmentedButtonItem
-                    key={value}
-                    data-value={value}
-                    selected={value === machine.machineType.value}
-                    tooltip={value}
-                    accessibleName={value}
-                  >
-                    {/* Full names don't fit three-up on phones. */}
-                    <span className="machine-type-long">{value}</span>
-                    <span className="machine-type-short">
-                      {value.split(' ')[0]}
-                    </span>
-                  </SegmentedButtonItem>
+                  <SegmentedControlItem key={value} value={value}>
+                    {value}
+                  </SegmentedControlItem>
                 ))}
-              </SegmentedButton>
+              </SegmentedControl>
             </Field>
           )}
 
@@ -176,57 +157,41 @@ export default function PoolPanel({
             <Select
               id={`${id}-vm-size`}
               className="vm-size-select"
+              accessibleName={`${title} VM Size`}
+              options={vmSizeOptions(machine.machineType)}
               value={machine.VMSize.value}
-              onChange={(event) =>
-                updateMachine(
-                  withVMSize(machine, event.detail.selectedOption.value),
-                )
-              }
-            >
-              {vmSizeOptions(machine.machineType).map(
-                ({ value, label, additionalText }) => (
-                  <Option
-                    key={value}
-                    value={value}
-                    additionalText={additionalText}
-                  >
-                    {label}
-                  </Option>
-                ),
-              )}
-            </Select>
+              onChange={(value) => updateMachine(withVMSize(machine, value))}
+            />
           </Field>
 
           <Field label="Scaling" wide className="pool-field-scaling">
-            <SegmentedButton
+            <SegmentedControl
               id={`${id}-scaling-mode`}
-              className="pool-scaling-mode"
-              accessibleName={`${title} scaling mode`}
-              onSelectionChange={(event) => {
-                const mode = event.detail.selectedItems[0]?.dataset.mode;
-                if (mode === 'fixed' || mode === 'autoscaling') {
-                  setScalingMode(mode);
-                }
+              className="kpc-segments pool-scaling-mode"
+              aria-label={`${title} Scaling Mode`}
+              value={scalingMode}
+              onValueChange={(mode, details) => {
+                if (
+                  mode === scalingMode ||
+                  (mode !== 'fixed' && mode !== 'autoscaling')
+                )
+                  return details.cancel();
+                setScalingMode(mode);
               }}
             >
-              <SegmentedButtonItem data-mode="fixed" selected={!autoscaling}>
+              <SegmentedControlItem value="fixed">
                 Fixed Size
-              </SegmentedButtonItem>
-              <SegmentedButtonItem
-                data-mode="autoscaling"
-                selected={autoscaling}
-              >
+              </SegmentedControlItem>
+              <SegmentedControlItem value="autoscaling">
                 Autoscaling
-              </SegmentedButtonItem>
-            </SegmentedButton>
+              </SegmentedControlItem>
+            </SegmentedControl>
           </Field>
 
-          <Field
-            label={autoscaling ? 'Minimum Nodes' : 'Nodes'}
-            htmlFor={`${id}-nodes`}
-          >
+          <Field label={nodesLabel} htmlFor={`${id}-nodes`}>
             <NumberInput
               id={`${id}-nodes`}
+              accessibleName={`${title} ${nodesLabel}`}
               value={machine.minAutoscaler}
               setValue={(min) => updateMachine(withMinNodes(machine, min))}
               min={isBase ? AutoScalerMin.Min : AutoScalerMin.MinWorkerNodes}
@@ -240,6 +205,7 @@ export default function PoolPanel({
             <Field label="Maximum Nodes" htmlFor={`${id}-max-nodes`}>
               <NumberInput
                 id={`${id}-max-nodes`}
+                accessibleName={`${title} Maximum Nodes`}
                 value={machine.maxAutoscaler}
                 setValue={(maxAutoscaler) => update({ maxAutoscaler })}
                 min={machine.minAutoscaler}
@@ -256,6 +222,7 @@ export default function PoolPanel({
           {autoscaling && (
             <LoadProfileField
               id={id}
+              poolTitle={title}
               percent={percent}
               hours={hours}
               setPercent={(loadPercent) => update({ loadPercent })}
@@ -264,6 +231,7 @@ export default function PoolPanel({
 
           <Field
             label="Extra Disk per Node"
+            hintSubject={`${title} Extra Disk per Node`}
             htmlFor={`${id}-volume`}
             hint={
               <>
@@ -279,6 +247,7 @@ export default function PoolPanel({
           >
             <NumberInput
               id={`${id}-volume`}
+              accessibleName={`${title} Extra Disk per Node`}
               value={machine.additionalVolumeGib}
               setValue={(additionalVolumeGib) =>
                 update({ additionalVolumeGib })
@@ -291,25 +260,12 @@ export default function PoolPanel({
             />
           </Field>
         </div>
-        <Panel
-          collapsed={formulaCollapsed}
-          noAnimation
-          accessibleName={`How ${title} is priced`}
-          onToggle={(event) => setFormulaCollapsed(event.target.collapsed)}
-          className="pool-formula disclosure"
-          header={
-            <button
-              type="button"
-              className="disclosure-title"
-              aria-expanded={!formulaCollapsed}
-              onClick={() => setFormulaCollapsed(!formulaCollapsed)}
-            >
-              How This Pool Is Priced
-            </button>
-          }
+        <Disclosure
+          title="How This Pool Is Priced"
+          accessibleName={`How ${title} Is Priced`}
         >
           <Formula lines={formula} />
-        </Panel>
+        </Disclosure>
       </div>
     </section>
   );

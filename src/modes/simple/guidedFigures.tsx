@@ -1,9 +1,20 @@
 import { useAtomValue } from 'jotai';
 import { clusterResources } from '../../calculatorFunctions/resources/calculateResources';
-import { machineSetupsAtom, totalCostsAtom } from '../../state/costState';
-import { GuidedAnswers, guidedInSyncAtom, guidedPlanAtom } from './guidedState';
+import {
+  machineSetupsAtom,
+  totalCostsAtom,
+  costRangeAtom,
+  canScaleAtom,
+} from '../../state/costState';
+import {
+  GuidedAnswers,
+  guidedInSyncAtom,
+  guidedPlanAtom,
+  isUntouched,
+} from './guidedState';
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
 import { examplePlan, examplePrice } from './GuidedStart';
+import { formatEstimate } from '../../utils/format';
 import { figureParts } from './figuresText';
 
 // The size of the cluster, for the result page's heading (the estimate card
@@ -11,15 +22,13 @@ import { figureParts } from './figuresText';
 // screen, which shows the price and its period only.
 export default function useGuidedFigures(answers: GuidedAnswers | null): {
   cluster: string;
-  parts: { lead: string; price: string; per: string };
+  parts: { price: string; per: string; estimate: string };
 } {
   const plan = useAtomValue(guidedPlanAtom);
-  const inSync = useAtomValue(guidedInSyncAtom);
-  const total = useAtomValue(totalCostsAtom);
+  const { total, period, estimate, inSync } = useGuidedCost(answers);
   const machines = useAtomValue(machineSetupsAtom);
-  const period = useAtomValue(billingPeriodAtom);
 
-  const { lead, price, per, size } = figureParts({
+  const { price, per, size } = figureParts({
     answers,
     plan,
     inSync,
@@ -28,5 +37,32 @@ export default function useGuidedFigures(answers: GuidedAnswers | null): {
     periodUnit: period.unit,
     example: { plan: examplePlan, price: examplePrice },
   });
-  return { cluster: size, parts: { lead, price, per } };
+  return { cluster: size, parts: { price, per, estimate } };
+}
+
+// Both the desktop card and the compact footer publish this same estimate.
+export function useGuidedCost(answers: GuidedAnswers | null) {
+  const total = useAtomValue(totalCostsAtom);
+  const period = useAtomValue(billingPeriodAtom);
+  const canScale = useAtomValue(canScaleAtom);
+  const range = useAtomValue(costRangeAtom);
+  const inSync = useAtomValue(guidedInSyncAtom);
+  const label =
+    answers && inSync && isUntouched(answers)
+      ? 'Example Cost'
+      : 'Estimated Cost';
+  return {
+    total,
+    period,
+    canScale,
+    range,
+    inSync,
+    label,
+    estimate: formatEstimate(
+      label,
+      total,
+      period.unit,
+      canScale ? range : undefined,
+    ),
+  };
 }

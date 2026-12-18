@@ -8,8 +8,8 @@ import './ClusterPicture.css';
 
 // One colour per application, in the order of the list: the SAP Blue palette
 // at full strength, each with the label colour that reads on it.
-const DARK = 'var(--sapContent_ContrastTextColor, #fff)';
-const LIGHT = 'var(--sapTextColor, #1d2d3e)';
+const DARK = 'var(--ds-text-contrast)';
+const LIGHT = 'var(--ds-text)';
 const COLORS = [
   { fill: 'var(--kpc-app-1)', text: DARK },
   { fill: 'var(--kpc-app-2)', text: LIGHT },

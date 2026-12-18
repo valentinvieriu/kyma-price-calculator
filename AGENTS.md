@@ -16,37 +16,68 @@ Guide for AI coding agents and contributors working on the **Kyma Cost Estimator
 
 ## Commands
 
-| Task                 | Command                                        |
-| -------------------- | ---------------------------------------------- |
-| Dev server           | `npm run dev`                                  |
-| Preview a build      | `npm run build && npm run preview` (port 3000) |
-| Unit tests (Vitest)  | `npm test`                                     |
-| Type check           | `npm run typecheck`                            |
-| Lint / format        | `npm run lint` · `npm run fmt`                 |
-| All checks           | `npm run check`                                |
-| End-to-end (Cypress) | `cd tests && npm test`                         |
+| Task                 | Command                                             |
+| -------------------- | --------------------------------------------------- |
+| Dev server           | `npm run dev`                                       |
+| Preview a build      | `npm run build && npm run preview` (port 3000)      |
+| Unit tests (Vitest)  | `npm test`                                          |
+| Look up a token      | `npm run tokens -- focus` · `npm run tokens -- gap` |
+| Type check           | `npm run typecheck`                                 |
+| Lint / format        | `npm run lint` · `npm run fmt`                      |
+| All checks           | `npm run check`                                     |
+| End-to-end (Cypress) | `cd tests && npm test`                              |
 
-Run the narrowest check that covers your change; run `npm run check` and `npm run typecheck` before finishing.
+Run the narrowest check that covers your change, then run `npm run check` and `npm run typecheck` before finishing. For an app-wide change also run `npm test` and `npm run build`. If port 3000 is taken, use `npm run preview -- --port 4173 --strictPort` and set `CYPRESS_BASE_URL=http://localhost:4173` for the Cypress command.
 
 ## Architecture
 
-- **Modes** (`src/modes/`): Guided (`simple`), Advanced (`advanced`), Explain and Explain Examples (`explain`). See [PRD.md §3](PRD.md#3-application-modes).
-- **One pricing core.** Prices live in `src/config.json`; all modes calculate through `src/calculatorFunctions` and `src/state/breakdown`. Never duplicate a price or formula in a mode.
-- **State is the URL.** State is held in jotai atoms (`src/state/`) and synced to the URL hash (`urlState.ts`, `urlSync.ts`). There is no backend, account or storage; a link reproduces the page.
+- **Modes** (`src/modes/`): Guided (`simple`), Advanced (`advanced`), Explain (`explain`) and Explain Examples (`explain-examples`). See [PRD.md §3](PRD.md#3-application-modes).
+- **One pricing core.** Prices live in `src/config.json`. All modes calculate through `src/calculatorFunctions` and `src/state/breakdown`. Never duplicate a price or formula in a mode.
+- **State is the URL.** Use the same Jotai store as [urlSync.ts](src/state/urlSync.ts). The hash restores shared estimates. Ordinary edits replace the hash. Mode changes and explicit checkpoints push history. Only the Examples builder keeps a tab-scoped draft in session storage.
 - **Link contracts are public.** `guide`, `config` and `usage` hashes are consumed by other tools. Keep them backward compatible, version them, and refuse invalid input with a reason rather than repairing it silently. Update the matching `docs/*-links.md`.
 
-## UI Rules (summary of [DESIGN.md](DESIGN.md))
+## UI SDK Workflow
 
-- Use **UI5 Web Components for React** in the **SAP Horizon** theme; reach for an existing component or shared pattern (`Section`, `HeaderKpi`, `HelpLink`, `CopyLinkButton`, `Snackbar`, `LegalDisclaimer`) before writing custom markup.
-- Style with **SAP theming parameters** (`--sap*`) and app tokens (`--kpc-*` in `src/components/common/tokens.css`). No hard-coded colours, fonts or radii.
-- One `Emphasized` button per area; one `h1` per page.
+1. Find the task in [DESIGN.md](DESIGN.md). Check what must survive a return, which atom owns the edit, and where the answer goes on a phone. Keep SAP Horizon and specialised Fiori surfaces.
+2. Run `npm run tokens -- focus` or `npm run tokens -- gap`. Shared roles are `--ds-*`, estimator patterns are `--kpc-*`. Add missing shared roles in [tokens.css](src/components/common/tokens.css). Theme inputs and fallbacks stay there.
+3. Before interactive work, follow `node_modules/@ui-sdk/core/skills/ui-sdk/SKILL.md`, read `node_modules/@ui-sdk/react/docs/llms.txt` and the relevant component pages. Follow the installed types. Import each part from its public entry, as in [BillingSection](src/components/Configurator/BillingSection.tsx).
+
+   ```tsx
+   import {
+     SegmentedControl,
+     SegmentedControlItem,
+   } from '@ui-sdk/react/segmented-control';
+   ```
+
+4. Compose the documented root and parts. Give each control a visible or accessible name with row context. Style its actual slot and state, for example `.kpc-segments [data-slot="segmented-control-item"][data-checked]`. Load the SDK layer once in `src/index.tsx`. Keep one owner per interaction. Never wrap an interactive widget in another.
+5. Connect controlled changes to the existing Jotai write. Put a multi-write transition in a feature atom such as [poolActions.ts](src/state/nodes/poolActions.ts) or [guidedActions.ts](src/modes/simple/guidedActions.ts). Preserve the distinction between restoring Guided answers and applying them over Advanced edits. Keep draft text, overlay state and wizard position local. Check options and cancel invalid requests. For missing behaviour read `rendering.md` and relevant headings of `core.md`. Add shared compositions under `src/ui/` and document the recipe in DESIGN.md.
+6. Try Tab, arrows, Escape, an external change, reload and a narrow layout. Check price and link tests. Add a focused test through the same parts with the SDK agent. Check the [tool policy](src/ui/agent/policy.ts) and mark manual or private surfaces with `data-agent-hidden`.
+
+Reuse [Field](src/components/common/Field.tsx), [NumberInput](src/components/common/NumberInput.tsx), [Select](src/ui/fields/Select.tsx), [Button](src/ui/actions/Button.tsx), [Disclosure](src/components/common/Disclosure.tsx), [Dialog](src/ui/overlays/Dialog.tsx) and [Menu](src/ui/overlays/Menu.tsx). For a visible total use [HeaderKpi](src/components/PageLayout/HeaderKpi.tsx) with `estimate`, or [EstimateOutput](src/ui/EstimateOutput.tsx) around the compact figure. See the [interaction recipes](DESIGN.md#5-composition-recipes).
+
+### Operate the estimator
+
+After mount, discover `snapshot`, `query` and `act` in a WebMCP browser on development or production builds. Use the browser's tool names. No model key or backend is needed. Start at `#mode=advanced` with the default Steady load. In one production run the **Running time presets** ref was `c38`. Substitute the current ref and option value in each request.
+
+1. Call `snapshot` with `{}`, then `query` with `{"text":"Running time presets"}`.
+2. Call `query` with `{"within":"c38"}` using that ref. Find **1 Week** in `items`.
+3. Send `act` with `{"steps":[{"ref":"c38","action":"setValue","args":["168"]}]}` using the returned ref and value.
+4. Check `ok` and `steps`, then `query` with `{"kind":"estimate"}`. Confirm 168 Running Hours and **181.44 EUR · 181.44 CU per week** in the default configuration, formatted for the browser locale. Reload and read the answer again. Rediscover tools and refs after navigation or a failed batch. Earlier successful steps remain applied.
+
+Use only advertised actions. Choices take an enabled string value. Number inputs take a finite number. Use `press` without arguments for named commands and `setOpen` with a boolean for disclosures. Dismiss an open dialog with `setOpen(false)`. After a view change, query the new controls. Explain publishes only the answer. In Examples only named **Open example** actions are available.
+
+[Registration and cleanup](src/ui/agent/bridge.ts) use the SDK tool schemas and the [filtered agent](src/ui/agent/policy.ts) in both builds. Validate the resolved target, action and arguments. Filter snapshot, query and action results. Keep reset, removal, clipboard, export, raw imports, application names and link payloads manual. Omit private labels and controls behind dialogs. Avoid debug globals and atom setters. Cover optional registration and the ordinary browser path in [bridge.test.tsx](src/ui/agent/bridge.test.tsx).
+
+### UI conventions
+
+- One `Emphasized` button per area and one `h1` per page.
 - Scroll through `utils/pageScroller` / `utils/scrollTo`, never `window`.
-- Title Case for titles and buttons; sentence case for descriptions and messages. Format numbers with `utils/format.ts`.
-- Every new control needs an accessible name; every chart a text equivalent.
+- Title Case for titles and buttons, sentence case for descriptions and messages. Format numbers with `utils/format.ts`.
+- Every new control needs an accessible name and every chart a text equivalent.
 
 ## Code Conventions
 
-- TypeScript, React 19 function components, jotai for state.
+- TypeScript, React 19 function components, Jotai for state.
 - Co-locate tests as `*.test.ts(x)` next to the code. Add tests for behaviour you introduce or fix, especially pricing and link parsing.
-- Comments explain _why_, often citing the Fiori or pricing rule they follow. Keep that style; don't comment the obvious.
-- Keep changes surgical; update PRD.md or DESIGN.md when you change a mode, a journey or a design pattern.
+- Comments explain _why_, often citing the Fiori or pricing rule they follow. Keep that style and skip obvious comments.
+- Keep changes surgical. Update PRD.md or DESIGN.md when you change a mode, a journey or a design pattern.

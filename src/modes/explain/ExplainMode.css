@@ -21,7 +21,7 @@
 
 /* Under the heading, with the room Guided's result gives it. */
 .explain-layout > .page-heading-row {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--ds-space-2);
 }
 
 /* The answer card stays in view beside the charges, below the shell bar,
@@ -50,7 +50,7 @@
 
 .statement-note {
   margin: 0;
-  color: var(--sapContent_LabelColor);
+  color: var(--ds-text-muted);
   line-height: 1.5;
 }
 
@@ -65,14 +65,14 @@
 .explain-status {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--ds-space-3);
 }
 
 .explain-charged {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 0.75rem;
+  gap: var(--ds-space-3);
   font-variant-numeric: tabular-nums;
 }
 
@@ -81,7 +81,7 @@
 }
 
 .explain-charged-value strong {
-  font-family: var(--sapFontBoldFamily);
+  font-family: var(--ds-font-bold);
   font-weight: normal;
 }
 
@@ -93,30 +93,29 @@
 
 /* The documentation link closes the calculation. */
 .explain-help {
-  font-size: var(--sapFontSmallSize);
+  font-size: var(--ds-size-small);
 }
 
 /* The range's caption and its bar read as one block. */
 .summary-body > section[aria-label='Range'] {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--ds-space-3);
 }
 
 /* A titled block of the card: Calculation, Runtime. */
 .explain-block {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--ds-space-2);
 }
 
 .explain-block .summary-calc-lead {
   margin: 0;
 }
 
-/* The status icon and its text: the component's 0.25rem gap sits inside a
-   1rem box (our border-box reset), so the icon filled it and touched the
-   text. Content-box gives the gap back. */
+/* The page-wide border-box reset puts the internal gap inside the status
+   icon's box. Keep the gap between the icon and the text. */
 .summary-body :has(> [data-component-name='ObjectStatusDefaultIcon']) {
   box-sizing: content-box;
 }
@@ -133,11 +132,11 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
-  gap: 0.75rem;
+  gap: var(--ds-space-3);
 }
 
 .statement-facts dt {
-  color: var(--sapContent_LabelColor);
+  color: var(--ds-text-muted);
 }
 
 .statement-facts dd {
@@ -152,13 +151,13 @@
 .statement-lead {
   margin: 0;
   max-width: 44rem;
-  font-size: var(--sapFontLargeSize);
+  font-size: var(--ds-size-large);
   line-height: 1.5;
   text-wrap: pretty;
 }
 
 .statement-lead strong {
-  font-family: var(--sapFontBoldFamily);
+  font-family: var(--ds-font-bold);
   font-weight: normal;
 }
 
@@ -166,17 +165,17 @@
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
-  padding-block: 0.25rem;
+  padding-block: var(--ds-space-1);
 }
 
 .charge-what strong {
-  font-family: var(--sapFontBoldFamily);
+  font-family: var(--ds-font-bold);
   font-weight: normal;
 }
 
 .charge-what span {
-  color: var(--sapContent_LabelColor);
-  font-size: var(--sapFontSmallSize);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-size-small);
 }
 
 .charge-formula {
@@ -187,8 +186,8 @@
 /* Why a factor in the formula is there. */
 .charge-note {
   display: block;
-  color: var(--sapContent_LabelColor);
-  font-size: var(--sapFontSmallSize);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-size-small);
 }
 
 .charge-money {
@@ -198,14 +197,14 @@
 }
 
 .charge-amount {
-  font-family: var(--sapFontBoldFamily);
+  font-family: var(--ds-font-bold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .charge-cu {
-  color: var(--sapContent_LabelColor);
-  font-size: var(--sapFontSmallSize);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-size-small);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -213,7 +212,7 @@
 .charge-share {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--ds-space-1);
   width: 100%;
   font-variant-numeric: tabular-nums;
 }
@@ -221,16 +220,16 @@
 /* The charge's share of the whole cost, in its group's colour. */
 .charge-bar {
   display: block;
-  height: 0.25rem;
-  border-radius: 0.125rem;
-  background: var(--sapNeutralBackground, #eff1f2);
+  height: var(--ds-space-1);
+  border-radius: var(--kpc-bar-radius);
+  background: var(--ds-surface-subtle);
 }
 
 .charge-bar span {
   display: block;
   height: 100%;
   min-width: 2px;
-  border-radius: 0.125rem;
+  border-radius: var(--kpc-bar-radius);
 }
 
 /* ---- What would move it ---- */
@@ -246,9 +245,9 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--ds-space-4);
   padding: 0.625rem 0;
-  border-top: 1px solid var(--sapList_BorderColor);
+  border-top: 1px solid var(--ds-rule);
 }
 
 .unit-prices dt {
@@ -258,13 +257,13 @@
 }
 
 .unit-prices dt span {
-  color: var(--sapContent_LabelColor);
-  font-size: var(--sapFontSmallSize);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-size-small);
 }
 
 .unit-prices dd {
   margin: 0;
-  font-family: var(--sapFontBoldFamily);
+  font-family: var(--ds-font-bold);
   white-space: nowrap;
 }
 
@@ -274,20 +273,20 @@
   .unit-prices {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-    gap: 1rem 1.5rem;
+    gap: var(--ds-space-4) var(--ds-space-6);
   }
 
   .unit-prices > div {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.25rem;
+    gap: var(--ds-space-1);
     padding: 0;
     border-top: 0;
   }
 
   .unit-prices dd {
     order: -1;
-    font-size: var(--sapFontHeader5Size);
+    font-size: var(--ds-size-h5);
   }
 }
 
@@ -308,7 +307,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
+  gap: var(--ds-space-4);
   padding: 2rem var(--kpc-inset);
 }
 
@@ -318,7 +317,7 @@
 }
 
 .statement-problem-details ul {
-  margin: 0.25rem 0 0;
+  margin: var(--ds-space-1) 0 0;
   padding: 0;
   list-style: none;
 }

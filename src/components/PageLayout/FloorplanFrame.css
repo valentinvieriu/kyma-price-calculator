@@ -4,7 +4,7 @@
   height: calc(100dvh - var(--shell-height));
   /* `clip`, not `hidden`: scrollIntoView must not move the frame itself. */
   overflow: clip;
-  background: var(--sapBackgroundColor);
+  background: var(--ds-canvas);
 }
 
 .floorplan > :first-child {

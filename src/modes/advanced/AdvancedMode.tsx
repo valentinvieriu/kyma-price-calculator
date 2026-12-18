@@ -1,23 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
-import {
-  Bar,
-  Button,
-  Dialog,
-  DynamicPage,
-  Tab,
-  TabContainer,
-  Toolbar,
-  ToolbarButton,
-} from '@ui5/webcomponents-react';
+import { Bar, DynamicPage } from '@ui5/webcomponents-react';
 import Configurator from '../../components/Configurator/Configurator';
 import ExportButtons from '../../components/Summary/ExportButtons';
 import Summary from '../../components/Summary/Summary';
+import { HERO_LABELS } from '../../components/Summary/heroLabels';
 import LegalDisclaimer from '../../components/PageLayout/LegalDisclaimer';
 import AssumptionsPanel from '../../components/PageLayout/AssumptionsPanel';
 import FloorplanFrame from '../../components/PageLayout/FloorplanFrame';
 import { LinkProblemStrip } from '../../components/PageLayout/PageTitle';
 import Snackbar from '../../components/common/Snackbar';
+import Button from '../../ui/actions/Button';
+import Dialog from '../../ui/overlays/Dialog';
+import { EstimateOutput } from '../../ui/EstimateOutput';
 import {
   configSnapshotAtom,
   isDefaultSnapshot,
@@ -25,8 +20,6 @@ import {
 import {
   canUndoResetAtom,
   dismissResetUndoAtom,
-  resetEstimateAtom,
-  undoResetEstimateAtom,
 } from '../../state/resetEstimateState';
 import {
   activeScenarioCategoriesAtom,
@@ -34,98 +27,88 @@ import {
   selectedScenarioAtom,
 } from '../../state/scenarioState';
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
-import { historyPushAtom } from '../../state/modeState';
 import scrollToElement from '../../utils/scrollTo';
-import { formatCurrency } from '../../utils/format';
+import { formatCU, formatCurrency, formatEstimate } from '../../utils/format';
 import useMediaQuery from '../../components/common/useMediaQuery';
 import { useDocumentTitle } from '../../utils/documentTitle';
 import { TABS } from './activeSection';
+import { resetWithHistoryAtom } from './advancedActions';
 import useActiveSection from './useActiveSection';
-import useAnnounceTotal from './useAnnounceTotal';
+import useAnnounceTotal from '../../components/common/useAnnounceTotal';
 import './AdvancedMode.css';
 
-// The total of the inspected autoscaling scenario with its billing period,
-// named when it is not the estimate: "Maximum: 5.184,00 EUR per month".
-function useTotalFigure() {
+function FooterTotal({ slot }: { slot?: string }) {
   const { totalCosts } = useAtomValue(activeScenarioCategoriesAtom);
   const scenario = useAtomValue(effectiveScenarioAtom);
   const period = useAtomValue(billingPeriodAtom);
-  return {
-    prefix: scenario === 'estimated' ? '' : `${SCENARIO_LABELS[scenario]}: `,
-    total: formatCurrency(totalCosts.CC),
-    per: ` per ${period.unit}`,
-  };
-}
-
-const SCENARIO_LABELS = {
-  min: 'Minimum',
-  estimated: 'Estimated',
-  max: 'Maximum',
-};
-
-// The footer's total on narrow screens, where the breakdown card is not beside
-// the inputs. Wide screens show it in the card, which carries the id instead.
-function FooterTotal() {
-  const { prefix, total, per } = useTotalFigure();
   return (
-    <span className="advanced-footer-price">
-      {prefix}
-      <span id="total-in-currency">{total}</span>
-      {per}
-    </span>
+    <EstimateOutput
+      slot={slot}
+      className="advanced-footer-price"
+      aria-label="Current estimate"
+      value={formatEstimate(HERO_LABELS[scenario], totalCosts, period.unit)}
+    >
+      {scenario === 'max' && 'Maximum: '}
+      {scenario === 'min' && 'Minimum: '}
+      <span id="total-in-currency">{formatCurrency(totalCosts.CC)}</span>
+      {' per '}
+      {period.unit}
+      <span className="visually-hidden"> · {formatCU(totalCosts.CU)}</span>
+    </EstimateOutput>
   );
 }
 
-// Every option of the cluster next to a live estimate, for experimenting.
-// A dynamic page without a title or header band: a strip of section tabs and
-// actions sticks right under the shell bar, the inputs scroll below, and the
-// breakdown stays beside them (a footer total and a dialog on narrow screens).
-export default function AdvancedMode() {
-  const snapshot = useAtomValue(configSnapshotAtom);
-  const [scenario, setScenario] = useAtom(selectedScenarioAtom);
-  const pushHistory = useSetAtom(historyPushAtom);
-  // Reset and its undo live in state: while a reset can be undone, "Undo" is
-  // on offer.
-  const resetEstimate = useSetAtom(resetEstimateAtom);
-  const undoReset = useSetAtom(undoResetEstimateAtom);
-  const dismissUndo = useSetAtom(dismissResetUndoAtom);
-  const canUndo = useAtomValue(canUndoResetAtom);
-  // The other modes show the estimate, so the inspected scenario is this
-  // page's alone.
-  useEffect(() => () => setScenario('estimated'), [setScenario]);
-  const [assumptionsOpen, setAssumptionsOpen] = useState(false);
-  // On a phone the breakdown card would be the last thing on the page, so a
-  // footer carries the total and opens the card in a dialog instead.
-  const compact = useMediaQuery('(max-width: 960px)');
-  const phone = useMediaQuery('(max-width: 600px)');
-  const [breakdownOpen, setBreakdownOpen] = useState(false);
-
-  const reset = () => {
-    // A step of its own in the browser history, so Back also undoes it.
-    pushHistory();
-    resetEstimate();
-  };
-
-  const showAssumptions = () => {
-    setAssumptionsOpen(true);
-    // Wait for React and then the panel itself to render the expanded content,
-    // otherwise the page is not yet tall enough to scroll the panel to the top.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() =>
-        scrollToElement('assumptions', { block: 'start' }),
-      ),
-    );
-  };
-
+// These jumps share one continuous document. Scrolling updates the current
+// location without moving focus or unmounting any form controls.
+function SectionNavigation({ phone }: { phone: boolean }) {
   const [activeSection, setActiveSection] = useActiveSection();
   const goToSection = (id: string) => {
     setActiveSection(id);
-    // The "More" menu's popover cancels a smooth scroll when it closes, so
-    // narrow screens jump instead.
-    scrollToElement(id, {
-      block: 'start',
-      behavior: compact ? 'auto' : 'smooth',
-    });
+    scrollToElement(id, { block: 'start', focus: true });
+  };
+
+  return (
+    <nav className="advanced-tabs" aria-label="Configuration sections">
+      {TABS.map(({ id, text, phoneText }) => (
+        <Button
+          key={id}
+          design="Transparent"
+          aria-controls={id}
+          aria-current={activeSection === id ? 'location' : undefined}
+          accessibleName={`Go to ${text}`}
+          onClick={() => goToSection(id)}
+        >
+          {phone ? phoneText : text}
+        </Button>
+      ))}
+    </nav>
+  );
+}
+
+export default function AdvancedMode() {
+  const snapshot = useAtomValue(configSnapshotAtom);
+  const [scenario, setScenario] = useAtom(selectedScenarioAtom);
+  const reset = useSetAtom(resetWithHistoryAtom);
+  const dismissUndo = useSetAtom(dismissResetUndoAtom);
+  const canUndo = useAtomValue(canUndoResetAtom);
+  // Scenario inspection belongs to Advanced only.
+  useEffect(() => () => setScenario('estimated'), [setScenario]);
+  const [assumptionsOpen, setAssumptionsOpen] = useState(false);
+  const compact = useMediaQuery('(max-width: 960px)');
+  const phone = useMediaQuery('(max-width: 600px)');
+  const [breakdownOpen, setBreakdownOpen] = useState(false);
+  if (!compact && breakdownOpen) setBreakdownOpen(false);
+
+  const showAssumptions = () => {
+    setBreakdownOpen(false);
+    setAssumptionsOpen(true);
+    // Let the dialog restore focus and the expanded content take up space
+    // before focusing the destination.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        scrollToElement('assumptions', { block: 'start', focus: true }),
+      ),
+    );
   };
 
   useDocumentTitle('Cluster Configuration');
@@ -144,6 +127,7 @@ export default function AdvancedMode() {
               startContent={<FooterTotal />}
               endContent={
                 <Button
+                  className="advanced-breakdown-button"
                   design="Emphasized"
                   onClick={() => setBreakdownOpen(true)}
                 >
@@ -156,42 +140,14 @@ export default function AdvancedMode() {
       >
         <h1 className="visually-hidden">Cluster Configuration</h1>
         <div className="advanced-strip">
-          <TabContainer
-            className="advanced-tabs"
-            collapsed
-            onTabSelect={(event) => {
-              const id = event.detail.tab.dataset.target;
-              if (id) goToSection(id);
-            }}
-          >
-            {TABS.map(({ id, text, phoneText }) => (
-              <Tab
-                key={id}
-                data-target={id}
-                text={phone ? phoneText : text}
-                selected={activeSection === id}
-              />
-            ))}
-          </TabContainer>
-          {/* On a phone the tabs keep the room: Share and Reset move into
-              the toolbar's overflow menu. */}
-          <Toolbar
-            className="advanced-actions"
-            accessibleName="Page actions"
-            design="Transparent"
-          >
-            <ExportButtons
-              overflowPriority={phone ? 'AlwaysOverflow' : undefined}
-            />
-            <ToolbarButton
-              icon="reset"
-              design="Transparent"
-              text="Reset"
-              overflowPriority={phone ? 'AlwaysOverflow' : undefined}
-              disabled={isDefaultSnapshot(snapshot) && scenario === 'estimated'}
-              onClick={reset}
-            />
-          </Toolbar>
+          <SectionNavigation phone={phone} />
+          <ExportButtons
+            compact={phone}
+            resetDisabled={
+              isDefaultSnapshot(snapshot) && scenario === 'estimated'
+            }
+            onReset={() => reset('reset')}
+          />
         </div>
         <div className="advanced-content">
           <LinkProblemStrip />
@@ -215,42 +171,18 @@ export default function AdvancedMode() {
       {compact && (
         <Dialog
           open={breakdownOpen}
-          stretch={phone}
           initialFocus="advanced-breakdown-close"
           headerText="Cost Breakdown"
           onClose={() => setBreakdownOpen(false)}
-          footer={
-            <Bar
-              design="Footer"
-              endContent={
-                <Button
-                  id="advanced-breakdown-close"
-                  design="Emphasized"
-                  onClick={() => setBreakdownOpen(false)}
-                >
-                  Close
-                </Button>
-              }
-            />
-          }
         >
-          <Summary
-            embedded
-            onShowAssumptions={() => {
-              setBreakdownOpen(false);
-              showAssumptions();
-            }}
-          />
+          <Summary embedded onShowAssumptions={showAssumptions} />
         </Dialog>
       )}
       {canUndo && (
         <Snackbar
           message="Configuration reset"
           actionText="Undo"
-          onAction={() => {
-            pushHistory();
-            undoReset();
-          }}
+          onAction={() => reset('undo')}
           onClose={dismissUndo}
         />
       )}

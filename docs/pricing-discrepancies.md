@@ -181,17 +181,17 @@ The calculator is 86.40 CU lower per node for 720 hours, or **33.33% below** the
 
 **Status:** Open · **Evidence:** Needs clarification; existence of an included allocation is confirmed.
 
-**Calculator:** [StorageSection.tsx](../src/components/Configurator/StorageSection.tsx) describes the standard input as application data, starting at zero. [calculateStorageCosts.ts](../src/calculatorFunctions/storageCosts/calculateStorageCosts.ts) deducts one block from that entered quantity. A standard-storage input of 32 GiB therefore costs zero.
+**Calculator.** [StorageSection.tsx](../src/components/Configurator/StorageSection.tsx) takes the application's requested size. For a positive request it adds the cluster’s 32 GiB allowance to the stored capacity. [calculateStorageCosts.ts](../src/calculatorFunctions/storageCosts/calculateStorageCosts.ts) deducts one block from that total. Entering 32 GiB in the current form therefore costs one block. The link still carries total capacity.
 
 **Documentation:** [M, operational storage](https://github.com/SAP-docs/btp-cloud-platform/blob/920e76fb4c59fd82c0e6757040c38f89a02f0374/docs/10-concepts/service-plans-and-metering-for-kyma-runtime-c33bb11.md#L273-L275) confirms an included allocation dedicated to operations. Its existence alone does not resolve whether the entered application quantity should receive that deduction.
 
-**Investigate:** Does the input include operational volumes, only customer/application volumes, or all metered PVs? Does the real meter subtract one allowance from a total that already contains operational resources? If the input excludes the operational allocation, deducting it again could understate cost by one block, 14.40 CU over 720 hours.
+**Investigate** whether the real meter subtracts an allowance from a total that includes operational volumes. Subtracting the allowance directly from application volumes would understate cost by up to one block, 14.40 CU over 720 hours.
 
-**Decision needed:** Define the input before changing the subtraction. Show operational storage separately if the input is intended to mean additional application capacity. Do not mark this accounting treatment as fully matching the docs merely because both mention 32.
+**Decision needed.** Confirm the meter behaviour before changing the subtraction. The current form shows operational storage separately.
 
 **Owner:** Unassigned · **Resolution / evidence:** Pending.
 
-**Explanation update (2026-10-21, no logic change):** The standard-storage input is now labelled "Total volume capacity, including the cluster's 32 GiB", and its description says the first 32 GiB are free and used by the cluster for operational data. This interpretation gives the documented charge under both plausible meter models: if customer volumes are billed in full, `ceil((32 + app) / 32) − 1 = ceil(app / 32)` blocks; if one allowance is subtracted from all volumes, the result is the same. Entering application volumes only would understate by one block under both models. The underlying question remains open until the meter behaviour is confirmed.
+**History.** The 2026-10-21 guidance asked for total capacity including the cluster’s 32 GiB. Today the form adds that capacity for a positive application request. The stored total gives the same block count as before, `ceil((32 + app) / 32) − 1 = ceil(app / 32)`.
 
 ## D08 — Rounding across multiple volumes or NFS resources
 
