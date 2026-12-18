@@ -160,7 +160,7 @@ describe('global modifiers', () => {
     expect(store.get(totalCostsAtom).CU).toBeCloseTo(fullMonth / 2, 10);
   });
 
-  test('conversion rate affects only the currency total', () => {
+  test('price per CU affects only the currency total', () => {
     store.set(applyConversionRateState, 0.5);
 
     const total = store.get(totalCostsAtom);

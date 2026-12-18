@@ -40,7 +40,7 @@ function loadBuilder(): BuilderState {
       typeof saved === 'object' &&
       typeof (saved as BuilderState).usage === 'string' &&
       typeof (saved as BuilderState).config === 'string' &&
-      exampleById((saved as BuilderState).sourceId)
+      typeof (saved as BuilderState).sourceId === 'string'
     ) {
       return saved as BuilderState;
     }
@@ -67,6 +67,8 @@ export default function ExamplesPage() {
     }
   }, [builder]);
 
+  // Keep the edited payloads if the original example was renamed or removed.
+  const source = exampleById(builder.sourceId);
   const hash = explainHash(builder);
   const url = appUrl(hash);
 
@@ -128,9 +130,9 @@ export default function ExamplesPage() {
                 design="Transparent"
                 accessibleName="Reset Link Builder"
                 title="Load the chosen scenario again"
+                disabled={!source}
                 onClick={() => {
-                  const example = exampleById(builder.sourceId);
-                  if (example) load(example);
+                  if (source) load(source);
                 }}
               >
                 Reset
@@ -139,7 +141,7 @@ export default function ExamplesPage() {
           >
             <LinkBuilder
               texts={builder}
-              sourceId={builder.sourceId}
+              sourceId={source?.id ?? null}
               onChange={(texts) => setBuilder({ ...builder, ...texts })}
               onLoad={(id) => {
                 const example = exampleById(id);

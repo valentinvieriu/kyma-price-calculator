@@ -86,9 +86,7 @@
   --kpc-cost-services-5: var(--sapChart_Sequence_3_Plus3);
   --kpc-cost-total: var(--ds-neutral);
   --kpc-cost-pay: var(--sapBrandColor, #0070f2);
-  --kpc-cost-discount: var(--sapPositiveColor, #256f3a);
   --kpc-cost-pay-link: var(--sapChart_Sequence_1_Plus2, #62b3ff);
-  --kpc-cost-discount-link: var(--sapChart_Sequence_Good_Plus2, #7fd09a);
 
   /* layout */
   --kpc-page-max: 90rem;

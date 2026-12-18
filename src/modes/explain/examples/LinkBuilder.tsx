@@ -10,7 +10,13 @@ import NumberInput from '../../../components/common/NumberInput';
 import BillingDate from './BillingDate';
 import Field from '../../../components/common/Field';
 import { describeBillingPeriod } from '../../../utils/billingPeriod';
-import { formatCU, formatNumber, formatPercent } from '../../../utils/format';
+import priceList from '../../../config.json';
+import {
+  formatCU,
+  formatCurrency,
+  formatNumber,
+  formatPercent,
+} from '../../../utils/format';
 import { periodDays } from '../usageStatement';
 import { EXAMPLE_GROUPS, EXAMPLES } from './examples';
 import {
@@ -88,16 +94,20 @@ function UsageVerdict({
   const comparison = {
     matches: `matches the charged ${charged}`,
     differs: `differs from the charged ${charged}`,
-    none: 'there is no charged total to compare with',
+    none: 'has no charged total to compare with',
   }[charge];
   return (
     <MessageStrip
       design={charge === 'matches' ? 'Positive' : 'Information'}
       hideCloseButton
     >
-      Explain reads this bill: {formatCU(totalCU, 'full')} over{' '}
-      {periodDays(statement.period) * 24} hours, at a rate of{' '}
-      {formatNumber(statement.rate ?? 1)}; {comparison}.
+      This bill covers {formatCU(totalCU, 'full')} over{' '}
+      {periodDays(statement.period) * 24} hours at{' '}
+      {formatCurrency(
+        statement.rate ?? priceList.ConversionRate.Default,
+        'full',
+      )}{' '}
+      per CU. The calculated usage {comparison}.
     </MessageStrip>
   );
 }
@@ -158,7 +168,7 @@ function ConfigVerdict({
 interface Props {
   texts: PayloadTexts;
   onChange: (texts: PayloadTexts) => void;
-  sourceId: string;
+  sourceId: string | null;
   onLoad: (id: string) => void;
 }
 
@@ -212,15 +222,16 @@ export default function LinkBuilder({
           <Select
             id="examples-source"
             accessibleName="Start From"
+            placeholder="Saved draft"
             value={sourceId}
             options={sources}
             onChange={onLoad}
           />
         </Field>
-        <Field label="Conversion Rate" htmlFor="examples-rate">
+        <Field label="Price per CU" htmlFor="examples-rate">
           <Input
             id="examples-rate"
-            accessibleName="Conversion Rate"
+            accessibleName="Price per CU"
             value={draftRate ?? (typeof rate === 'number' ? String(rate) : '')}
             disabled={!usage && !config}
             onInput={(event) => {
@@ -235,8 +246,8 @@ export default function LinkBuilder({
             }}
           />
           <span className="caption">
-            EUR per CU, in the statement and the configuration. Empty: list
-            price.
+            Enter the price in {priceList.CurrencyCode} for the statement and
+            configuration.
           </span>
         </Field>
         <Field label="Billing Period" htmlFor="examples-start">

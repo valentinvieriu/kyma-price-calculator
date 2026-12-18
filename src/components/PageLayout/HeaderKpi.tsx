@@ -13,6 +13,7 @@ export default function HeaderKpi({
   value,
   caption,
   captionAction,
+  children,
   note,
   state,
   showDefaultIcon,
@@ -26,6 +27,7 @@ export default function HeaderKpi({
   caption?: ReactNode;
   // Right after the caption, on its line: e.g. a button that copies the figure.
   captionAction?: ReactNode;
+  children?: ReactNode;
   // A second caption line under the first.
   note?: ReactNode;
   state?: ComponentProps<typeof ObjectStatus>['state'];
@@ -54,6 +56,7 @@ export default function HeaderKpi({
           {captionAction}
         </div>
       )}
+      {children}
       {note && <Label wrappingType="Normal">{note}</Label>}
     </>
   );

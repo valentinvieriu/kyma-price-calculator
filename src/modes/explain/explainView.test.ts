@@ -71,13 +71,15 @@ describe('headlineFigures', () => {
     const headline = headlineFigures(estimate());
     expect(headline?.paysFor).toBe('the nodes your cluster runs');
     expect(headline?.share).toMatch(/75/);
-    expect(headline?.discount).toBeNull();
   });
 
-  test('adds the scale-out amount and the discount when there are some', () => {
+  test('prices scale-out at the supplied price per CU', () => {
     const headline = headlineFigures(estimate(0.5));
-    expect(headline?.scaleOut).toBe('8 EUR');
-    expect(headline?.discount).toEqual({ rate: '0,50 EUR', saving: '50 EUR' });
+    expect(headline).toEqual({
+      share: '75 %',
+      paysFor: 'the nodes your cluster runs',
+      scaleOut: '8 EUR',
+    });
     expect(headlineFigures(estimate(0.5), 'full')?.scaleOut).toBe('7,50 EUR');
   });
 
@@ -100,7 +102,7 @@ describe('calculationRows', () => {
     );
     expect(rows.map(({ label }) => label)).toEqual([
       'Metered Usage',
-      'Conversion Rate',
+      'Price per CU',
       'Amount Billed',
     ]);
     expect(rows.at(-1)?.result).toBe(true);

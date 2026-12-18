@@ -24,13 +24,13 @@ flowchart LR
     R --> BILL["💶 Your estimate for the period"]
 ```
 
-> **Estimated cost = (compute + storage + services per hour) × hours × price per token**
+> **Estimated cost = (compute + storage + services per hour) × hours × price per CU**
 
 ### The "arcade token" model
 
 Every resource is priced in **tokens called Capacity Units (CU)**. A CU is not a CPU, a GB, or a euro — it's just a common currency so different things can be added together, like arcade tokens that work on every machine.
 
-The last step converts tokens to euros (EUR). The **price per token** defaults to **1.00 EUR**; lower it (e.g. 0.80 EUR) to reflect a discount. It's _your_ token price, **not** a currency exchange rate.
+The last step multiplies your Capacity Units by the **price per CU**. The calculator starts at **1.00 EUR**. Enter the price you pay for one CU in **Settings → Pricing**.
 
 **Starting point:** the default cluster (3 small machines of 2 vCPU · 8 GiB, autoscaling up to 20) is **777.60 CU = 777.60 EUR a month** with the default _Steady_ load profile (0 % of the time at maximum). The range runs up to **5,184.00 CU** if every pool sat at its maximum all month.
 
@@ -44,7 +44,7 @@ The last step converts tokens to euros (EUR). The **price per token** defaults t
 | 💾 **Storage**          | Lockers, shelves and archives                       | Disks, shared drives, backups   | How many GiB of each kind | Lockers rented × hours |
 | ☁️ **Managed services** | Hiring a ready-made kitchen instead of building one | Redis cache                     | A tier (size)             | Tier size × hours      |
 
-And two **settings** that apply to everything: **running hours** and **price per token**.
+**Running hours** and **price per CU** apply to every charge.
 
 ```mermaid
 flowchart TD
@@ -192,12 +192,14 @@ Standard vs Premium adds **no extra multiplier**; only the tier's size differs.
 
 ## 6. Time and money
 
-| Setting                        | Default         | What it does                                                                                                                                                             |
-| ------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Running hours**              | 720 (= 30 days) | Multiplies every charge. Use 24 for one day, 168 for one week, or fewer hours if you switch the cluster off. Labels follow it: "monthly", "weekly", "daily" or "per N h" |
-| **Price per token (CU → EUR)** | 1.00 EUR        | Multiplies the final CU total. Use your discounted rate. Range 0.01–1.20 EUR                                                                                             |
+Open **Settings → Pricing** or choose **Edit Pricing** next to the estimate. Shared links include both settings.
 
-Changing the hours changes **every** charge proportionally. Changing the token price changes the **euros only** — never the CU.
+| Setting           | Default         | What it does                                                                                                                                                             |
+| ----------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Running hours** | 720 (= 30 days) | Multiplies every charge. Use 24 for one day, 168 for one week, or fewer hours if you switch the cluster off. Labels follow it: "monthly", "weekly", "daily" or "per N h" |
+| **Price per CU**  | 1.00 EUR        | Multiplies the final CU total. Enter a price from 0.01 to 1.20 EUR.                                                                                                      |
+
+Changing the hours changes **every** charge proportionally. Changing the price per CU changes **only the amount in euros**.
 
 ---
 
@@ -224,7 +226,7 @@ Changing the hours changes **every** charge proportionally. Changing the token p
 
 ### Where the tokens go
 
-Read left to right: each charge → its category → total tokens → what you pay. Band width = CU.
+Each charge flows into its category and then into total usage. Band widths show CU throughout. At 0.80 EUR per CU, 1,046.70 CU costs 837.36 EUR.
 
 ```mermaid
 sankey-beta
@@ -238,8 +240,7 @@ Redis Standard1,Managed services,81.90
 Compute,Total usage CU,777.60
 Storage,Total usage CU,187.20
 Managed services,Total usage CU,81.90
-Total usage CU,You pay,837.36
-Total usage CU,Discount,209.34
+Total usage CU,You pay 837.36 EUR,1046.70
 ```
 
 <details>
@@ -260,8 +261,7 @@ Storage [187.20] Total usage (CU)
 Managed services [81.90] Total usage (CU)
 
 // Total -> what you pay
-Total usage (CU) [837.36] You pay (at 0.80 per CU)
-Total usage (CU) [209.34] Discount vs 1.00 per CU
+Total usage (CU) [1046.70] You pay 837.36 EUR at 0.80 EUR per CU
 
 // Optional colours
 :Compute #4c78a8
@@ -281,7 +281,7 @@ Total usage (CU) [209.34] Discount vs 1.00 per CU
 
 - **Compute is the bulk** (about three-quarters) of this bill — machines are usually the biggest lever.
 - **NFS is the biggest storage band** even though it's only 40 GiB, because its lockers cost 3×.
-- The token price **only splits** the same total into "you pay" and "discount" — it never changes the token count.
+- All 1,046.70 CU contribute to the final amount. The price per CU changes the amount in euros while usage stays the same.
 
 ---
 
@@ -296,7 +296,7 @@ Total usage (CU) [209.34] Discount vs 1.00 per CU
 | Put data in NFS instead of persistent volumes      | Costs **3×** per locker (but no free locker)                      |
 | Add Redis                                          | Goes up in proportion to the tier size                            |
 | Run fewer hours                                    | Drops proportionally — every item                                 |
-| Lower the price per token                          | Drops in euros only                                               |
+| Lower the price per CU                             | Drops in euros only                                               |
 
 Three quick ways to cut cost: **right-size machines**, **run fewer hours** for non-production clusters, and **keep sizes just below a 32 GiB boundary**.
 

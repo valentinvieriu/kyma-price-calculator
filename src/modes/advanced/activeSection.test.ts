@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { activeTab, SECTIONS, SectionBox, TABS } from './activeSection';
+import { activeTab, SectionBox, TABS } from './activeSection';
 
 const box = (tab: string, top: number, bottom: number): SectionBox => ({
   tab,
@@ -9,17 +9,13 @@ const box = (tab: string, top: number, bottom: number): SectionBox => ({
 const view = { visibleTop: 100, visibleBottom: 700, firstTab: 'a' };
 
 describe('sections', () => {
-  test('every section of a tab is listed in page order', () => {
-    expect(SECTIONS.map(({ id }) => id)).toEqual([
-      'node-pools-section',
-      'storage-section',
-      'services-section',
-      'billing-section',
-      'provision-section',
+  test('each configuration section has its own anchor in page order', () => {
+    expect(TABS).toEqual([
+      { id: 'node-pools-section', text: 'Node Pools' },
+      { id: 'storage-section', text: 'Storage' },
+      { id: 'services-section', text: 'Services' },
+      { id: 'provision-section', text: 'Provisioning' },
     ]);
-    expect(SECTIONS.find(({ id }) => id === 'services-section')?.tab).toBe(
-      TABS[1].id,
-    );
   });
 });
 
@@ -46,15 +42,15 @@ describe('activeTab', () => {
     ).toBe('b');
   });
 
-  test('a section covered by the same tab keeps that tab', () => {
+  test('the services anchor takes over from storage while scrolling', () => {
     expect(
       activeTab({
         ...view,
-        boxes: [box('a', -300, 0), box('a', 0, 150), box('b', 400, 800)],
+        boxes: [box('storage', -300, 100), box('services', 100, 400)],
         line: 250,
         atEnd: false,
       }),
-    ).toBe('a');
+    ).toBe('services');
   });
 
   test('sections that are not rendered are skipped', () => {
@@ -80,14 +76,13 @@ describe('activeTab', () => {
     ).toBe('c');
   });
 
-  test('at the end the areas of a tab add up and the sticky top is excluded', () => {
+  test('at the end the sticky top is excluded', () => {
     expect(
       activeTab({
         ...view,
         boxes: [
           box('a', 0, 250), // 150 visible below the sticky top
-          box('b', 250, 400), // 150
-          box('b', 400, 450), // 50 more
+          box('b', 250, 450), // 200
         ],
         line: 250,
         atEnd: true,

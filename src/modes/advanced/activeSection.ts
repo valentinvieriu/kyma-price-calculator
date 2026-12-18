@@ -1,31 +1,11 @@
-// Storage and Services share a tab while scrolling through either section.
-export const TABS = [
-  {
-    id: 'node-pools-section',
-    text: 'Node Pools',
-    covers: ['node-pools-section'],
-  },
-  {
-    id: 'storage-section',
-    text: 'Storage and Services',
-    covers: ['storage-section', 'services-section'],
-  },
-  {
-    id: 'billing-section',
-    text: 'Billing',
-    covers: ['billing-section'],
-  },
-  {
-    id: 'provision-section',
-    text: 'Provisioning',
-    covers: ['provision-section'],
-  },
-];
+import { ANCHORS } from '../../components/anchors';
 
-// The sections in the order of the page, each with the tab that covers it.
-export const SECTIONS = TABS.flatMap(({ id, covers }) =>
-  covers.map((section) => ({ id: section, tab: id })),
-);
+export const TABS = [
+  { id: ANCHORS.nodePools, text: 'Node Pools' },
+  { id: ANCHORS.storage, text: 'Storage' },
+  { id: ANCHORS.services, text: 'Services' },
+  { id: ANCHORS.provision, text: 'Provisioning' },
+];
 
 // Where a section is on screen; null when it is not rendered.
 export interface SectionBox {
@@ -65,18 +45,14 @@ export function activeTab({
   }
   if (!atEnd) return current;
 
-  const area = new Map<string, number>();
+  let best = 0;
   for (const box of boxes) {
     if (!box) continue;
     const visible =
       Math.min(box.bottom, visibleBottom) - Math.max(box.top, visibleTop);
-    if (visible > 0) area.set(box.tab, (area.get(box.tab) ?? 0) + visible);
-  }
-  let best = 0;
-  for (const [tab, visible] of area) {
     if (visible > best) {
       best = visible;
-      current = tab;
+      current = box.tab;
     }
   }
   return current;

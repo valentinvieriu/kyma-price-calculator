@@ -101,6 +101,12 @@ test.each([
   },
 );
 
+test('a shared estimate shows its pricing without an edit shortcut', () => {
+  openExplanation('estimate-scaling');
+  expect(screen.getByText('720 h · 0,85 EUR/CU')).toBeTruthy();
+  expect(screen.queryByLabelText('Edit Pricing')).toBeNull();
+});
+
 test('a refused link publishes no substitute estimate', () => {
   const hash = openExplanation('refused-cut-short');
   expect(agent.snapshot()).toEqual([]);
@@ -146,6 +152,18 @@ test('Examples keeps the draft private when an agent opens a scenario and the us
   await waitFor(() => expect(window.location.hash).toBe(examplesHash));
   render(<ExamplesPage />);
   expect(payload('usage')).toBe(draft);
+});
+
+test('a renamed example keeps the edited draft in this tab', () => {
+  store.set(modeAtom, 'explain-examples');
+  const draft = { sourceId: 'old-example', usage: '{"rate":0.74}', config: '' };
+  sessionStorage.setItem('kpc-explain-examples', JSON.stringify(draft));
+  render(<ExamplesPage />);
+  expect(payload('usage')).toBe(draft.usage);
+  expect(screen.getByText('Saved draft')).toBeTruthy();
+  expect(screen.getByLabelText('Reset Link Builder')).toMatchObject({
+    disabled: true,
+  });
 });
 
 test('builder rate changes reach both payloads while Reset restores the scenario link', async () => {

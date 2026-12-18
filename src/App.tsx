@@ -5,6 +5,7 @@ import '@ui5/webcomponents-react/dist/Assets.js';
 import './App.css';
 import './components/PageLayout/Page.css';
 import Navbar from './components/Navigation/Navbar';
+import { SettingsProvider } from './components/Settings/SettingsDialog';
 import FloorplanFrame from './components/PageLayout/FloorplanFrame';
 import { Mode } from './modes/modes';
 import { modeAtom } from './state/modeState';
@@ -74,12 +75,14 @@ export default function App() {
 
   return (
     <div className="App">
-      <Navbar />
-      <main>
-        <Suspense fallback={<PageSkeleton mode={mode} />}>
-          <View />
-        </Suspense>
-      </main>
+      <SettingsProvider>
+        <Navbar />
+        <main>
+          <Suspense fallback={<PageSkeleton mode={mode} />}>
+            <View />
+          </Suspense>
+        </main>
+      </SettingsProvider>
     </div>
   );
 }

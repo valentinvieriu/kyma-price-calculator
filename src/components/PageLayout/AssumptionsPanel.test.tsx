@@ -5,11 +5,13 @@ import { createStore, Provider } from 'jotai';
 import { useState } from 'react';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
 import { modeAtom } from '../../state/modeState';
+import { SettingsProvider } from '../Settings/SettingsDialog';
 import AssumptionsPanel from './AssumptionsPanel';
 
 vi.mock('@ui5/webcomponents-react', () => ({
   Icon: 'ui5-icon',
   Title: 'ui5-title',
+  ObjectStatus: 'ui5-object-status',
 }));
 
 const agent = createAgent();
@@ -21,28 +23,28 @@ function Panel() {
   return <AssumptionsPanel open={open} onOpenChange={setOpen} />;
 }
 
-test('assumption jumps focus the matching field only in Advanced', async () => {
+test('the notes open Pricing in Advanced and stay read-only in Explain', async () => {
   const store = createStore();
   store.set(modeAtom, 'advanced');
   render(
     <Provider store={store}>
-      <input id="hours-input" aria-label="Running Hours" />
-      <input id="conversion-rate-input" aria-label="Conversion Rate" />
-      <Panel />
+      <SettingsProvider>
+        <Panel />
+      </SettingsProvider>
     </Provider>,
   );
   const result = await agent.act({
     steps: [
       { ref: 'Assumptions and Notes', action: 'setOpen', args: [true] },
-      { ref: 'Go to Running Hours', action: 'activate' },
+      { ref: 'Pricing Settings', action: 'activate' },
     ],
   });
   expect(result).toMatchObject({ ok: true });
-  expect(document.activeElement).toBe(screen.getByLabelText('Running Hours'));
+  expect(screen.getByLabelText('Running Hours')).toBeTruthy();
+  expect(screen.getByLabelText('Price per CU')).toBeTruthy();
   await agent.act({
-    steps: [{ ref: 'Go to Conversion Rate', action: 'activate' }],
+    steps: [{ ref: 'Settings', action: 'setOpen', args: [false] }],
   });
-  expect(document.activeElement).toBe(screen.getByLabelText('Conversion Rate'));
   act(() => store.set(modeAtom, 'explain'));
-  expect(screen.queryByLabelText(/Go to/)).toBeNull();
+  expect(screen.queryByLabelText('Pricing Settings')).toBeNull();
 });

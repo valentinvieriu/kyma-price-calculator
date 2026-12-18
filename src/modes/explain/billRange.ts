@@ -18,7 +18,7 @@ export interface BillPool {
 
 // The pools of a configuration, as a bill's range uses them. Of a
 // configuration only the pools matter for a bill: storage, Redis, running
-// hours and the conversion rate come from the bill itself.
+// hours and the price per CU come from the bill itself.
 export function billPools({
   pools,
 }: Pick<ConfigSnapshot, 'pools'>): BillPool[] {

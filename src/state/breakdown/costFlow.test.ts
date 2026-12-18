@@ -143,18 +143,22 @@ describe('buildCostFlow', () => {
     expect(flowInto(graph, 'total')).toBeCloseTo(1046.7);
   });
 
-  test('full: a price per CU below 1 splits the total into pay and discount', () => {
+  test('full: every CU reaches the final amount even at 0.80 EUR per CU', () => {
     const graph = buildCostFlow(sam, 'full');
-    expect(flowInto(graph, 'pay')).toBeCloseTo(837.36);
-    expect(flowInto(graph, 'discount')).toBeCloseTo(209.34);
+    expect(
+      graph.links.filter(({ source }) => source === 'total'),
+    ).toMatchObject([{ target: 'pay', value: sam.totalCosts.CU }]);
+    expect(graph.nodes.filter(({ column }) => column === 3)).toMatchObject([
+      { id: 'pay' },
+    ]);
   });
 
-  test('full: no discount band at or above 1 per CU', () => {
+  test('full: a higher price changes the amount without changing the flow', () => {
     const graph = buildCostFlow(
       { ...sam, totalCosts: { CU: 1046.7, CC: 1256.04 }, conversionRate: 1.2 },
       'full',
     );
-    expect(graph.nodes.map(({ id }) => id)).not.toContain('discount');
+    expect(graph.links).toEqual(buildCostFlow(sam, 'full').links);
     expect(flowInto(graph, 'pay')).toBeCloseTo(1046.7);
     expect(graph.nodes.find(({ id }) => id === 'pay')?.caption[1]).toBe(
       '1.256 EUR',
@@ -171,7 +175,6 @@ describe('buildCostFlow at exactly 1 per CU', () => {
     const ids = graph.nodes.map(({ id }) => id);
     expect(ids).toContain('total');
     expect(ids).not.toContain('pay');
-    expect(ids).not.toContain('discount');
     expect(flowInto(graph, 'total')).toBeCloseTo(1046.7);
   });
 });

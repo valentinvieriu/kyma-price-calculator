@@ -14,7 +14,7 @@ export interface UsageStatementV1 {
   };
   // ISO dates (YYYY-MM-DD), the end day included.
   period: { start: string; end: string };
-  // CU price actually applied; the default conversion rate when absent.
+  // CU price actually applied; the default price per CU when absent.
   rate?: number;
   // Metered node-hours per machine; `pool` is a label.
   nodes: {

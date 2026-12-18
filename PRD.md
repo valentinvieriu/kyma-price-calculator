@@ -30,7 +30,7 @@ mindmap
       Module overhead
     Pricing
       Capacity Units
-      Conversion rate and discounts
+      Price per CU
       Storage in 32 GiB blocks
     Variability
       Autoscaling min to max
@@ -47,7 +47,7 @@ mindmap
 **Goals**
 
 - Give a non-Kubernetes user a credible monthly cost, with its range, in a few minutes.
-- Let experts model any supported configuration exactly, with list prices from `src/config.json`.
+- Let experts model any supported configuration exactly, with prices from `src/config.json`.
 - Explain any estimate or metered bill line by line, with the same prices and rules.
 - Make every estimate shareable and reproducible through the URL. Send nothing to a server.
 - Let other tools open the calculator with answers or bills already filled in.
@@ -99,14 +99,17 @@ flowchart LR
 - Sizing is memory-based on General Purpose machines (minimum 3 nodes), after per-node reserves (kubelet, eviction, Gardener daemons, Istio CNI) and per-cluster module overhead.
 - Autoscaler maximum follows the peak factor; storage is billed in 32 GiB blocks with one block free.
 - Result can be opened in Advanced for fine-tuning, or shared.
+
+Guided and Advanced share **Settings → Pricing**. The estimate shows running hours and price per CU with an **Edit Pricing** shortcut. The preview updates as inputs change. Both values travel with the estimate, survive edits to Guided answers and reset with the estimate. **Display** precision stays local to the browser.
+
 - Prefill contract: `#mode=simple&guide=<base64url GuidedAnswers>` ([guided-links.md](docs/guided-links.md)).
 
 ### 3.2 Advanced
 
-One scrolling configuration page has four section jumps for **Node Pools**, **Storage and Services**, **Billing** and **Provisioning**. All sections stay mounted while the current location changes.
+One scrolling configuration page has four section jumps for **Node Pools**, **Storage**, **Services** and **Provisioning**. All sections stay mounted while the current location changes.
 
 - Multiple worker pools (machine type, VM size, fixed or autoscaling, min and max nodes, expected load, extra disk).
-- Storage (volumes, NFS, snapshots), Redis, running hours, conversion rate.
+- Storage (volumes, NFS, snapshots) and Services (legacy Redis) each have a section.
 - Answer card with minimum, estimated and maximum cost, breakdown and cost flow.
 - Share and Reset; legacy `#config=` links open here.
 
@@ -188,7 +191,7 @@ sequenceDiagram
     A->>G: Answer questions from discovery call
     G-->>A: Recommended cluster and range
     A->>Adv: Open result in Advanced
-    A->>Adv: Apply contract rate, add pool, adjust hours
+    A->>Adv: Add a pool and set hours and price per CU in Pricing
     Adv-->>A: Min / estimated / max cost
     A->>C: Send Share link in proposal
     C->>Adv: Opens the same estimate, tweaks it

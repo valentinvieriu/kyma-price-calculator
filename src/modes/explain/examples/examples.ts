@@ -226,7 +226,7 @@ export const EXAMPLES: ExplainExample[] = [
     group: 'bill',
     title: 'Bill That Matches Its Charge',
     exercises:
-      'A month with an autoscaled pool, runtime labels and a discount, charged exactly what the calculator adds up to.',
+      'A month with an autoscaled pool and runtime labels. The charge matches the estimate at 0.95 EUR per CU.',
     usage: prodEu10,
     charge: 'matches',
   },
@@ -260,20 +260,19 @@ export const EXAMPLES: ExplainExample[] = [
     charge: 'none',
   },
   {
-    id: 'bill-discount',
+    id: 'bill-unit-price',
     group: 'bill',
-    title: 'Bill with a Discount Rate',
+    title: 'Bill at 0.80 EUR per CU',
     exercises:
-      'A small runtime at 0.80 EUR per CU: the sentence on what the discount saves.',
+      'The price per CU converts the metered usage of a small runtime to euros.',
     usage: devUs10(0.8),
     charge: 'matches',
   },
   {
-    id: 'bill-list-price',
+    id: 'bill-default-price',
     group: 'bill',
-    title: 'Bill at List Price',
-    exercises:
-      'The same runtime at a rate of 1, stated in the statement: no discount sentence.',
+    title: 'Bill at 1.00 EUR per CU',
+    exercises: 'The same runtime with an explicit price of 1.00 EUR per CU.',
     usage: devUs10(1),
     charge: 'matches',
   },
@@ -440,13 +439,13 @@ export const EXAMPLES: ExplainExample[] = [
     group: 'estimate',
     title: 'Default Cluster',
     exercises:
-      'The calculator’s starting point: one autoscaling base pool, a month, list price.',
+      'One autoscaling base pool for a month at the default price per CU.',
     config: DEFAULT_SNAPSHOT,
   },
   {
     id: 'estimate-scaling',
     group: 'estimate',
-    title: 'Two Scaling Pools with Storage and a Discount',
+    title: 'Two Scaling Pools with Storage and Redis',
     exercises:
       'Both pools autoscale under load, with extra node disk, volumes, NFS, snapshots, Redis and 0.85 EUR per CU.',
     config: {

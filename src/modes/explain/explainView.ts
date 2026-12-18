@@ -53,8 +53,6 @@ export interface HeadlineFigures {
   paysFor: string;
   // What nodes added by the autoscaler account for; null when none.
   scaleOut: string | null;
-  // The price per Capacity Unit and what it saves; null at list price.
-  discount: { rate: string; saving: string } | null;
 }
 
 // The cost in a few sentences: what most of it pays for, and what moves it.
@@ -74,13 +72,6 @@ export function headlineFigures(
     share: formatPercent(groupCU(biggest) / totalCU),
     paysFor: PAYS_FOR[biggest.id],
     scaleOut: scaleOut > 0 ? formatCurrency(scaleOut * rate, precision) : null,
-    discount:
-      rate < 1
-        ? {
-            rate: formatCurrency(rate, 'full'),
-            saving: formatCurrency(totalCU * (1 - rate), precision),
-          }
-        : null,
   };
 }
 
@@ -111,7 +102,7 @@ export function calculationRows({
       lead: 'Everything is metered in Capacity Units (CU), hour by hour, and added up over the billing period.',
       rows: [
         { label: 'Metered Usage', value: formatCU(totalCU, 'full') },
-        { operator: '×', label: 'Conversion Rate', value: rateValue },
+        { operator: '×', label: 'Price per CU', value: rateValue },
         {
           operator: '=',
           label:
@@ -142,7 +133,7 @@ export function calculationRows({
         label: period.usageRowLabel,
         value: formatCU(totalCU, 'full'),
       },
-      { operator: '×', label: 'Conversion Rate', value: rateValue },
+      { operator: '×', label: 'Price per CU', value: rateValue },
       {
         operator: '=',
         label: period.costRowLabel,

@@ -8,7 +8,7 @@ Guided is the calculator's front door: a few questions about what someone runs, 
 
 `<answers>` is a `GuidedAnswers` object (see [guidedState.ts](../src/modes/simple/guidedState.ts)) as JSON, encoded as URL-safe Base64 (`+` as `-`, `/` as `_`, no `=` padding), UTF-8 before encoding. In JavaScript: `Buffer.from(JSON.stringify(answers)).toString('base64url')`.
 
-`config=<configuration>` may be added, but it is optional. Answers alone open the estimate they produce, because Guided derives the configuration from them. When both are present, the configuration is shown as it is, and Guided notes that its answers no longer match if the two disagree. Send the answers alone unless you have a reason not to.
+`config=<configuration>` may be added, but it is optional. Answers alone open the estimate they produce, because Guided derives the configuration from them. When both are present, Guided uses the supplied configuration. It warns if the cluster differs from the answers. Pricing (`hoursPerMonth` and `conversionRate` in `config`) is independent of sizing. Changing either value keeps the answers in sync, and editing answers retains the price per CU and running hours. Send the answers alone unless you have a reason not to.
 
 An AI assistant should produce exactly this object: one JSON value with the fields below, and nothing else. Everything it needs to decide is a field of the object.
 

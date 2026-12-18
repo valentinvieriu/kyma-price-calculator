@@ -6,9 +6,8 @@ import { costCategoriesAtom } from '../../state/breakdown/costCategories';
 import HelpLink from '../../components/common/HelpLink';
 import { clusterResources } from '../../calculatorFunctions/resources/calculateResources';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
-import { MONTHLY_HOURS } from '../../utils/billingPeriod';
+import PricingAssumptions from '../../components/Settings/PricingAssumptions';
 import { useGuidedCost } from './guidedFigures';
-import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import HeaderKpi from '../../components/PageLayout/HeaderKpi';
 import { machineSetupsAtom } from '../../state/costState';
 import {
@@ -58,7 +57,6 @@ export default function GuidedEstimate({
   const categories = useAtomValue(costCategoriesAtom);
   const machines = useAtomValue(machineSetupsAtom);
   const rate = useAtomValue(applyConversionRateState);
-  const hours = useAtomValue(timeConsumptionState);
   const resources = clusterResources(machines);
 
   const peak = plan ? guidedPeakNodes(answers, plan) : 0;
@@ -87,7 +85,9 @@ export default function GuidedEstimate({
             ? `Between ${formatCurrency(range.min.CC, precision)} and ${formatCurrency(range.max.CC, precision)}, depending on load`
             : undefined
         }
-      />
+      >
+        <PricingAssumptions />
+      </HeaderKpi>
 
       {plan && inSync ? (
         <div className="guided-estimate-cluster">
@@ -129,47 +129,43 @@ export default function GuidedEstimate({
         </div>
       )}
 
-      <div className="guided-split">
-        {parts.length > 1 && (
-          <>
-            <div className="guided-split-bar" aria-hidden="true">
-              {parts.map(({ id, cu, color }) => (
-                <span
-                  key={id}
-                  style={
-                    { flexGrow: cu, '--dot-color': color } as CSSProperties
-                  }
-                />
-              ))}
-            </div>
-            <dl className="guided-split-lines">
-              {parts.map(({ id, cu, color }) => (
-                <div key={id}>
-                  <dt>
-                    <span
-                      className="guided-dot"
-                      style={{ '--dot-color': color } as CSSProperties}
-                    />
-                    {CATEGORY_LABELS[id]}
-                  </dt>
-                  <dd>{formatCurrency(cu * rate, precision)}</dd>
-                </div>
-              ))}
-            </dl>
-          </>
-        )}
-        <p className="guided-estimate-note">
-          {hours === MONTHLY_HOURS
-            ? `Running all month (${hours} hours)`
-            : `Running ${hours} hours`}{' '}
-          at {formatCurrency(rate, 'full')} per Capacity Unit.
-        </p>
-        {showUnpriced && (
-          <p className="guided-estimate-note">
-            {backingServicesNote(answers.services)}
-          </p>
-        )}
-      </div>
+      {(parts.length > 1 || showUnpriced) && (
+        <div className="guided-split">
+          {parts.length > 1 && (
+            <>
+              <div className="guided-split-bar" aria-hidden="true">
+                {parts.map(({ id, cu, color }) => (
+                  <span
+                    key={id}
+                    style={
+                      { flexGrow: cu, '--dot-color': color } as CSSProperties
+                    }
+                  />
+                ))}
+              </div>
+              <dl className="guided-split-lines">
+                {parts.map(({ id, cu, color }) => (
+                  <div key={id}>
+                    <dt>
+                      <span
+                        className="guided-dot"
+                        style={{ '--dot-color': color } as CSSProperties}
+                      />
+                      {CATEGORY_LABELS[id]}
+                    </dt>
+                    <dd>{formatCurrency(cu * rate, precision)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+          {showUnpriced && (
+            <p className="guided-estimate-note">
+              {backingServicesNote(answers.services)}
+            </p>
+          )}
+        </div>
+      )}
     </section>
   );
 }

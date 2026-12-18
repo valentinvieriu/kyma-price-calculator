@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ANCHORS } from '../anchors';
 import { useAtomValue } from 'jotai';
 import { copyText } from '../../utils/clipboard';
 import Button from '../../ui/actions/Button';
@@ -41,7 +42,7 @@ export default function ProvisionSection() {
 
   return (
     <Section
-      id="provision-section"
+      id={ANCHORS.provision}
       title="Provision This Cluster"
       description="Enter these when you create the Kyma runtime, in the order of your pools."
       actions={

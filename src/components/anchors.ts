@@ -4,6 +4,7 @@ export const ANCHORS = {
   nodePools: 'node-pools-section',
   storage: 'storage-section',
   services: 'services-section',
+  provision: 'provision-section',
   assumptions: 'assumptions',
   costSummary: 'cost-summary',
 } as const;

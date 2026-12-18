@@ -21,6 +21,7 @@ import { describeBillingPeriod } from '../../utils/billingPeriod';
 import { useDocumentTitle } from '../../utils/documentTitle';
 import CopyLinkButton from '../../components/PageLayout/CopyLinkButton';
 import HeaderKpi from '../../components/PageLayout/HeaderKpi';
+import PricingAssumptions from '../../components/Settings/PricingAssumptions';
 import FloorplanFrame from '../../components/PageLayout/FloorplanFrame';
 import Section from '../../components/common/Section';
 import LegalDisclaimer from '../../components/PageLayout/LegalDisclaimer';
@@ -70,7 +71,7 @@ import './ExplainMode.css';
 function Headline({ statement }: { statement: Statement }) {
   const headline = headlineFigures(statement, useAtomValue(costPrecisionAtom));
   if (!headline) return null;
-  const { share, paysFor, scaleOut, discount } = headline;
+  const { share, paysFor, scaleOut } = headline;
 
   return (
     <p className="statement-lead">
@@ -80,13 +81,6 @@ function Headline({ statement }: { statement: Statement }) {
           {' '}
           Nodes the autoscaler adds at busy times account for{' '}
           <strong>{scaleOut}</strong>.
-        </>
-      )}
-      {discount && (
-        <>
-          {' '}
-          At {discount.rate} per Capacity Unit you pay{' '}
-          <strong>{discount.saving}</strong> less than the list price.
         </>
       )}
     </p>
@@ -380,7 +374,9 @@ function AnswerCard({
             label={heroLabel}
             value={amount}
             caption={heroCaption}
-          />
+          >
+            {!billed && <PricingAssumptions readOnly />}
+          </HeaderKpi>
         </section>
         {billed && (
           <section className="explain-status" aria-label="Status">

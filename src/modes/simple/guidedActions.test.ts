@@ -3,6 +3,7 @@ import { expect, test } from 'vite-plus/test';
 import { configSnapshotAtom } from '../../state/configSnapshot';
 import { totalCostsAtom } from '../../state/costState';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
+import { nfsGiBQuantityState } from '../../state/storage/nfsGiBQuantityState';
 import { historyPushRequestsAtom } from '../../state/modeState';
 import {
   guidedAnswersAtom,
@@ -21,6 +22,7 @@ test('Undo after Start Over restores the reviewed estimate including Advanced ch
   store.set(chooseOriginAtom, 'cloud-foundry');
   store.set(reviewGuidedAtom);
   store.set(timeConsumptionState, 168);
+  store.set(nfsGiBQuantityState, 32);
   const answers = store.get(guidedAnswersAtom);
   const snapshot = store.get(configSnapshotAtom);
   const total = store.get(totalCostsAtom);

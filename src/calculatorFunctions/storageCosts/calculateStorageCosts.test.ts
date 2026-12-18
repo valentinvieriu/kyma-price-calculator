@@ -105,7 +105,7 @@ describe('calculateStorageCosts — nfs storage', () => {
     expect(storageCosts).toBeCloseTo(86.4, 5);
   });
 
-  test('nfs storage is not discounted by the free standard block', () => {
+  test('nfs storage does not use the free standard block', () => {
     // nfs bills all blocks: 3 * 0.02 * 720 * (32/32) = 43.2
     const nfs = calculateStorageCosts({
       GiBQuantity: 0,
@@ -150,7 +150,7 @@ describe('calculateStorageCosts — snapshot storage', () => {
     expect(storageCosts).toBe(28.8);
   });
 
-  test('snapshot storage is not discounted by the free standard block', () => {
+  test('snapshot storage does not use the free standard block', () => {
     // snapshot bills all blocks: 1 * 0.02 * 720 * (32/32) = 14.4
     const snapshot = calculateStorageCosts({
       GiBQuantity: 0,

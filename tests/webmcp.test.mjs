@@ -37,8 +37,10 @@ async function calculator(t, mode = 'advanced') {
   const call = (name, input = {}) => page.webmcp.callTool(name, input);
   const snapshot = () => call('snapshot');
 
-  async function discover(label = preset) {
-    await page.getByRole('listbox', { name: label }).waitFor();
+  async function discover(label = load) {
+    await page
+      .getByRole(label === load ? 'combobox' : 'listbox', { name: label })
+      .waitFor();
     const tools = await page.webmcp.tools();
     assert.deepEqual(tools.map((tool) => tool.name).toSorted(), [
       'act',
@@ -101,7 +103,7 @@ async function calculator(t, mode = 'advanced') {
   }
 
   await page.goto('/#mode=' + mode);
-  await discover(mode === 'simple' ? 'Starting point' : preset);
+  await discover(mode === 'simple' ? 'Starting point' : load);
   return {
     page,
     discover,
@@ -136,9 +138,18 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await total('806', 'month', '805');
     assert.equal(page.url(), reviewUrl);
 
+    await press('Edit Pricing');
+    await set('Price per CU', 0.8);
+    await total('806', 'month', '645', page.locator('.pricing-preview'));
+    await setOpen('Settings', false);
+    await total('806', 'month', '645');
+    await page.getByText('720 h · 0.80 EUR/CU').waitFor();
+    assert.notEqual(page.url(), reviewUrl);
+    assert.equal(await page.locator('.guided-drift').count(), 0);
+
     await set('Calculator mode', 'Advanced');
     await discover();
-    await total('806', 'month', '805');
+    await total('806', 'month', '645');
     assert.match(page.url(), /#config=/);
     await page.goto(page.url().replace('#config=', '#mode=explain&config='));
     await page
@@ -151,10 +162,11 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
       ['estimate'],
     );
     assert.deepEqual(entries[0].actions, []);
-    assert.match(entries[0].value, /805 EUR.*806 CU/);
+    assert.match(entries[0].value, /645 EUR.*806 CU/);
+    await page.getByText('720 h · 0.80 EUR/CU').waitFor();
     await page
       .locator('.explain-answer')
-      .getByText('806.40 EUR', { exact: true })
+      .getByText('645.12 EUR', { exact: true })
       .waitFor();
   });
 
@@ -211,7 +223,9 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
       await page.locator('#nfs-gib-quantity-input input').inputValue(),
       '0',
     );
-    await set('Conversion Rate', 0.8);
+    await press('Edit Pricing');
+    await set('Price per CU', 0.8);
+    await setOpen('Settings', false);
     await total('778', 'month', '622');
   });
 
@@ -237,7 +251,11 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
       );
     };
     await checkHeader();
-    await set('Conversion Rate', 0.8);
+    await press('Settings');
+    await set('Settings section', 'Pricing');
+    await set('Price per CU', 0.8);
+    await total('778', 'month', '622', page.locator('.pricing-preview'));
+    await setOpen('Settings', false);
     const url = page.url();
     await total('778', 'month', '622');
     await press('Settings');
@@ -272,8 +290,17 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await page.locator('.settings-button:focus-within').waitFor();
     await total('778', 'month', '620');
     assert.equal(page.url(), url);
-    assert.equal((await find('Conversion Rate')).value, 0.8);
     await press('Cost Breakdown');
+    await total('778', 'month', '620', page.locator('#cost-summary'));
+    await page.getByText('720 h · 0.80 EUR/CU').waitFor();
+    const edit = page.getByRole('button', { name: 'Edit Pricing' });
+    await edit.press('Enter');
+    await dialog.waitFor();
+    assert.equal((await find('Settings section')).value, 'pricing');
+    assert.equal((await find('Price per CU')).value, 0.8);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    await page.locator('.edit-pricing:focus-within').waitFor();
     await total('778', 'month', '620', page.locator('#cost-summary'));
     await setOpen('How This Is Calculated', true);
     const equation = page.locator('#cost-summary .summary-calc-rows');
@@ -283,10 +310,17 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
   });
 
   await test('Running hours agree across agent, reload, keyboard and load changes', async (t) => {
-    const { page, discover, find, set, setOpen, total } = await calculator(t);
-    await set('Configuration section', 'Billing');
-    await page.getByRole('tab', { name: 'Billing', selected: true }).waitFor();
-    await page.locator('#billing-section:focus').waitFor();
+    const { page, discover, find, set, press, setOpen, total } =
+      await calculator(t);
+    const url = page.url();
+    for (const name of ['Storage', 'Services']) {
+      await set('Configuration section', name);
+      await page
+        .getByRole('tab', { name, exact: true, selected: true })
+        .waitFor();
+      await page.locator(`#${name.toLowerCase()}-section:focus`).waitFor();
+      assert.equal(page.url(), url);
+    }
 
     const hours = page.locator('#hours-input input');
     const checkWeek = async () => {
@@ -296,12 +330,15 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
       assert.equal(await hours.inputValue(), '168');
       assert.equal((await find(preset)).value, '168');
       assert.equal((await find('Running Hours')).value, 168);
-      await total('181', 'week');
+      await total('181', 'week', '181', page.locator('.pricing-preview'));
     };
+    await press('Edit Pricing');
     await set(preset, '1 Week');
     await checkWeek();
     await page.reload();
     await discover();
+    await total('181', 'week');
+    await press('Edit Pricing');
     await checkWeek();
 
     await hours.fill('37');
@@ -311,6 +348,7 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     );
     await page.reload();
     await discover();
+    await press('Edit Pricing');
     assert.equal(await hours.inputValue(), '37');
     assert.equal(
       await page
@@ -326,6 +364,8 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     assert.equal((await find(preset)).value, '24');
     await page.keyboard.press('Space');
     await checkWeek();
+    await setOpen('Settings', false);
+    await page.getByText('168 h · 1.00 EUR/CU').waitFor();
 
     const select = page.getByRole('combobox', { name: load });
     for (const open of [true, false]) {
@@ -337,7 +377,7 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await set(load, 'Daily peaks');
     await total('305', 'week');
     const calculation = page
-      .locator('#cost-summary')
+      .locator('#cost-summary .summary-calc-rows')
       .getByText('168 h', { exact: true });
     assert.equal(await calculation.count(), 0);
     await setOpen('How This Is Calculated', true);

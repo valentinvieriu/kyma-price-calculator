@@ -18,10 +18,7 @@ import type {
 
 export const TOTAL_COLOR = 'var(--kpc-cost-total)';
 export const PAY_COLOR = 'var(--kpc-cost-pay)';
-export const DISCOUNT_COLOR = 'var(--kpc-cost-discount)';
-// The bands into those nodes: a lighter step of the same palette hue.
 const PAY_LINK_COLOR = 'var(--kpc-cost-pay-link)';
-const DISCOUNT_LINK_COLOR = 'var(--kpc-cost-discount-link)';
 
 export interface CostFlowInput {
   groups: CostLineGroup[];
@@ -38,9 +35,8 @@ const SUMMARY_LABELS = {
 
 // Compact: each charge flowing into its category, sized for the summary card;
 // the category captions carry their value and share of the total.
-// Full: continues into the CU total and splits it into what you pay and the
-// discount from a price per CU below 1, like docs/pricing-explained.md. At
-// exactly 1 the total already is what you pay, so that stage is left out.
+// Full: keep all bands in CU, including the last one. Only the captions
+// convert usage into currency.
 export function buildCostFlow(
   { groups, totalCosts, conversionRate, precision }: CostFlowInput,
   detail: 'compact' | 'full',
@@ -137,7 +133,6 @@ export function buildCostFlow(
     });
     return { nodes, links };
   }
-  const discounted = conversionRate < 1;
   nodes.push(
     {
       id: 'total',
@@ -156,28 +151,12 @@ export function buildCostFlow(
       color: PAY_COLOR,
     },
   );
-  // A price per CU above 1 can't be shown as a split of the CU total, so the
-  // whole total flows into what you pay and the caption carries the price.
   links.push({
     source: 'total',
     target: 'pay',
-    value: discounted ? CC : CU,
+    value: CU,
     color: PAY_LINK_COLOR,
   });
-  if (discounted) {
-    nodes.push({
-      id: 'discount',
-      column: 3,
-      caption: ['Discount', formatCurrency(CU - CC, precision)],
-      color: DISCOUNT_COLOR,
-    });
-    links.push({
-      source: 'total',
-      target: 'discount',
-      value: CU - CC,
-      color: DISCOUNT_LINK_COLOR,
-    });
-  }
 
   return { nodes, links };
 }

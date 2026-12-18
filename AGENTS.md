@@ -62,10 +62,10 @@ Drive supported edits through the registered tools using current control names a
 
 After mount, discover `snapshot`, `query` and `act` in a WebMCP browser on development or production builds. Use the browser's tool names. No model key or backend is needed. Start at `#mode=advanced` with the default Steady load. The example uses `c38` for **Running time presets**. Substitute the current ref and option value in each request.
 
-1. Call `snapshot` with `{}`, then `query` with `{"text":"Running time presets"}`.
+1. Call `snapshot` with `{}`. On desktop, `press` **Edit Pricing**. On a phone, `press` **Cost Breakdown** first. Then `query` with `{"text":"Running time presets"}`.
 2. Call `query` with `{"within":"c38"}` using that ref. Find **1 Week** in `items`.
 3. Send `act` with `{"steps":[{"ref":"c38","action":"setValue","args":["168"]}]}` using the returned ref and value.
-4. Check `ok` and `steps`, then `query` with `{"kind":"estimate"}`. Confirm 168 Running Hours and **181 EUR · 181 CU per week** by default or **181.44 EUR · 181.44 CU per week** with Full precision, formatted for the browser locale. Reload and read the answer again. Rediscover tools and refs after navigation or a failed batch. Earlier successful steps remain applied.
+4. Check `ok` and `steps`, then `query` with `{"kind":"estimate"}`. Confirm 168 Running Hours and **181 EUR · 181 CU per week** by default or **181.44 EUR · 181.44 CU per week** with Full precision, formatted for the browser locale. Dismiss **Settings** with `setOpen(false)`, then reload and read the answer again. Rediscover tools and refs after navigation or a failed batch. Earlier successful steps remain applied.
 
 Use only advertised actions. Choices take an enabled string value. Number inputs take a finite number. Use `press` without arguments for named commands and `setOpen` with a boolean for selects and disclosures. The [command adapter](src/ui/actions/useCommand.ts) handles `press` through its internal `activate` callback because UI5 renders its button in a shadow root. Dismiss an open dialog with `setOpen(false)`. After a view change, query the new controls. Explain publishes only the answer. In Examples only named **Open example** actions are available.
 

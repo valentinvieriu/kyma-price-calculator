@@ -21,6 +21,7 @@ import { modeAtom } from '../../state/modeState';
 import { additionalMachineSetupState } from '../../state/nodes/machineSetupState';
 import { syncConfigWithUrl } from '../../state/urlSync';
 import { allow, pageAgent } from '../../ui/agent/policy';
+import { SettingsProvider } from '../../components/Settings/SettingsDialog';
 import AdvancedMode from './AdvancedMode';
 
 vi.mock('@ui5/webcomponents-react', () => ({
@@ -77,7 +78,9 @@ function openPage() {
   stop = syncConfigWithUrl(store);
   render(
     <Provider store={store}>
-      <AdvancedMode />
+      <SettingsProvider>
+        <AdvancedMode />
+      </SettingsProvider>
     </Provider>,
   );
   return store;
@@ -113,21 +116,24 @@ test('the third charge replaces the category rows with a flow even within one ca
   expect(rows()).toBeTruthy();
 });
 
-test('the calculation shows billing details and help only when expanded', async () => {
+test('the estimate shows pricing before the calculation and help are expanded', async () => {
   openPage();
   const summary = within(document.getElementById('cost-summary')!);
-  expect(summary.queryByText(/EUR\/CU/)).toBeNull();
+  expect(summary.getByText('720 h · 1,00 EUR/CU')).toBeTruthy();
   expect(summary.queryByText('SAP Metering Guide')).toBeNull();
   expect(summary.queryByText('Assumptions and Notes')).toBeNull();
   const result = await agent.act({
     steps: [
-      { ref: 'How This Is Calculated', action: 'setOpen', args: [true] },
+      { ref: 'Edit Pricing', action: 'press' },
       { ref: 'Running time presets', action: 'setValue', args: ['168'] },
+      { ref: 'Settings', action: 'setOpen', args: [false] },
+      { ref: 'How This Is Calculated', action: 'setOpen', args: [true] },
     ],
   });
   expect(result.ok).toBe(true);
   expect(summary.getByText('168 h')).toBeTruthy();
-  expect(summary.getByText(/EUR\/CU/).textContent).toBe('1,00 EUR/CU');
+  expect(summary.getByText('168 h · 1,00 EUR/CU')).toBeTruthy();
+  expect(summary.getByText('1,00 EUR/CU')).toBeTruthy();
   expect(summary.getByText('SAP Metering Guide').getAttribute('target')).toBe(
     '_blank',
   );
@@ -185,7 +191,12 @@ test('section jumps keep controls mounted and price the same edits that enter th
   const store = openPage();
   const pool = screen.getByLabelText<SelectDomRef>('Base Pool Estimated Load');
   // Both the already selected anchor and a new one should focus the destination.
-  for (const id of ['node-pools-section', 'billing-section']) {
+  for (const id of [
+    'node-pools-section',
+    'storage-section',
+    'services-section',
+    'provision-section',
+  ]) {
     expect(
       await agent.act({
         steps: [
@@ -197,7 +208,10 @@ test('section jumps keep controls mounted and price the same edits that enter th
   }
   const result = await agent.act({
     steps: [
+      { ref: 'Edit Pricing', action: 'press' },
       { ref: 'Running time presets', action: 'setValue', args: ['168'] },
+      { ref: 'Price per CU', action: 'setValue', args: [0.8] },
+      { ref: 'Settings', action: 'setOpen', args: [false] },
       { ref: 'Base Pool Estimated Load', action: 'setValue', args: ['12'] },
       {
         ref: 'Persistent Volumes: Your application data',
@@ -218,6 +232,7 @@ test('section jumps keep controls mounted and price the same edits that enter th
   );
   expect(store.get(configSnapshotAtom)).toMatchObject({
     hoursPerMonth: 168,
+    conversionRate: 0.8,
     storage: { standardGib: 65 },
     redisTier: 'Standard1',
     pools: [{ loadPercent: 12 }],
@@ -258,7 +273,9 @@ test('Custom load can match a preset until an external reset selects the default
 test('Reset, Undo and browser Back preserve the configuration and exports stay manual', async () => {
   const user = userEvent.setup();
   const store = openPage();
+  await user.click(screen.getByLabelText('Edit Pricing'));
   await user.click(screen.getByText('1 Week'));
+  await user.click(screen.getByText('Close'));
   const edited = store.get(configSnapshotAtom);
   expect(edited.hoursPerMonth).toBe(168);
   await user.click(screen.getByLabelText('Reset'));
@@ -301,11 +318,30 @@ test('compact layout advertises only the visible estimate before and during the 
   ).toMatchObject({ ok: true });
   await screen.findByLabelText('Cost Breakdown', { selector: 'ui5-dialog' });
   expect(estimates()).toMatchObject([{ value: initial }]);
+  await user.click(screen.getByLabelText('Edit Pricing'));
+  expect(estimates()).toMatchObject([{ value: initial }]);
+  expect(
+    agent
+      .snapshot()
+      .filter((item) => item.component === 'dialog')
+      .map(({ label }) => label),
+  ).toEqual(['Settings']);
+  const dialog = agent.snapshot().find((item) => item.component === 'dialog')!;
+  const editedPrice = await agent.act({
+    steps: [
+      { ref: 'Price per CU', action: 'setValue', args: [0.8] },
+      { ref: dialog.ref, action: 'setOpen', args: [false] },
+    ],
+  });
+  expect(editedPrice).toMatchObject({ ok: true });
+  expect(estimates()).toHaveLength(1);
+  expect(estimates()[0].value).toContain('622 EUR');
+  expect(screen.getByText('720 h · 0,80 EUR/CU')).toBeTruthy();
   await user.keyboard('{Escape}');
   await waitFor(() =>
     expect(document.querySelector('ui5-dialog[open]')).toBeNull(),
   );
-  expect(estimates()).toMatchObject([{ value: initial }]);
+  expect(estimates()[0].value).toContain('622 EUR');
   await user.click(document.getElementById('export-menu-button')!);
   expect(menuItem('Reset')).toBeTruthy();
   expect(menuItem('Explain Examples')).toBeTruthy();

@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider, createStore } from 'jotai';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
@@ -7,7 +14,7 @@ import type { AgentComponent } from '@ui-sdk/react/agent';
 import type { ButtonDomRef } from '@ui5/webcomponents-react/Button';
 import type { SegmentedButtonItemDomRef } from '@ui5/webcomponents-react/SegmentedButtonItem';
 import { BrowserTools } from './bridge';
-import BillingSection from '../../components/Configurator/BillingSection';
+import { SettingsProvider } from '../../components/Settings/SettingsDialog';
 import Summary from '../../components/Summary/Summary';
 import { syncConfigWithUrl } from '../../state/urlSync';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
@@ -44,12 +51,12 @@ test('WebMCP and the keyboard edit the same live estimate and reloadable URL', a
   history.replaceState(null, '', '#mode=advanced');
   const store = createStore();
   const stop = syncConfigWithUrl(store);
-  const user = userEvent.setup();
   const view = render(
     <Provider store={store}>
       <BrowserTools />
-      <BillingSection />
-      <Summary />
+      <SettingsProvider>
+        <Summary />
+      </SettingsProvider>
     </Provider>,
   );
   const run = (name: string, input: object = {}) =>
@@ -57,16 +64,21 @@ test('WebMCP and the keyboard edit the same live estimate and reloadable URL', a
   const find = async (input: object) =>
     ((await run('query', input)) as AgentComponent[])[0];
   expect([...tools.keys()].toSorted()).toEqual(['act', 'query', 'snapshot']);
+  expect(await run('query', { text: 'Running time presets' })).toEqual([]);
+  const edit = await find({ text: 'Edit Pricing' });
+  expect(
+    await run('act', { steps: [{ ref: edit.ref, action: 'press' }] }),
+  ).toMatchObject({ ok: true });
   const preset = await find({ text: 'Running time presets' });
   expect(preset.actions).toEqual(['setValue']);
   const week = (await find({ within: preset.ref })).items!.find(
     ({ label }) => label === '1 Week',
   )!;
   const group = screen.getByLabelText('Running time presets');
-  await screen.getByText<SegmentedButtonItemDomRef>('1 Month').focus();
-  await user.keyboard('{ArrowLeft}');
-  expect(store.get(timeConsumptionState)).toBe(720);
-  await user.keyboard('{Enter}');
+  const weekButton = screen.getByText<SegmentedButtonItemDomRef>('1 Week');
+  fireEvent.keyDown((await weekButton.getFocusDomRefAsync())!, {
+    key: 'Enter',
+  });
   expect(store.get(timeConsumptionState)).toBe(168);
   const weekly = store.get(activeScenarioCategoriesAtom).totalCosts;
   const hash = location.hash;
@@ -86,6 +98,15 @@ test('WebMCP and the keyboard edit the same live estimate and reloadable URL', a
   expect(answer.value).toContain(formatCurrency(weekly.CC));
   expect(answer.value).toContain('week');
   expect(await run('snapshot')).toContainEqual(answer);
+  const settings = await find({ kind: 'dialog' });
+  expect(
+    await run('act', {
+      steps: [{ ref: settings.ref, action: 'setOpen', args: [false] }],
+    }),
+  ).toMatchObject({ ok: true });
+  expect(await find({ kind: 'estimate' })).toMatchObject({
+    value: answer.value,
+  });
   stop();
   const restored = createStore();
   const disconnect = syncConfigWithUrl(restored);
@@ -114,8 +135,9 @@ test('Cost Flow exposes only the foreground dialog until Escape', async () => {
   const view = render(
     <Provider store={store}>
       <BrowserTools />
-      <BillingSection />
-      <Summary />
+      <SettingsProvider>
+        <Summary />
+      </SettingsProvider>
     </Provider>,
   );
   const run = (name: string, input: object = {}) =>
@@ -128,7 +150,7 @@ test('Cost Flow exposes only the foreground dialog until Escape', async () => {
   expect(foreground.map(({ component }) => component)).toEqual(['dialog']);
   expect(await run('query', { kind: 'estimate' })).toEqual([]);
   const result = await run('act', {
-    steps: [{ ref: 'Running time presets', action: 'setValue', args: ['168'] }],
+    steps: [{ ref: 'Edit Pricing', action: 'press' }],
   });
   expect(result).toMatchObject({ ok: false, values: {} });
   expect(store.get(timeConsumptionState)).toBe(720);
@@ -145,9 +167,12 @@ test('missing or refused WebMCP never blocks ordinary input', async () => {
   const view = render(
     <Provider store={store}>
       <BrowserTools />
-      <BillingSection />
+      <SettingsProvider>
+        <Summary />
+      </SettingsProvider>
     </Provider>,
   );
+  await user.click(screen.getByLabelText('Edit Pricing'));
   await user.click(screen.getByText('1 Day'));
   expect(store.get(timeConsumptionState)).toBe(24);
   Object.assign(document, {
@@ -160,7 +185,9 @@ test('missing or refused WebMCP never blocks ordinary input', async () => {
   view.rerender(
     <Provider store={store}>
       <BrowserTools key="refused" />
-      <BillingSection />
+      <SettingsProvider>
+        <Summary />
+      </SettingsProvider>
     </Provider>,
   );
   await user.click(screen.getByText('1 Week'));

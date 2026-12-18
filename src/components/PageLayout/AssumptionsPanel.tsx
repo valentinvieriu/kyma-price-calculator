@@ -10,7 +10,7 @@ import {
   FREE_STORAGE_GIB,
   blockRoundingExample,
 } from '../../calculatorFunctions/storageCosts/storageRowView';
-import scrollToElement from '../../utils/scrollTo';
+import { useOpenSettings } from '../Settings/SettingsDialog';
 import HelpLink from '../common/HelpLink';
 import { modeAtom } from '../../state/modeState';
 import './AssumptionsPanel.css';
@@ -18,29 +18,24 @@ import './AssumptionsPanel.css';
 const FREE_GIB = FREE_STORAGE_GIB;
 const ROUNDING = blockRoundingExample();
 
-// Jumps to the field of a billing assumption. Only the advanced mode has
-// those fields; elsewhere the text stays plain.
-const BILLING_INPUTS = { hours: 'hours-input', rate: 'conversion-rate-input' };
+function PricingLink() {
+  const openSettings = useOpenSettings();
+  return <Link onClick={() => openSettings('pricing')}>Pricing Settings</Link>;
+}
 
-function SettingLink({
-  setting,
-  children,
-}: {
-  setting: keyof typeof BILLING_INPUTS;
-  children: string;
-}) {
+function PricingNote() {
   const mode = useAtomValue(modeAtom);
-  if (mode !== 'advanced') return children;
-
   return (
-    <Link
-      accessibleName={
-        setting === 'hours' ? 'Go to Running Hours' : 'Go to Conversion Rate'
-      }
-      onClick={() => scrollToElement(BILLING_INPUTS[setting], { focus: true })}
-    >
-      {children}
-    </Link>
+    <>
+      The price per CU is what you pay in {config.CurrencyCode} for one Capacity
+      Unit.
+      {mode === 'advanced' && (
+        <>
+          {' '}
+          Change the running hours and price per CU in <PricingLink />.
+        </>
+      )}
+    </>
   );
 }
 
@@ -60,14 +55,10 @@ const groups: Group[] = [
         Kyma environment has been created.
       </>,
       <>
-        A full month is {config.TimeConsumption.Default} hours. Lower the{' '}
-        <SettingLink setting="hours">running hours</SettingLink> for clusters
-        that don't run the whole month, or to price a shorter period.
+        A full month is {config.TimeConsumption.Default} hours. Use fewer
+        running hours for clusters that run only part of the month.
       </>,
-      <>
-        The <SettingLink setting="rate">conversion rate</SettingLink> turns CU
-        into {config.CurrencyCode} and reflects your discount, if any.
-      </>,
+      <PricingNote key="pricing" />,
     ],
   },
   {

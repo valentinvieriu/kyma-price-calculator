@@ -65,9 +65,6 @@ export function buildExportRows(
   });
 
   rows.push(
-    // Running hours apply globally to all node pools and storage
-    ['Running hours', `${report.timeConsumption} h`],
-    [''],
     ['Storage'],
     ['Persistent volumes', `${report.storage.standardGib} GiB`],
     ['Shared file storage (NFS)', `${report.storage.nfsGib} GiB`],
@@ -76,7 +73,10 @@ export function buildExportRows(
     ['Additional services'],
     ['Redis tier', report.redis.tier],
     ['Redis cost', cu(report.additionalCosts)],
-    ['Conversion rate', report.conversionRate],
+    [''],
+    ['Pricing'],
+    ['Running hours', `${report.timeConsumption} h`],
+    [`Price per CU (${config.CurrencyCode})`, report.conversionRate],
     [''],
     ['Summary'],
     ['Worker node pools', cu(report.nodeConfigCosts)],

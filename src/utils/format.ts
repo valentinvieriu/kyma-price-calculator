@@ -77,7 +77,7 @@ export const wholeCapacityUnits = (cu: number) =>
   Math.ceil(Math.round(cu * 100) / 100);
 
 // The increment is in currency. Rounding CU to the same increment would
-// misstate usage, especially at a discounted conversion rate.
+// misstate usage, especially at a fractional price per CU.
 export const formatCUValue = (
   num: number,
   precision: CostPrecision = DEFAULT_PRECISION,

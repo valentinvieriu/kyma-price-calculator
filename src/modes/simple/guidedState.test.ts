@@ -114,6 +114,25 @@ describe('guidedSnapshot', () => {
 });
 
 describe('guidedAnswersAtom', () => {
+  test('shared pricing survives sizing changes without a cluster drift warning', () => {
+    const pricing = { hoursPerMonth: 168, conversionRate: 0.8 };
+    store.set(configSnapshotAtom, { ...DEFAULT_SNAPSHOT, ...pricing });
+    store.set(guidedAnswersAtom, answers);
+    expect(store.get(configSnapshotAtom)).toMatchObject(pricing);
+    store.set(configSnapshotAtom, {
+      ...store.get(configSnapshotAtom),
+      hoursPerMonth: 37,
+    });
+    expect(store.get(guidedInSyncAtom)).toBe(true);
+    store.set(guidedAnswersAtom, { ...answers, dataGib: 250 });
+    expect(store.get(configSnapshotAtom)).toMatchObject({
+      hoursPerMonth: 37,
+      conversionRate: 0.8,
+    });
+    store.set(guidedAnswersAtom, null);
+    expect(store.get(configSnapshotAtom)).toEqual(DEFAULT_SNAPSHOT);
+  });
+
   test('applies the configuration the answers stand for', () => {
     store.set(guidedAnswersAtom, answers);
 

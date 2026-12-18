@@ -14,7 +14,7 @@ describe('buildCalculationView', () => {
         { label: 'Your Cluster, per Hour', value: '1,50 CU/h' },
         { operator: '×', label: 'Running Hours per Month', value: '720 h' },
         { operator: '=', label: 'Monthly Usage', value: '1.080,00 CU' },
-        { operator: '×', label: 'Conversion Rate', value: '0,50 EUR/CU' },
+        { operator: '×', label: 'Price per CU', value: '0,50 EUR/CU' },
         {
           operator: '=',
           label: 'Monthly Cost',
@@ -39,7 +39,7 @@ describe('buildCalculationView', () => {
       'Your Cluster, per Hour',
       'Running Hours',
       'Usage (500 h)',
-      'Conversion Rate',
+      'Price per CU',
       'Total Cost (500 h)',
     ]);
   });

@@ -15,7 +15,7 @@ import type { ListItemStandardDomRef } from '@ui5/webcomponents-react/ListItemSt
 import type { TextAreaDomRef } from '@ui5/webcomponents-react/TextArea';
 import { createStore, Provider } from 'jotai';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
-import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
+import { nfsGiBQuantityState } from '../../state/storage/nfsGiBQuantityState';
 import { totalCostsAtom } from '../../state/costState';
 import { formatCU, formatCurrency } from '../../utils/format';
 import { allow, pageAgent } from '../../ui/agent/policy';
@@ -25,6 +25,7 @@ import {
   guidedViewAtom,
   startingAnswers,
 } from './guidedState';
+import { SettingsProvider } from '../../components/Settings/SettingsDialog';
 import SimpleMode from './SimpleMode';
 
 // jsdom has no UI5 layout. Keep the actual controls in the Wizard and footer slots.
@@ -93,7 +94,9 @@ test('the example and the edited layout show spare memory for the base nodes', a
   const store = createStore();
   render(
     <Provider store={store}>
-      <SimpleMode />
+      <SettingsProvider>
+        <SimpleMode />
+      </SettingsProvider>
     </Provider>,
   );
   expect(screen.getByText('3 nodes × 8 GiB')).toBeTruthy();
@@ -111,7 +114,7 @@ test('the example and the edited layout show spare memory for the base nodes', a
     '3',
   );
   expect(screen.getByText('25,48 GiB spare at normal load')).toBeTruthy();
-  act(() => store.set(timeConsumptionState, 168));
+  act(() => store.set(nfsGiBQuantityState, 32));
   expect(screen.getByText('Estimate from Advanced')).toBeTruthy();
   expect(screen.queryByText(/GiB spare/)).toBeNull();
 });
@@ -125,7 +128,9 @@ test('a workload that exceeds cluster capacity has no spare memory claim', () =>
   });
   render(
     <Provider store={store}>
-      <SimpleMode />
+      <SettingsProvider>
+        <SimpleMode />
+      </SettingsProvider>
     </Provider>,
   );
   expect(screen.getByText(/more than one cluster holds/)).toBeTruthy();
@@ -137,7 +142,9 @@ test('Guided choices update the same estimate through Review and Edit', async ()
   const user = userEvent.setup();
   render(
     <Provider store={store}>
-      <SimpleMode />
+      <SettingsProvider>
+        <SimpleMode />
+      </SettingsProvider>
     </Provider>,
   );
   expect(control('Starting point').items).toContainEqual({
@@ -173,10 +180,16 @@ test('Guided choices update the same estimate through Review and Edit', async ()
     modules: 'minimal',
   });
   expect(store.get(guidedViewAtom)).toBe('result');
+  await change('Edit Pricing');
+  await change('Running Hours', 168);
+  await change('Price per CU', 0.8);
   const total = store.get(totalCostsAtom);
   expect(control('Current estimate').value).toContain(formatCurrency(total.CC));
   expect(control('Current estimate').value).toContain(formatCU(total.CU));
-  act(() => store.set(timeConsumptionState, 168));
+  await user.click(screen.getByText('Close'));
+  expect(screen.getByText('168 h · 0,80 EUR/CU')).toBeTruthy();
+  expect(control('Use my answers again')).toBeUndefined();
+  act(() => store.set(nfsGiBQuantityState, 32));
   const advanced = control('Current estimate').value;
   expect(advanced).toContain('week');
   await user.click(screen.getByLabelText('Start Over'));
@@ -200,7 +213,9 @@ test('A phone exposes only the current step and one estimate', async () => {
   const user = userEvent.setup();
   render(
     <Provider store={store}>
-      <SimpleMode />
+      <SettingsProvider>
+        <SimpleMode />
+      </SettingsProvider>
     </Provider>,
   );
   const group = screen.getByLabelText('Starting point');
@@ -239,7 +254,9 @@ test('Cloud Foundry paste stays manual until the reviewed apps are accepted', as
   const user = userEvent.setup();
   render(
     <Provider store={store}>
-      <SimpleMode />
+      <SettingsProvider>
+        <SimpleMode />
+      </SettingsProvider>
     </Provider>,
   );
   await change('Starting point', 'cloud-foundry');

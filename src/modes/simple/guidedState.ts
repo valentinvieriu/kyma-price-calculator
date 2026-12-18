@@ -300,15 +300,25 @@ export const decodeAnswers = (encoded: string) =>
 // Null until a starting point has been picked.
 const answersAtom = atom<GuidedAnswers | null>(null);
 
-// Reading gives the answers; writing also applies the configuration they
-// stand for, or the default one when the answers are cleared.
+// Pricing belongs to the estimate. The wizard only determines the cluster.
+function withPricing(cluster: ConfigSnapshot, pricing: ConfigSnapshot) {
+  const { hoursPerMonth, conversionRate } = pricing;
+  return { ...cluster, hoursPerMonth, conversionRate };
+}
+
+export function sameCluster(a: ConfigSnapshot, b: ConfigSnapshot) {
+  return JSON.stringify(withPricing(a, b)) === JSON.stringify(b);
+}
+
 export const guidedAnswersAtom = atom(
   (get) => get(answersAtom),
-  (_get, set, answers: GuidedAnswers | null) => {
+  (get, set, answers: GuidedAnswers | null) => {
     set(answersAtom, answers);
     set(
       configSnapshotAtom,
-      answers ? guidedSnapshot(answers) : DEFAULT_SNAPSHOT,
+      answers
+        ? withPricing(guidedSnapshot(answers), get(configSnapshotAtom))
+        : DEFAULT_SNAPSHOT,
     );
   },
 );
@@ -327,8 +337,7 @@ export const guidedInSyncAtom = atom((get) => {
   const answers = get(answersAtom);
   return (
     answers !== null &&
-    JSON.stringify(guidedSnapshot(answers)) ===
-      JSON.stringify(get(configSnapshotAtom))
+    sameCluster(guidedSnapshot(answers), get(configSnapshotAtom))
   );
 });
 guidedInSyncAtom.debugLabel = 'guidedInSyncAtom';

@@ -7,7 +7,7 @@ import calculateNodeConfigCosts from '../../calculatorFunctions/nodeConfigCosts/
 import { clusterReservedGib } from '../../calculatorFunctions/sizing/planCluster';
 import {
   configSnapshotAtom,
-  isDefaultSnapshot,
+  DEFAULT_SNAPSHOT,
 } from '../../state/configSnapshot';
 import { totalCostsAtom } from '../../state/costState';
 import { costPrecisionAtom } from '../../state/displaySettings';
@@ -15,7 +15,12 @@ import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodSta
 import { modeAtom } from '../../state/modeState';
 import { formatCurrency, formatNumber, plural } from '../../utils/format';
 import ClusterPicture from '../../components/Cluster/ClusterPicture';
-import { GuidedOrigin, guidedPlan, startingAnswers } from './guidedState';
+import {
+  GuidedOrigin,
+  guidedPlan,
+  sameCluster,
+  startingAnswers,
+} from './guidedState';
 
 const STARTING_POINTS: {
   value: GuidedOrigin;
@@ -71,7 +76,8 @@ export function StartingPointStep({
   const total = useAtomValue(totalCostsAtom);
   const precision = useAtomValue(costPrecisionAtom);
   const period = useAtomValue(billingPeriodAtom);
-  const hasEstimate = origin === null && !isDefaultSnapshot(snapshot);
+  const hasEstimate =
+    origin === null && !sameCluster(snapshot, DEFAULT_SNAPSHOT);
 
   return (
     <div className="guided-step">
@@ -80,8 +86,7 @@ export function StartingPointStep({
       </Title>
       <Text className="guided-help">
         Tell us what you run on Cloud Foundry or what you plan to run. We’ll
-        show how your applications could fit on Kyma and estimate the monthly
-        cost.
+        show how your applications could fit on Kyma and estimate the cost.
       </Text>
       <ListChoice
         accessibleName="Starting point"

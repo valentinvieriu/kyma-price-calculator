@@ -7,6 +7,20 @@
   width: 100%;
 }
 
+.settings-content > section {
+  min-width: 0;
+}
+
+.hours-presets {
+  width: 100%;
+}
+
+.pricing-preview {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  background: var(--ds-surface-subtle);
+  border-radius: var(--ds-radius-control);
+}
+
 .settings-dialog--multiple:not([stretch]) {
   width: min(52rem, 94vw);
 }

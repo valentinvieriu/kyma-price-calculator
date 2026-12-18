@@ -9,6 +9,7 @@ import {
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
 import { formatCU, formatCurrency, formatEstimate } from '../../utils/format';
 import HeaderKpi from '../PageLayout/HeaderKpi';
+import PricingAssumptions from '../Settings/PricingAssumptions';
 import CopyCuButton from './CopyCuButton';
 import { HERO_LABELS } from './heroLabels';
 import CostBar, { CostFlowAction } from './CostBar';
@@ -59,7 +60,9 @@ export default function Summary({ onShowAssumptions, embedded }: Props) {
             </>
           }
           captionAction={<CopyCuButton cu={totalCosts.CU} />}
-        />
+        >
+          <PricingAssumptions />
+        </HeaderKpi>
       </section>
       {!canScale && (
         <section aria-label="Fixed size">

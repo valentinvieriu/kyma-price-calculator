@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { activeTab, SECTIONS, TABS } from './activeSection';
+import { activeTab, TABS } from './activeSection';
 
 // The tab of the section being read follows the scroll.
 export default function useActiveSection() {
-  const [active, setActive] = useState(TABS[0].id);
+  const [active, setActive] = useState<string>(TABS[0].id);
   const holdUntil = useRef(0);
   useEffect(() => {
     const strip = document.querySelector('.advanced-strip');
@@ -16,9 +16,11 @@ export default function useActiveSection() {
       const bounds = scroller.getBoundingClientRect();
       setActive(
         activeTab({
-          boxes: SECTIONS.map(({ id, tab }) => {
+          boxes: TABS.map(({ id }) => {
             const rect = document.getElementById(id)?.getBoundingClientRect();
-            return rect ? { tab, top: rect.top, bottom: rect.bottom } : null;
+            return rect
+              ? { tab: id, top: rect.top, bottom: rect.bottom }
+              : null;
           }),
           line: bounds.top + 190,
           atEnd:
@@ -27,7 +29,7 @@ export default function useActiveSection() {
           // The sticky strip covers the top of the scroller.
           visibleTop: strip?.getBoundingClientRect().bottom ?? bounds.top,
           visibleBottom: bounds.bottom,
-          firstTab: SECTIONS[0].tab,
+          firstTab: TABS[0].id,
         }),
       );
     };

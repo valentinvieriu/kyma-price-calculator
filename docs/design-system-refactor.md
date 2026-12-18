@@ -93,7 +93,7 @@ Every action needs a clear name, including row context for repeated controls. Ke
 - [x] **Coordinator** — Pin compatible versions of `@ui-sdk/react` and `@ui-sdk/core` with npm and update the lockfile. Check for one core instance. The [React installation guide](https://ui-sdk.dev/docs/react/installation) covers the peer dependency. Read `node_modules/@ui-sdk/core/skills/ui-sdk/SKILL.md` and `node_modules/@ui-sdk/react/docs/llms.txt`, then only the relevant component pages. The SDK is in beta, so follow the installed types.
 - [x] **Coordinator** — Implement the shared styles and one working recipe before assigning the modes. Reuse the UI5 React component from its public entry. Bind a public SDK primitive to its visible host or group. Use `@ui-sdk/core/layer.css` once. Keep UI5 in charge of keyboard, focus and Horizon styling.
 
-[BillingSection.tsx](../src/components/Configurator/BillingSection.tsx) pairs **Running time presets** with the number input. Both use `timeConsumptionState`. The updated [short choices recipe](../DESIGN.md#short-choices) uses UI5 React for rendering and keyboard behaviour. [SegmentedChoice](../src/ui/fields/SegmentedChoice.tsx) connects the visible button to a [UI SDK primitive](../src/ui/fields/choicePrimitive.ts) for agent access.
+[PricingSettings.tsx](../src/components/Settings/PricingSettings.tsx) pairs **Running time presets** with the number input. Both use `timeConsumptionState`. The updated [short choices recipe](../DESIGN.md#short-choices) uses UI5 React for rendering and keyboard behaviour. [SegmentedChoice](../src/ui/fields/SegmentedChoice.tsx) connects the visible button to a [UI SDK primitive](../src/ui/fields/choicePrimitive.ts) for agent access.
 
 ```tsx
 <SegmentedChoice
@@ -118,7 +118,7 @@ A custom hour count leaves all presets clear. Choosing **1 Week** by pointer, ke
 
 **Implementation note** — With beta.25, the SDK registration helper looks up the original agent for `query` and `act`. A wrapped agent fails and decorating the original skips the result filters. The bridge registers the SDK’s public `agentTools` schemas against the filtered methods, including cleanup and support for legacy `navigator.modelContext`.
 
-Document a real discovery and action example in `AGENTS.md`. From Advanced, find **Running time presets**, query its options, then use the returned ref and value for **1 Week**. Check the step result and read the updated estimate. A failed batch may have applied earlier steps. Rediscover before continuing. This runs locally through the browser with no model key or backend.
+Document a real discovery and action example in `AGENTS.md`. From Advanced, press **Edit Pricing**, find **Running time presets**, query its options, then use the returned ref and value for **1 Week**. Check the step result and read the updated estimate. A failed batch may have applied earlier steps. Rediscover before continuing. This runs locally through the browser with no model key or backend.
 
 ## Parallel Work
 

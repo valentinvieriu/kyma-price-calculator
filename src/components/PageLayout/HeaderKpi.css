@@ -6,16 +6,16 @@
   min-width: 0;
 }
 
-/* The caption with its action: the button is compact and its negative margin
-   keeps it from making the line taller than the text. */
+/* Keep the compact actions on separate lines with distinct hit areas. */
 .header-kpi-caption-line {
   display: flex;
+  max-width: 100%;
   align-items: center;
   gap: var(--ds-space-1);
 }
 
-.header-kpi-caption-line .copy-cu {
-  margin-block: calc(-1 * var(--ds-space-1));
+.header-kpi-caption-line :is(.copy-cu, .edit-pricing) {
+  margin-block-start: calc(-1 * var(--ds-space-1));
 }
 
 /* The answer of a card: the value is the largest thing in it. The object

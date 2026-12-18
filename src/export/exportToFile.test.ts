@@ -103,7 +103,7 @@ describe('buildExportRows', () => {
     expect(valueOf(rows, 'Running hours')).toBe('720 h');
     expect(valueOf(rows, 'Persistent volumes')).toBe('64 GiB');
     expect(valueOf(rows, 'Redis tier')).toBe('Standard1');
-    expect(valueOf(rows, 'Conversion rate')).toBe(0.5);
+    expect(valueOf(rows, 'Price per CU (EUR)')).toBe(0.5);
   });
 
   test('summarises costs in CU and currency, rounded to cents', () => {

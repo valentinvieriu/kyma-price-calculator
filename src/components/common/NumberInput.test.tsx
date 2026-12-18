@@ -45,7 +45,7 @@ function pressKey(input: HTMLInputElement, key: string) {
 function Editor({ rate = false }: { rate?: boolean }) {
   const [value, setValue] = useState(rate ? 1 : 0);
   return (
-    <Field label={rate ? 'Conversion Rate' : 'Storage'} htmlFor="test-input">
+    <Field label={rate ? 'Price per CU' : 'Storage'} htmlFor="test-input">
       <NumberInput
         id="test-input"
         value={value}
@@ -109,7 +109,7 @@ test.each([
   async (locale, typed, formatted) => {
     await setLanguage(locale);
     render(<Editor rate />);
-    const { input } = await editor('Conversion Rate');
+    const { input } = await editor('Price per CU');
     type(input, typed);
     pressKey(input, 'Enter');
     await waitFor(() => expect(input.value).toBe(formatted));
@@ -119,7 +119,7 @@ test.each([
     await waitFor(() =>
       expect(screen.getByTestId('committed').textContent).toBe('1.2'),
     );
-    const corrected = await editor('Conversion Rate');
+    const corrected = await editor('Price per CU');
     expect(corrected.input.value).toBe(locale === 'de-DE' ? '1,20' : '1.20');
   },
 );

@@ -42,7 +42,7 @@ export function buildCalculationView(
         label: period.usageRowLabel,
         value: formatCU(total.CU, 'full'),
       },
-      { operator: '×', label: 'Conversion Rate', value: rateLabel },
+      { operator: '×', label: 'Price per CU', value: rateLabel },
       {
         operator: '=',
         label: period.costRowLabel,

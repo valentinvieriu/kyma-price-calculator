@@ -19,7 +19,7 @@ The configuration (`ConfigSnapshot`) is described in [configSnapshot.ts](../src/
 A bill is a cost, not an estimate, but what the month could have cost needs the cluster's limits as well as the metered usage. A bill link may therefore carry both payloads, in either order: `#mode=explain&usage=<usage statement>&config=<configuration>`. No new format: the usage statement and the configuration are the two that exist.
 
 - The usage statement is the bill, exactly as without a configuration.
-- From the configuration **only the pools matter**: machine type, VM size, the autoscaling flag, `nodes` (the minimum) and `maxNodes` (the maximum). Its storage, Redis, running hours and conversion rate are ignored for a bill: those come from the bill (the rate from `rate`, the hours from the period).
+- From the configuration **only the pools matter**: machine type, VM size, the autoscaling flag, `nodes` (the minimum) and `maxNodes` (the maximum). Its storage, Redis, running hours and price per CU are ignored for a bill: those come from the bill (the rate from `rate`, the hours from the period).
 - A configuration that cannot be read makes the link refused, like any other unreadable configuration ("The configuration in the link could not be read."). Nothing is shown without it.
 - The address keeps both parameters after the page has loaded, byte for byte (`usage` first, then `config`), so a reload or Copy Link gives the same page. A bill link without `config` behaves as before and gets none.
 
@@ -46,7 +46,7 @@ The **answer card** holds:
 - for a bill, its status: "Matches the amount charged", "45.90 EUR less than charged" (or "more than charged") or "No charged amount to compare". When it differs, one row "Charged" below it gives the charged Capacity Units and amount;
 - for a bill with a configuration, "Range for This Period" (see above);
 - for an estimate, the cost range between minimum and maximum when a pool can scale, or a note that the cluster has a fixed size; it is read only, the estimated figure is only emphasised;
-- **Calculation**: the total as a sum, from the hourly usage and the running hours (an estimate) or from the metered usage (a bill), times the conversion rate. For a bill, a caption says that each metered quantity is explained with this calculator's prices and that the invoice remains the reference. The link to how Capacity Units are calculated closes it;
+- **Calculation**: the total as a sum, from the hourly usage and the running hours (an estimate) or from the metered usage (a bill), times the price per CU. For a bill, a caption says that each metered quantity is explained with this calculator's prices and that the invoice remains the reference. The link to how Capacity Units are calculated closes it;
 - **Runtime** (a bill with labels): subaccount, region and runtime ID.
 
 The cards are:
@@ -134,7 +134,7 @@ https://<host>/#mode=explain&usage=eyJ2IjoxLCJydW50aW1lIjp7Im5hbWUiOiJwcm9kLWV1M
 `#mode=explain-examples` (for example http://localhost:3000/#mode=explain-examples) opens a page of ready-made Explain links, for whoever builds or tests them. Nothing in the calculator links to it and it is not in the mode switch.
 
 - **Scenarios** lists the examples in four groups: bills, bills with the configuration of their cluster, estimates, and links the page must refuse. **Open** shows the Explain page in the same tab (Back returns), **Copy Link** copies the link, **Edit** loads it into the builder.
-- **Link Builder** edits the usage statement and the configuration as JSON, each optional, and checks them with the parser Explain uses: a refused payload shows the page's reasons word for word. Text that is not JSON is sent as it is, so a broken link can be tried too. Quick controls set the conversion rate and the billing period, scale every pool's node-hours, and set the charged total to the calculator's sum, 3 % above it, or none. The edits are kept for the browser tab.
+- **Link Builder** edits the usage statement and the configuration as JSON, each optional, and checks them with the parser Explain uses: a refused payload shows the page's reasons word for word. Text that is not JSON is sent as it is, so a broken link can be tried too. Quick controls set the price per CU and the billing period, scale every pool's node-hours, and set the charged total to the calculator's sum, 3 % above it, or none. The edits are kept for the browser tab.
 - **Result** is the link, its length, and the Explain page it opens in a frame, updated as you type.
 
 The examples live in [examples.ts](../src/modes/explain/examples/examples.ts), and [examples.test.ts](../src/modes/explain/examples/examples.test.ts) opens every one the way the page does: a bill must be read without problems, price above zero and compare with its charged total as stated (a total stated as matching is the sum to the cent); a bill with configuration must fall where it says against the configuration's range over its period (computed by `billRange`, with the figures asserted); an estimate must be read as written; a refused link must be refused with exactly the stated reasons. To add an example, add an entry to `EXAMPLES` with an `id`, a `title` in title case, one sentence on what it `exercises`, and its payload; for a matching bill, write the charged total the test reports. The page and the test pick it up.

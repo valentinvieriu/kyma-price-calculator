@@ -10,6 +10,7 @@ import { timeConsumptionState } from '../../state/additionalConfig/timeConsumpti
 import { costPrecisionAtom } from '../../state/displaySettings';
 import { allow, pageAgent } from '../../ui/agent/policy';
 import { modeAtom } from '../../state/modeState';
+import { SettingsProvider } from '../Settings/SettingsDialog';
 import Navbar from './Navbar';
 
 const agent = createAgent();
@@ -25,7 +26,9 @@ test('Calculator mode keeps the estimate across dropdown and agent changes', asy
   const user = userEvent.setup();
   render(
     <Provider store={store}>
-      <Navbar />
+      <SettingsProvider>
+        <Navbar />
+      </SettingsProvider>
     </Provider>,
   );
 
@@ -66,6 +69,11 @@ test('Calculator mode keeps the estimate across dropdown and agent changes', asy
         .filter((item) => !item.offPage)
         .map(({ label }) => label),
     ).toEqual(['Settings']);
+    await user.click(screen.getByLabelText('Settings'));
+    expect(screen.getByLabelText('Estimate precision')).toBeTruthy();
+    expect(screen.queryByLabelText('Settings section')).toBeNull();
+    expect(screen.queryByLabelText('Price per CU')).toBeNull();
+    await user.click(screen.getByText('Close'));
   }
 });
 
@@ -75,12 +83,14 @@ test('Settings lets a person and the agent select a saved precision', async () =
   const tools = pageAgent(createAgent({ allow }));
   render(
     <Provider store={store}>
-      <Navbar />
+      <SettingsProvider>
+        <Navbar />
+      </SettingsProvider>
     </Provider>,
   );
 
   await user.click(screen.getByLabelText('Settings'));
-  expect(screen.queryByLabelText('Settings section')).toBeNull();
+  expect(screen.getByLabelText('Settings section')).toBeTruthy();
   const group = await screen.findByLabelText('Estimate precision');
   const selected = group.querySelector<RadioButtonDomRef>(
     'ui5-radio-button[checked]',
@@ -90,6 +100,7 @@ test('Settings lets a person and the agent select a saved precision', async () =
   await waitFor(() => expect(store.get(costPrecisionAtom)).toBe('5'));
   expect(tools.snapshot().map(({ label }) => label)).toEqual([
     'Settings',
+    'Settings section',
     'Estimate precision',
   ]);
   const select = (value: string) =>
