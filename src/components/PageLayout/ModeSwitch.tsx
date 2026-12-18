@@ -1,9 +1,7 @@
 import { useAtom } from 'jotai';
 import { MODE_INFO, SWITCHABLE_MODES } from '../../modes/modes';
 import { modeAtom } from '../../state/modeState';
-import SegmentedChoice from '../../ui/fields/SegmentedChoice';
 import Select from '../../ui/fields/Select';
-import useMediaQuery from '../common/useMediaQuery';
 
 const options = SWITCHABLE_MODES.map((value) => ({
   value,
@@ -12,15 +10,12 @@ const options = SWITCHABLE_MODES.map((value) => ({
 
 export default function ModeSwitch({ slot }: { slot: string }) {
   const [mode, setMode] = useAtom(modeAtom);
-  const phone = useMediaQuery('(max-width: 600px)');
-
-  const Control = phone ? Select : SegmentedChoice;
 
   return (
-    <Control
+    <Select
       id="mode-switch"
       slot={slot}
-      className={phone ? 'mode-select' : undefined}
+      className="mode-select"
       accessibleName="Calculator mode"
       options={options}
       value={mode}

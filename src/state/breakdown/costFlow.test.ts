@@ -97,27 +97,43 @@ describe('buildCostFlow', () => {
     expect(flowInto(graph, 'storage-cost')).toBeCloseTo(187.2);
     expect(
       graph.nodes.find(({ id }) => id === 'storage-cost/1')?.caption,
-    ).toEqual(['Shared Files (NFS)', '69,12 EUR']);
+    ).toEqual(['Shared Files (NFS)', '69 EUR']);
     expect(
       graph.nodes.find(({ id }) => id === 'storage-cost')?.caption,
-    ).toEqual(['Storage', '149,76 EUR · 18 %']);
+    ).toEqual(['Storage', '150 EUR · 18 %']);
   });
 
   test('compact: at a rate of 1 the captions stay in Capacity Units', () => {
     const graph = buildCostFlow({ ...sam, conversionRate: 1 }, 'compact');
     expect(
       graph.nodes.find(({ id }) => id === 'storage-cost/1')?.caption,
-    ).toEqual(['Shared Files (NFS)', '86,40 CU']);
+    ).toEqual(['Shared Files (NFS)', '86 CU']);
   });
 
   test('the summary keeps each charge price and the category share, price and CU', () => {
     const graph = buildCostFlow(sam, 'compact', true);
     expect(
       graph.nodes.find(({ id }) => id === 'storage-cost/1')?.caption,
-    ).toEqual(['Shared Files (NFS)', '69,12 EUR']);
+    ).toEqual(['Shared Files (NFS)', '69 EUR']);
     expect(
       graph.nodes.find(({ id }) => id === 'storage-cost')?.caption,
-    ).toEqual(['Storage · 18 %', '149,76 EUR', '187,20 CU']);
+    ).toEqual(['Storage · 18 %', '150 EUR', '187 CU']);
+  });
+
+  test('precision changes captions without changing the rate or band widths', () => {
+    const full = buildCostFlow({ ...sam, precision: 'full' }, 'full');
+    const rounded = buildCostFlow({ ...sam, precision: '10' }, 'full');
+    expect(rounded.links).toEqual(full.links);
+    expect(full.nodes.find(({ id }) => id === 'pay')?.caption).toEqual([
+      'You pay',
+      '837,36 EUR',
+      'at 0,80 EUR per CU',
+    ]);
+    expect(rounded.nodes.find(({ id }) => id === 'pay')?.caption).toEqual([
+      'You pay',
+      '840 EUR',
+      'at 0,80 EUR per CU',
+    ]);
   });
 
   test('full: categories add up to the CU total', () => {
@@ -141,7 +157,7 @@ describe('buildCostFlow', () => {
     expect(graph.nodes.map(({ id }) => id)).not.toContain('discount');
     expect(flowInto(graph, 'pay')).toBeCloseTo(1046.7);
     expect(graph.nodes.find(({ id }) => id === 'pay')?.caption[1]).toBe(
-      '1.256,04 EUR',
+      '1.256 EUR',
     );
   });
 });
@@ -175,14 +191,14 @@ describe('buildCostFlow dense', () => {
     const graph = buildCostFlow(sam, 'full', true);
     const charges = graph.nodes.filter(({ column }) => column === 0);
     expect(charges.every(({ caption }) => caption.length === 2)).toBe(true);
-    expect(charges[0].caption[1]).toMatch(/^3 nodes · .*777/);
+    expect(charges[0].caption[1]).toBe('3 nodes · 622 EUR · 778 CU');
   });
 });
 
 describe('describeCostFlow', () => {
   const captions = [
-    ['Base pool', '3 nodes · 777,60 CU'],
-    ['Redis', '81,90 CU'],
+    ['Base pool', '3 nodes · 778 CU'],
+    ['Redis', '82 CU'],
   ];
 
   test('lists the charges and the total', () => {
@@ -192,9 +208,7 @@ describe('describeCostFlow', () => {
         totalCC: 859.5,
         showPaid: false,
       }),
-    ).toBe(
-      'Cost flow: Base pool 3 nodes · 777,60 CU, Redis 81,90 CU. Total 859,50 CU.',
-    );
+    ).toBe('Cost flow: Base pool 3 nodes · 778 CU, Redis 82 CU. Total 860 CU.');
   });
 
   test('adds what you pay at a price other than 1 per CU', () => {
@@ -205,7 +219,7 @@ describe('describeCostFlow', () => {
         showPaid: true,
       }),
     ).toBe(
-      'Cost flow: Base pool 3 nodes · 777,60 CU, Redis 81,90 CU. Total 859,50 CU, you pay 687,60 EUR.',
+      'Cost flow: Base pool 3 nodes · 778 CU, Redis 82 CU. Total 860 CU, you pay 688 EUR.',
     );
   });
 });

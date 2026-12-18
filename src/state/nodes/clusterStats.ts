@@ -1,7 +1,12 @@
 import { atom } from 'jotai';
 import config from '../../config.json';
 import { clusterResources } from '../../calculatorFunctions/resources/calculateResources';
-import { formatCount, formatNumber } from '../../utils/format';
+import {
+  type CostPrecision,
+  formatAverage,
+  formatNumber,
+} from '../../utils/format';
+import { costPrecisionAtom } from '../displaySettings';
 import { clusterSizeAtom, machineSetupsAtom } from '../costState';
 import { MachineSetup } from './machineSetupState';
 
@@ -17,7 +22,8 @@ export interface ClusterStat {
 export function clusterStats(
   machines: MachineSetup[],
   estimatedNodes: number,
-  maxNodes: number = config.nodeConfig.AutoScalerMin.Max,
+  maxNodes: number,
+  precision?: CostPrecision,
 ): ClusterStat[] {
   const resources = clusterResources(machines);
   const atMax = clusterResources(machines, 'max');
@@ -32,7 +38,7 @@ export function clusterStats(
         ? `${formatNumber(resources.nodes)}–${formatNumber(atMax.nodes)}`
         : formatNumber(resources.nodes),
       detail: canScale
-        ? `${formatCount(estimatedNodes)} estimated · of ${maxNodes} max`
+        ? `${formatAverage(estimatedNodes, precision)} estimated · of ${maxNodes} max`
         : `of ${maxNodes} max`,
       critical: resources.nodes > maxNodes,
     },
@@ -59,6 +65,11 @@ export function clusterStats(
 }
 
 export const clusterStatsAtom = atom<ClusterStat[]>((get) =>
-  clusterStats(get(machineSetupsAtom), get(clusterSizeAtom).estimated.nodes),
+  clusterStats(
+    get(machineSetupsAtom),
+    get(clusterSizeAtom).estimated.nodes,
+    config.nodeConfig.AutoScalerMin.Max,
+    get(costPrecisionAtom),
+  ),
 );
 clusterStatsAtom.debugLabel = 'clusterStatsAtom';

@@ -53,7 +53,7 @@ export default function GuidedEstimate({
   embedded?: boolean;
 }) {
   const plan = useAtomValue(guidedPlanAtom);
-  const { inSync, total, period, range, canScale, label, estimate } =
+  const { inSync, total, period, range, canScale, label, estimate, precision } =
     useGuidedCost(answers);
   const categories = useAtomValue(costCategoriesAtom);
   const machines = useAtomValue(machineSetupsAtom);
@@ -79,12 +79,12 @@ export default function GuidedEstimate({
         id="guided-total"
         label={label}
         estimate={estimate}
-        value={formatCurrency(total.CC)}
-        caption={`per ${period.unit} · ${formatCU(total.CU)}`}
+        value={formatCurrency(total.CC, precision)}
+        caption={`per ${period.unit} · ${formatCU(total.CU, precision)}`}
         captionAction={<CopyCuButton cu={total.CU} />}
         note={
           canScale
-            ? `Between ${formatCurrency(range.min.CC)} and ${formatCurrency(range.max.CC)}, depending on load`
+            ? `Between ${formatCurrency(range.min.CC, precision)} and ${formatCurrency(range.max.CC, precision)}, depending on load`
             : undefined
         }
       />
@@ -152,7 +152,7 @@ export default function GuidedEstimate({
                     />
                     {CATEGORY_LABELS[id]}
                   </dt>
-                  <dd>{formatCurrency(cu * rate)}</dd>
+                  <dd>{formatCurrency(cu * rate, precision)}</dd>
                 </div>
               ))}
             </dl>
@@ -162,7 +162,7 @@ export default function GuidedEstimate({
           {hours === MONTHLY_HOURS
             ? `Running all month (${hours} hours)`
             : `Running ${hours} hours`}{' '}
-          at {formatCurrency(rate)} per Capacity Unit.
+          at {formatCurrency(rate, 'full')} per Capacity Unit.
         </p>
         {showUnpriced && (
           <p className="guided-estimate-note">

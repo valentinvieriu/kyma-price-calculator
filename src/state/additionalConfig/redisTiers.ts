@@ -4,7 +4,8 @@ import calculateAdditionalCosts from '../../calculatorFunctions/additionalConfig
 import { STORAGE_BLOCK_SIZE_GIB } from '../../calculatorFunctions/storageCosts/storageBlocks';
 import { BLOCK_RATE_LABEL } from '../../calculatorFunctions/storageCosts/storageRowView';
 import type { FormulaLine } from '../../components/common/Formula';
-import { formatCU, formatNumber } from '../../utils/format';
+import { type CostPrecision, formatCU, formatNumber } from '../../utils/format';
+import { costPrecisionAtom } from '../displaySettings';
 import { additionalCostsAtom } from '../costState';
 import { redisState, type RedisSize } from './redisState';
 import { timeConsumptionState } from './timeConsumptionState';
@@ -15,15 +16,18 @@ export const REDIS_TIERS: readonly RedisSize[] = config.RedisCosts.Tiers.map(
 
 export interface RedisTierOption {
   key: string;
-  // Size and monthly price, e.g. "182 GiB · 25,22 CU"; none for "None".
+  // Size and price for the selected period, e.g. "182 GiB · 82 CU".
   additionalText?: string;
 }
 
-export function redisTierOptions(hours: number): RedisTierOption[] {
+export function redisTierOptions(
+  hours: number,
+  precision?: CostPrecision,
+): RedisTierOption[] {
   return REDIS_TIERS.map(({ tier, storageGib }) => ({
     key: tier,
     additionalText: storageGib
-      ? `${storageGib} GiB · ${formatCU(calculateAdditionalCosts({ redisStorageGib: storageGib, timeConsumption: hours }))}`
+      ? `${storageGib} GiB · ${formatCU(calculateAdditionalCosts({ redisStorageGib: storageGib, timeConsumption: hours }), precision)}`
       : undefined,
   }));
 }
@@ -49,7 +53,7 @@ export function redisFormula(
 }
 
 export const redisTierOptionsAtom = atom<RedisTierOption[]>((get) =>
-  redisTierOptions(get(timeConsumptionState)),
+  redisTierOptions(get(timeConsumptionState), get(costPrecisionAtom)),
 );
 redisTierOptionsAtom.debugLabel = 'redisTierOptionsAtom';
 

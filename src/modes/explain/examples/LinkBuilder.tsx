@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useAtomValue } from 'jotai';
+import { costPrecisionAtom } from '../../../state/displaySettings';
 import { Input } from '@ui5/webcomponents-react/Input';
 import { TextArea } from '@ui5/webcomponents-react/TextArea';
 import { MessageStrip, Title } from '@ui5/webcomponents-react';
@@ -80,7 +82,9 @@ function UsageVerdict({
   const { statement, totalCU } = check;
   const charge = chargeCheck(statement.chargedCU, totalCU);
   const charged =
-    statement.chargedCU === undefined ? '' : formatCU(statement.chargedCU);
+    statement.chargedCU === undefined
+      ? ''
+      : formatCU(statement.chargedCU, 'full');
   const comparison = {
     matches: `matches the charged ${charged}`,
     differs: `differs from the charged ${charged}`,
@@ -91,7 +95,7 @@ function UsageVerdict({
       design={charge === 'matches' ? 'Positive' : 'Information'}
       hideCloseButton
     >
-      Explain reads this bill: {formatCU(totalCU)} over{' '}
+      Explain reads this bill: {formatCU(totalCU, 'full')} over{' '}
       {periodDays(statement.period) * 24} hours, at a rate of{' '}
       {formatNumber(statement.rate ?? 1)}; {comparison}.
     </MessageStrip>
@@ -109,7 +113,7 @@ function rangeText(usage: UsageCheck & { ok: true }, config: ConfigCheck) {
     above: 'above the maximum',
     within: `${formatPercent(range.fraction)} of the way from the minimum to the maximum`,
   }[range.position];
-  return `Over the bill's ${range.periodHours} hours this configuration costs ${formatCU(range.minCU)} with every pool at its minimum and ${formatCU(range.maxCU)} at its maximum. The bill comes to ${formatCU(range.billedCU)}: ${where}.`;
+  return `Over the bill's ${range.periodHours} hours this configuration costs ${formatCU(range.minCU, 'full')} with every pool at its minimum and ${formatCU(range.maxCU, 'full')} at its maximum. The bill comes to ${formatCU(range.billedCU, 'full')}: ${where}.`;
 }
 
 // What Explain makes of the configuration, and what it would change in it.
@@ -120,6 +124,7 @@ function ConfigVerdict({
   check: ConfigCheck | null;
   usage: UsageCheck | null;
 }) {
+  const precision = useAtomValue(costPrecisionAtom);
   if (!check) {
     return <p className="caption">No configuration in the link.</p>;
   }
@@ -137,7 +142,7 @@ function ConfigVerdict({
     <>
       <MessageStrip design="Positive" hideCloseButton>
         {range ??
-          `Explain reads this estimate: ${formatCU(check.totalCU)} per ${unit}, from ${formatCU(check.range.min.CU)} to ${formatCU(check.range.max.CU)}.`}
+          `Explain reads this estimate: ${formatCU(check.totalCU, precision)} per ${unit}, from ${formatCU(check.range.min.CU, precision)} to ${formatCU(check.range.max.CU, precision)}.`}
       </MessageStrip>
       {check.adjusted.length > 0 && (
         <MessageStrip design="Critical" hideCloseButton>

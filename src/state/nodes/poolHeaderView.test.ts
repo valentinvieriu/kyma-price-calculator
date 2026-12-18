@@ -30,10 +30,11 @@ describe('poolHeaderView', () => {
     expect(view.summary).toBe(
       '3 nodes · 6 vCPU · 24 GiB RAM · 240 GiB disk · scales to 10 nodes',
     );
-    expect(view.cost).toBe(
-      `${pool.scenarios.max.compute.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} CU`,
+    expect(view.cost).toBe('2.592 CU');
+    expect(view.range).toBe('maximum · range 778–2.592 CU');
+    expect(poolHeaderView(pool, 'max', 'full').range).toBe(
+      'maximum · range 777,60–2.592,00 CU',
     );
-    expect(view.range).toMatch(/^maximum · range [\d.,]+–[\d.,]+ CU$/);
   });
 
   test('names the active scenario in the range', () => {

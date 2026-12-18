@@ -13,6 +13,7 @@ import {
   isUntouched,
 } from './guidedState';
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
+import { costPrecisionAtom } from '../../state/displaySettings';
 import { examplePlan, examplePrice } from './GuidedStart';
 import { formatEstimate } from '../../utils/format';
 import { figureParts } from './figuresText';
@@ -25,7 +26,7 @@ export default function useGuidedFigures(answers: GuidedAnswers | null): {
   parts: { price: string; per: string; estimate: string };
 } {
   const plan = useAtomValue(guidedPlanAtom);
-  const { total, period, estimate, inSync } = useGuidedCost(answers);
+  const { total, period, estimate, inSync, precision } = useGuidedCost(answers);
   const machines = useAtomValue(machineSetupsAtom);
 
   const { price, per, size } = figureParts({
@@ -33,6 +34,7 @@ export default function useGuidedFigures(answers: GuidedAnswers | null): {
     plan,
     inSync,
     total: total.CC,
+    precision,
     resources: clusterResources(machines),
     periodUnit: period.unit,
     example: { plan: examplePlan, price: examplePrice },
@@ -43,6 +45,7 @@ export default function useGuidedFigures(answers: GuidedAnswers | null): {
 // Both the desktop card and the compact footer publish this same estimate.
 export function useGuidedCost(answers: GuidedAnswers | null) {
   const total = useAtomValue(totalCostsAtom);
+  const precision = useAtomValue(costPrecisionAtom);
   const period = useAtomValue(billingPeriodAtom);
   const canScale = useAtomValue(canScaleAtom);
   const range = useAtomValue(costRangeAtom);
@@ -53,6 +56,7 @@ export function useGuidedCost(answers: GuidedAnswers | null) {
       : 'Estimated Cost';
   return {
     total,
+    precision,
     period,
     canScale,
     range,
@@ -62,6 +66,7 @@ export function useGuidedCost(answers: GuidedAnswers | null) {
       label,
       total,
       period.unit,
+      precision,
       canScale ? range : undefined,
     ),
   };

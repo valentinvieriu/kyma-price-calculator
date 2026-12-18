@@ -1,8 +1,14 @@
 import { atom } from 'jotai';
 import type { TotalCosts } from '../../calculatorFunctions/totalCosts/calculateTotalCosts';
-import { formatCU, formatCurrency, formatPercent } from '../../utils/format';
+import {
+  type CostPrecision,
+  formatCU,
+  formatCurrency,
+  formatPercent,
+} from '../../utils/format';
 import { applyConversionRateState } from '../additionalConfig/applyConversionRateState';
 import { activeScenarioCategoriesAtom } from '../scenarioState';
+import { costPrecisionAtom } from '../displaySettings';
 import { costLineGroupsAtom, type CostLineGroup } from './costLines';
 import type {
   SankeyGraph,
@@ -21,6 +27,7 @@ export interface CostFlowInput {
   groups: CostLineGroup[];
   totalCosts: TotalCosts;
   conversionRate: number;
+  precision?: CostPrecision;
 }
 
 const SUMMARY_LABELS = {
@@ -35,7 +42,7 @@ const SUMMARY_LABELS = {
 // discount from a price per CU below 1, like docs/pricing-explained.md. At
 // exactly 1 the total already is what you pay, so that stage is left out.
 export function buildCostFlow(
-  { groups, totalCosts, conversionRate }: CostFlowInput,
+  { groups, totalCosts, conversionRate, precision }: CostFlowInput,
   detail: 'compact' | 'full',
   // Shorter captions for the Advanced card and its dialog.
   dense = false,
@@ -46,23 +53,24 @@ export function buildCostFlow(
   const links: SankeyLinkInput[] = [];
   const sumCU = (lines: CostLineGroup['lines']) =>
     lines.reduce((total, { cu }) => total + cu, 0);
+  const units = (cu: number) => formatCU(cu, precision);
   // The card replaces the rows, so it keeps the price even at 1 per CU.
   const amount = (cu: number) =>
     !summary && conversionRate === 1
-      ? formatCU(cu)
-      : formatCurrency(cu * conversionRate);
+      ? units(cu)
+      : formatCurrency(cu * conversionRate, precision);
   const money = (cu: number) =>
-    conversionRate === 1 ? formatCU(cu) : `${amount(cu)} · ${formatCU(cu)}`;
+    conversionRate === 1 ? units(cu) : `${amount(cu)} · ${units(cu)}`;
   const totalCU = groups.reduce((total, { lines }) => total + sumCU(lines), 0);
 
   function categoryCaption({ id, header }: CostLineGroup, cu: number) {
     if (full)
       return conversionRate === 1
-        ? [header, formatCU(cu)]
-        : [header, amount(cu), formatCU(cu)];
+        ? [header, units(cu)]
+        : [header, amount(cu), units(cu)];
     const share = formatPercent(totalCU > 0 ? cu / totalCU : 0);
     return summary
-      ? [`${SUMMARY_LABELS[id]} · ${share}`, amount(cu), formatCU(cu)]
+      ? [`${SUMMARY_LABELS[id]} · ${share}`, amount(cu), units(cu)]
       : [header, `${amount(cu)} · ${share}`];
   }
 
@@ -124,7 +132,7 @@ export function buildCostFlow(
     nodes.push({
       id: 'total',
       column: 2,
-      caption: ['Total', formatCU(CU)],
+      caption: ['Total', units(CU)],
       color: TOTAL_COLOR,
     });
     return { nodes, links };
@@ -134,7 +142,7 @@ export function buildCostFlow(
     {
       id: 'total',
       column: 2,
-      caption: ['Total usage', formatCU(CU)],
+      caption: ['Total usage', units(CU)],
       color: TOTAL_COLOR,
     },
     {
@@ -142,8 +150,8 @@ export function buildCostFlow(
       column: 3,
       caption: [
         'You pay',
-        formatCurrency(CC),
-        `at ${formatCurrency(conversionRate)} per CU`,
+        formatCurrency(CC, precision),
+        `at ${formatCurrency(conversionRate, 'full')} per CU`,
       ],
       color: PAY_COLOR,
     },
@@ -160,7 +168,7 @@ export function buildCostFlow(
     nodes.push({
       id: 'discount',
       column: 3,
-      caption: ['Discount', formatCurrency(CU - CC)],
+      caption: ['Discount', formatCurrency(CU - CC, precision)],
       color: DISCOUNT_COLOR,
     });
     links.push({
@@ -177,6 +185,7 @@ export function buildCostFlow(
 export interface CostFlowTotals {
   totalCU: number;
   totalCC: number;
+  precision?: CostPrecision;
   // The flow is in CU; at a price other than 1 per CU the amount paid differs.
   showPaid: boolean;
 }
@@ -184,16 +193,17 @@ export interface CostFlowTotals {
 // Screen reader text for the diagram: the charges, the total and what you pay.
 export function describeCostFlow(
   chargeCaptions: string[][],
-  { totalCU, totalCC, showPaid }: CostFlowTotals,
+  { totalCU, totalCC, showPaid, precision }: CostFlowTotals,
 ) {
   return `Cost flow: ${chargeCaptions
     .map((caption) => caption.join(' '))
-    .join(', ')}. Total ${formatCU(totalCU)}${
-    showPaid ? `, you pay ${formatCurrency(totalCC)}` : ''
+    .join(', ')}. Total ${formatCU(totalCU, precision)}${
+    showPaid ? `, you pay ${formatCurrency(totalCC, precision)}` : ''
   }.`;
 }
 
 const costFlowInputAtom = atom<CostFlowInput>((get) => ({
+  precision: get(costPrecisionAtom),
   groups: get(costLineGroupsAtom),
   totalCosts: get(activeScenarioCategoriesAtom).totalCosts,
   conversionRate: get(applyConversionRateState),
@@ -225,9 +235,11 @@ denseCostFlowAtom.debugLabel = 'denseCostFlowAtom';
 export const costFlowTotals = ({
   totalCosts,
   conversionRate,
+  precision,
 }: CostFlowInput): CostFlowTotals => ({
   totalCU: totalCosts.CU,
   totalCC: totalCosts.CC,
+  precision,
   showPaid: conversionRate !== 1,
 });
 

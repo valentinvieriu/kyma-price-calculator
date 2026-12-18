@@ -25,7 +25,8 @@ import {
   withVMSize,
 } from '../../state/nodes/poolTransitions';
 import { vmSizeOptions } from '../../state/nodes/vmSizeOptions';
-import { formatCU, formatCurrency } from '../../utils/format';
+import { formatCurrency } from '../../utils/format';
+import { costPrecisionAtom } from '../../state/displaySettings';
 import Field from '../common/Field';
 import useMediaQuery from '../common/useMediaQuery';
 import Formula from '../common/Formula';
@@ -70,6 +71,7 @@ export default function PoolPanel({
   const isBase = !onRemove;
   const hours = useAtomValue(timeConsumptionState);
   const conversionRate = useAtomValue(applyConversionRateState);
+  const precision = useAtomValue(costPrecisionAtom);
   const scenario = useAtomValue(effectiveScenarioAtom);
   const percent = machine.loadPercent;
   // Autoscaling is the user's choice; whether it has room to scale out is
@@ -89,7 +91,7 @@ export default function PoolPanel({
     );
   };
 
-  const header = poolHeaderView(pool, scenario);
+  const header = poolHeaderView(pool, scenario, precision);
   const canScale = Boolean(header.range);
   const formula = poolFormula(pool, hours, scenario);
 
@@ -109,11 +111,14 @@ export default function PoolPanel({
         </div>
         {showCost && (
           <span className="pool-header-cost">
-            {formatCurrency(scenarios[scenario].compute * conversionRate)}
+            {formatCurrency(
+              scenarios[scenario].compute * conversionRate,
+              precision,
+            )}
             <span className="pool-header-range">
               {canScale
-                ? `${scenario === 'estimated' ? '' : `${SCENARIO_NAMES[scenario]} · `}up to ${formatCurrency(scenarios.max.compute * conversionRate)}`
-                : formatCU(scenarios[scenario].compute)}
+                ? `${scenario === 'estimated' ? '' : `${SCENARIO_NAMES[scenario]} · `}up to ${formatCurrency(scenarios.max.compute * conversionRate, precision)}`
+                : header.cost}
             </span>
           </span>
         )}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAtomValue } from 'jotai';
 import Select from '../../ui/fields/Select';
 import config from '../../config.json';
 import {
@@ -6,7 +7,8 @@ import {
   LOAD_PROFILES,
   loadProfile,
 } from '../../state/nodes/loadProfiles';
-import { formatNumber } from '../../utils/format';
+import { costPrecisionAtom } from '../../state/displaySettings';
+import { formatAverage } from '../../utils/format';
 import Field from '../common/Field';
 import NumberInput from '../common/NumberInput';
 
@@ -43,7 +45,10 @@ export default function LoadProfileField({
   if (customShare !== null && customShare !== percent) setCustomShare(null);
   const profile = loadProfile(percent);
   const isCustom = customShare === percent || !profile;
-  const atMax = formatNumber(hoursAtMax(hours, percent), 1);
+  const atMax = formatAverage(
+    hoursAtMax(hours, percent),
+    useAtomValue(costPrecisionAtom),
+  );
   const label = `${poolTitle} Estimated Load`;
 
   return (
@@ -52,7 +57,7 @@ export default function LoadProfileField({
       htmlFor={`${id}-load`}
       hintSubject={label}
       hint="How long the pool runs at its maximum. Billing counts node-hours, so this share sets the estimate between the minimum and the maximum."
-      note={`≈ ${atMax} of ${hours} h at maximum`}
+      note={`${atMax} of ${hours} h at maximum`}
     >
       <Select
         id={`${id}-load`}

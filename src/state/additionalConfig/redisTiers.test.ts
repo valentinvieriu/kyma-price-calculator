@@ -21,12 +21,15 @@ describe('redis tiers', () => {
     // 182 GiB / 32 * 0.02 CU/h * 720 h = 81.9 CU
     expect(options[1]).toEqual({
       key: 'Standard1',
-      additionalText: '182 GiB · 81,90 CU',
+      additionalText: '182 GiB · 82 CU',
     });
   });
 
   test('prices tiers for the running hours', () => {
-    expect(redisTierOptions(24)[1].additionalText).toBe('182 GiB · 2,73 CU');
+    expect(redisTierOptions(24)[1].additionalText).toBe('182 GiB · 3 CU');
+    expect(redisTierOptions(24, 'full')[1].additionalText).toBe(
+      '182 GiB · 2,73 CU',
+    );
   });
 
   test('resolves a tier key to its size', () => {
@@ -61,7 +64,7 @@ describe('redis atoms', () => {
     store.set(timeConsumptionState, 24);
     expect(store.get(redisFormulaAtom)?.result).toBeCloseTo(2.73, 2);
     expect(store.get(redisTierOptionsAtom)[1].additionalText).toBe(
-      '182 GiB · 2,73 CU',
+      '182 GiB · 3 CU',
     );
   });
 });

@@ -23,19 +23,19 @@ describe('buildScenarioOptions', () => {
         key: 'min',
         id: 'cost-range-min',
         label: 'Minimum',
-        value: '100,00 EUR',
+        value: '100 EUR',
       },
       {
         key: 'estimated',
         id: 'cost-range-estimated',
         label: 'Estimated',
-        value: '150,00 EUR',
+        value: '150 EUR',
       },
       {
         key: 'max',
         id: 'cost-range-max',
         label: 'Maximum',
-        value: '400,00 EUR',
+        value: '400 EUR',
         detail: '4× minimum',
       },
     ]);

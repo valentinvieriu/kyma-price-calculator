@@ -1,5 +1,9 @@
 import { poolResources } from '../../calculatorFunctions/resources/calculateResources';
-import { formatCU, formatNumber } from '../../utils/format';
+import {
+  type CostPrecision,
+  formatCUValue,
+  formatCU,
+} from '../../utils/format';
 import { CostScenario, PoolCosts } from '../costState';
 import { canScaleOut } from './machineSetupState';
 import { resourceSummary } from './poolResourceText';
@@ -11,7 +15,7 @@ export interface PoolHeaderView {
   summary: string;
   // The active scenario's compute cost.
   cost: string;
-  // Only for pools that can scale, e.g. "estimated · range 10–20,00 CU".
+  // Only for pools that can scale, e.g. "estimated · range 10–20 CU".
   range?: string;
 }
 
@@ -19,6 +23,7 @@ export interface PoolHeaderView {
 export function poolHeaderView(
   pool: PoolCosts,
   scenario: CostScenario,
+  precision?: CostPrecision,
 ): PoolHeaderView {
   const { machine, scenarios } = pool;
   const canScale = canScaleOut(machine);
@@ -27,9 +32,9 @@ export function poolHeaderView(
     summary: `${resourceSummary(poolResources(machine))}${
       canScale ? ` · scales to ${machine.maxAutoscaler} nodes` : ''
     }`,
-    cost: formatCU(scenarios[scenario].compute),
+    cost: formatCU(scenarios[scenario].compute, precision),
     range: canScale
-      ? `${SCENARIO_NAMES[scenario]} · range ${formatNumber(scenarios.min.compute)}–${formatCU(scenarios.max.compute)}`
+      ? `${SCENARIO_NAMES[scenario]} · range ${formatCUValue(scenarios.min.compute, precision)}–${formatCU(scenarios.max.compute, precision)}`
       : undefined,
   };
 }

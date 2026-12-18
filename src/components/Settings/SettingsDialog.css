@@ -1,0 +1,59 @@
+.settings-content {
+  display: grid;
+  gap: var(--ds-gap-stack);
+}
+
+.settings-section-picker {
+  width: 100%;
+}
+
+.settings-dialog--multiple:not([stretch]) {
+  width: min(52rem, 94vw);
+}
+
+.settings-dialog--multiple:not([stretch]) .settings-content {
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
+  align-items: start;
+}
+
+.settings-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ds-gap-inline);
+  padding-inline-end: var(--ds-space-3);
+}
+
+.precision-options > div {
+  display: flex;
+  align-items: center;
+  border-radius: var(--ds-radius-control);
+}
+
+.precision-options > div:hover {
+  background: var(--ds-hover);
+}
+
+.precision-options > div:has(ui5-radio-button[checked]) {
+  background: var(--ds-selected);
+}
+
+.precision-options ui5-label {
+  flex: 1;
+  min-width: 0;
+  color: var(--ds-text);
+  cursor: pointer;
+}
+
+.precision-options .settings-line {
+  display: inline-flex;
+  width: 100%;
+  vertical-align: middle;
+  padding-block: var(--ds-space-3);
+}
+
+.precision-example {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--ds-font-bold);
+}

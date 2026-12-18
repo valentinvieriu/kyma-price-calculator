@@ -9,7 +9,8 @@ import { LinkProblem } from '../../state/modeState';
 import { MachineSetup } from '../../state/nodes/machineSetupState';
 import { describeBillingPeriod } from '../../utils/billingPeriod';
 import {
-  formatCost,
+  type CostPrecision,
+  DEFAULT_PRECISION,
   formatCU,
   formatCurrency,
   formatNumber,
@@ -35,6 +36,11 @@ export const PAYS_FOR: Record<CostLineGroup['id'], string> = {
 // prices, never an amount billed.
 export const COST_AT_CALCULATOR_PRICES = 'Cost at Calculator Prices';
 
+export const statementPrecision = (
+  source: Statement['source'],
+  preference: CostPrecision = DEFAULT_PRECISION,
+) => (source === 'usage' ? 'full' : preference);
+
 // Keeps a figure and its unit on one line when a heading wraps.
 const unbroken = (text: string) => text.replaceAll(' ', '\u00a0');
 
@@ -53,12 +59,12 @@ export interface HeadlineFigures {
 
 // The cost in a few sentences: what most of it pays for, and what moves it.
 // Null when nothing is charged.
-export function headlineFigures({
-  groups,
-  totalCU,
-  rate,
-}: Statement): HeadlineFigures | null {
+export function headlineFigures(
+  { source, groups, totalCU, rate }: Statement,
+  preference?: CostPrecision,
+): HeadlineFigures | null {
   if (totalCU <= 0) return null;
+  const precision = statementPrecision(source, preference);
   const biggest = groups.reduce((a, b) => (groupCU(b) > groupCU(a) ? b : a));
   const scaleOut = groups
     .flatMap(({ lines }) => lines)
@@ -67,12 +73,12 @@ export function headlineFigures({
   return {
     share: formatPercent(groupCU(biggest) / totalCU),
     paysFor: PAYS_FOR[biggest.id],
-    scaleOut: scaleOut > 0 ? formatCurrency(scaleOut * rate) : null,
+    scaleOut: scaleOut > 0 ? formatCurrency(scaleOut * rate, precision) : null,
     discount:
       rate < 1
         ? {
-            rate: formatCurrency(rate),
-            saving: formatCurrency(totalCU * (1 - rate)),
+            rate: formatCurrency(rate, 'full'),
+            saving: formatCurrency(totalCU * (1 - rate), precision),
           }
         : null,
   };
@@ -97,14 +103,14 @@ export function calculationRows({
   lead: string;
   rows: CalculationRow[];
 } {
-  const rateValue = `${formatCost(rate)} ${config.CurrencyCode}/CU`;
-  const total = formatCurrency(totalCU * rate);
+  const rateValue = `${formatCurrency(rate, 'full')}/CU`;
+  const total = formatCurrency(totalCU * rate, 'full');
 
   if (source === 'usage') {
     return {
       lead: 'Everything is metered in Capacity Units (CU), hour by hour, and added up over the billing period.',
       rows: [
-        { label: 'Metered Usage', value: formatCU(totalCU) },
+        { label: 'Metered Usage', value: formatCU(totalCU, 'full') },
         { operator: '×', label: 'Conversion Rate', value: rateValue },
         {
           operator: '=',
@@ -131,7 +137,11 @@ export function calculationRows({
         value: `${formatNumber(totalCU / running, 6)} CU/h`,
       },
       { operator: '×', label: period.hoursRowLabel, value: `${running} h` },
-      { operator: '=', label: period.usageRowLabel, value: formatCU(totalCU) },
+      {
+        operator: '=',
+        label: period.usageRowLabel,
+        value: formatCU(totalCU, 'full'),
+      },
       { operator: '×', label: 'Conversion Rate', value: rateValue },
       {
         operator: '=',
@@ -165,18 +175,23 @@ export interface ChargeGroupView {
 
 // Every charge with the arithmetic behind it, the largest group first;
 // groups without a charge are only named.
-export function chargeGroups({ groups, totalCU, rate }: Statement): {
+export function chargeGroups(
+  { source, groups, totalCU, rate }: Statement,
+  preference?: CostPrecision,
+): {
   used: ChargeGroupView[];
   unused: string[];
 } {
+  const precision = statementPrecision(source, preference);
   const share = (cu: number) => (totalCU > 0 ? cu / totalCU : 0);
+  const amount = (cu: number) => formatCurrency(cu * rate, precision);
   const used = groups
     .filter(({ lines }) => lines.length > 0)
     .toSorted((a, b) => groupCU(b) - groupCU(a))
     .map((group) => ({
       id: group.id,
       color: group.color,
-      heading: `${group.header} · ${unbroken(formatCurrency(groupCU(group) * rate))} · ${unbroken(formatCU(groupCU(group)))} · ${unbroken(`${formatPercent(share(groupCU(group)))} of the total`)}`,
+      heading: `${group.header} · ${unbroken(amount(groupCU(group)))} · ${unbroken(formatCU(groupCU(group), precision))} · ${unbroken(`${formatPercent(share(groupCU(group)))} of the total`)}`,
       lines: group.lines.map(
         ({ text, description, formula, note, cu }): ChargeLineView => ({
           key: `${group.id}-${text}`,
@@ -184,8 +199,8 @@ export function chargeGroups({ groups, totalCU, rate }: Statement): {
           description,
           formula,
           note,
-          amount: formatCurrency(cu * rate),
-          cu: formatCU(cu),
+          amount: amount(cu),
+          cu: formatCU(cu, precision),
           share: formatPercent(share(cu)),
           barWidth: share(cu) * 100,
         }),
@@ -203,7 +218,7 @@ export function mismatchText({
   difference,
 }: NonNullable<Statement['check']>) {
   const ours = chargedCU + difference;
-  return `The billing service charged ${formatCU(chargedCU)}, ${formatCU(Math.abs(difference))} ${difference < 0 ? 'more' : 'less'} than this calculator's prices add up to. The charges below explain ${formatCU(ours)}.`;
+  return `The billing service charged ${formatCU(chargedCU, 'full')}, ${formatCU(Math.abs(difference), 'full')} ${difference < 0 ? 'more' : 'less'} than this calculator's prices add up to. The charges below explain ${formatCU(ours, 'full')}.`;
 }
 
 // The state of the statement, for the answer card.
@@ -220,7 +235,7 @@ export function statementStatus({ source, check, rate }: Statement): {
   const { difference } = check;
   return {
     state: 'Critical',
-    text: `${formatCurrency(Math.abs(difference) * rate)} ${difference < 0 ? 'less' : 'more'} than charged`,
+    text: `${formatCurrency(Math.abs(difference) * rate, 'full')} ${difference < 0 ? 'less' : 'more'} than charged`,
   };
 }
 
@@ -237,8 +252,10 @@ export function unitPrices(
   hours: number,
   rate: number,
   totalCC: number,
+  precision?: CostPrecision,
 ): UnitPrice[] {
-  const monthly = (hourlyCU: number) => formatCurrency(hourlyCU * hours * rate);
+  const monthly = (hourlyCU: number) =>
+    formatCurrency(hourlyCU * hours * rate, precision);
   return [
     ...machines.map(({ VMSize, machineType }, index) => ({
       what: `One more node in ${poolName(index)}`,
@@ -253,7 +270,7 @@ export function unitPrices(
     {
       what: 'One hour of the whole cluster',
       detail: 'As it is configured',
-      price: formatCurrency(totalCC / hours),
+      price: formatCurrency(totalCC / hours, 'full'),
     },
   ];
 }
@@ -269,7 +286,7 @@ export interface StatementView {
   // What the hero figure is called.
   heroLabel: string;
   // Under the hero: "October 1 – 31, 2026 · 1,651.68 CU" for a bill, "per
-  // month · 3,006.72 CU" for an estimate.
+  // month · 3,007 CU" for an estimate.
   heroCaption: string;
   // What the bill was charged, when that differs from the figure above.
   charged: { cu: string; amount: string } | null;
@@ -278,8 +295,12 @@ export interface StatementView {
   hasScaleOut: boolean;
 }
 
-export function statementView(statement: Statement): StatementView {
+export function statementView(
+  statement: Statement,
+  preference?: CostPrecision,
+): StatementView {
   const billed = statement.source === 'usage';
+  const precision = statementPrecision(statement.source, preference);
   const hours = statement.hours ?? config.TimeConsumption.Default;
   const mismatch = !!statement.check && checkDiffers(statement.check);
   // A bill keeps its own period; an estimate follows the billing duration.
@@ -292,7 +313,7 @@ export function statementView(statement: Statement): StatementView {
       ? `Cost Statement${statement.title ? ` · ${statement.title}` : ''}`
       : 'Cost Explanation',
     subline: billed ? (statement.period ?? '') : 'Estimate, not an invoice',
-    amount: formatCurrency(statement.totalCU * statement.rate),
+    amount: formatCurrency(statement.totalCU * statement.rate, precision),
     // A bill that is not charged what these prices add up to has no amount
     // billed to show: the figure is the cost at the calculator's rates.
     heroLabel: !billed
@@ -300,12 +321,15 @@ export function statementView(statement: Statement): StatementView {
       : statement.check && !mismatch
         ? 'Amount Billed'
         : COST_AT_CALCULATOR_PRICES,
-    heroCaption: `${period} · ${formatCU(statement.totalCU)}`,
+    heroCaption: `${period} · ${formatCU(statement.totalCU, precision)}`,
     charged:
       mismatch && statement.check
         ? {
-            cu: formatCU(statement.check.chargedCU),
-            amount: formatCurrency(statement.check.chargedCU * statement.rate),
+            cu: formatCU(statement.check.chargedCU, 'full'),
+            amount: formatCurrency(
+              statement.check.chargedCU * statement.rate,
+              'full',
+            ),
           }
         : null,
     mismatch,

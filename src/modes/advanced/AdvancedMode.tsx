@@ -29,6 +29,7 @@ import {
   selectedScenarioAtom,
 } from '../../state/scenarioState';
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
+import { costPrecisionAtom } from '../../state/displaySettings';
 import scrollToElement from '../../utils/scrollTo';
 import { formatCU, formatCurrency, formatEstimate } from '../../utils/format';
 import useMediaQuery from '../../components/common/useMediaQuery';
@@ -43,19 +44,30 @@ function FooterTotal({ slot }: { slot?: string }) {
   const { totalCosts } = useAtomValue(activeScenarioCategoriesAtom);
   const scenario = useAtomValue(effectiveScenarioAtom);
   const period = useAtomValue(billingPeriodAtom);
+  const precision = useAtomValue(costPrecisionAtom);
   return (
     <EstimateOutput
       slot={slot}
       className="advanced-footer-price"
       aria-label="Current estimate"
-      value={formatEstimate(HERO_LABELS[scenario], totalCosts, period.unit)}
+      value={formatEstimate(
+        HERO_LABELS[scenario],
+        totalCosts,
+        period.unit,
+        precision,
+      )}
     >
       {scenario === 'max' && 'Maximum: '}
       {scenario === 'min' && 'Minimum: '}
-      <span id="total-in-currency">{formatCurrency(totalCosts.CC)}</span>
+      <span id="total-in-currency">
+        {formatCurrency(totalCosts.CC, precision)}
+      </span>
       {' per '}
       {period.unit}
-      <span className="visually-hidden"> · {formatCU(totalCosts.CU)}</span>
+      <span className="visually-hidden">
+        {' '}
+        · {formatCU(totalCosts.CU, precision)}
+      </span>
     </EstimateOutput>
   );
 }

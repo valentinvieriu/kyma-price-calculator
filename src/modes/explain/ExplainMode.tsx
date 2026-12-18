@@ -37,6 +37,7 @@ import {
 } from '../../state/costState';
 import type { CostFlowInput } from '../../state/breakdown/costFlow';
 import { configSnapshotAtom } from '../../state/configSnapshot';
+import { costPrecisionAtom } from '../../state/displaySettings';
 import {
   explainBillHasConfigAtom,
   explainUsageAtom,
@@ -57,6 +58,7 @@ import {
   headlineFigures,
   mismatchText,
   PROBLEMS,
+  statementPrecision,
   statementStatus,
   statementView,
   unitPrices,
@@ -66,7 +68,7 @@ import './ExplainMode.css';
 
 // The cost in a few sentences: what most of it pays for, and what moves it.
 function Headline({ statement }: { statement: Statement }) {
-  const headline = headlineFigures(statement);
+  const headline = headlineFigures(statement, useAtomValue(costPrecisionAtom));
   if (!headline) return null;
   const { share, paysFor, scaleOut, discount } = headline;
 
@@ -134,7 +136,10 @@ function StatementCalculation({ statement }: { statement: Statement }) {
 // amount paid stands above the Capacity Units it comes from; the share bar
 // carries the group's colour, as in the cost flow.
 function Charges({ statement }: { statement: Statement }) {
-  const { used, unused } = chargeGroups(statement);
+  const { used, unused } = chargeGroups(
+    statement,
+    useAtomValue(costPrecisionAtom),
+  );
 
   const money = (amount: string, cu: string) => (
     <span className="charge-money">
@@ -250,7 +255,13 @@ function UnitPrices() {
   const hours = useAtomValue(timeConsumptionState);
   const rate = useAtomValue(applyConversionRateState);
   const total = useAtomValue(totalCostsAtom);
-  const prices = unitPrices(machines, hours, rate, total.CC);
+  const prices = unitPrices(
+    machines,
+    hours,
+    rate,
+    total.CC,
+    useAtomValue(costPrecisionAtom),
+  );
 
   return (
     <dl className="unit-prices">
@@ -323,7 +334,7 @@ function AnswerCard({
   // The configuration that came with a bill: its pools, as a bill uses them.
   cluster: ReturnType<typeof billPools> | null;
 }) {
-  const view = statementView(statement);
+  const view = statementView(statement, useAtomValue(costPrecisionAtom));
   const { billed, charged, heroLabel, heroCaption, amount } = view;
   const status = statementStatus(statement);
   const facts = statement.meta;
@@ -451,7 +462,8 @@ export default function ExplainMode() {
   const unitPeriod = describeBillingPeriod(
     useAtomValue(timeConsumptionState),
   ).unit;
-  const view = statementView(statement);
+  const precision = useAtomValue(costPrecisionAtom);
+  const view = statementView(statement, precision);
   const { billed, title, subline, mismatch, lineCount, hasScaleOut } = view;
   useDocumentTitle(problem ? 'Cost Explanation' : title);
 
@@ -464,8 +476,9 @@ export default function ExplainMode() {
         CC: statement.totalCU * statement.rate,
       },
       conversionRate: statement.rate,
+      precision: statementPrecision(statement.source, precision),
     }),
-    [statement],
+    [statement, precision],
   );
 
   // Without a readable link there is nothing to explain; showing the

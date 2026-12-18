@@ -5,6 +5,7 @@ import useWidth from '../common/useWidth';
 import {
   buildCostFlow,
   CostFlowInput,
+  type CostFlowTotals,
   compactCostFlowAtom,
   costFlowTotals,
   costFlowTotalsAtom,
@@ -173,15 +174,13 @@ function TotalLine({
   y,
   width,
   lineHeight,
-  totalCU,
-  paid,
+  totals: { totalCU, totalCC, showPaid, precision },
 }: {
   categories: SankeyNode[];
   y: number;
   width: number;
   lineHeight: number;
-  totalCU: number;
-  paid?: number;
+  totals: CostFlowTotals;
 }) {
   const x = categories[0].x1 + LABEL_GAP;
   return (
@@ -197,11 +196,11 @@ function TotalLine({
           Total
         </tspan>
         <tspan x={x} dy={lineHeight} className="cost-sankey-name">
-          {formatCU(totalCU)}
+          {formatCU(totalCU, precision)}
         </tspan>
-        {paid !== undefined && (
+        {showPaid && (
           <tspan x={x} dy={lineHeight}>
-            You pay {formatCurrency(paid)}
+            You pay {formatCurrency(totalCC, precision)}
           </tspan>
         )}
       </text>
@@ -256,8 +255,7 @@ export default function CostSankey({
   );
   // The summary already shows the scenario total above the chart.
   const showTotal = detail === 'compact' && !dense && categories.length > 0;
-  const { totalCU, totalCC, showPaid } = totals;
-  const totalLines = showPaid ? 3 : 2;
+  const totalLines = totals.showPaid ? 3 : 2;
   const totalY = showTotal
     ? Math.max(
         ...categories.map((node) =>
@@ -334,7 +332,7 @@ export default function CostSankey({
                       style={fillStyle(color)}
                       className={lit ? undefined : 'cost-sankey-dim'}
                     >
-                      <title>{formatCU(value)}</title>
+                      <title>{formatCU(value, totals.precision)}</title>
                     </path>
                     {variant === 'scale-out' && lit && (
                       <path
@@ -392,8 +390,7 @@ export default function CostSankey({
               y={totalY}
               width={layout.width}
               lineHeight={lineHeight}
-              totalCU={totalCU}
-              paid={showPaid ? totalCC : undefined}
+              totals={totals}
             />
           )}
         </svg>

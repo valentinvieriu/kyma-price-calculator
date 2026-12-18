@@ -33,7 +33,7 @@ Run the narrowest check that covers your change, then run `npm run check` and `n
 
 - **Modes** (`src/modes/`): Guided (`simple`), Advanced (`advanced`), Explain (`explain`) and Explain Examples (`explain-examples`). See [PRD.md §3](PRD.md#3-application-modes).
 - **One pricing core.** Prices live in `src/config.json`. All modes calculate through `src/calculatorFunctions` and `src/state/breakdown`. Never duplicate a price or formula in a mode.
-- **State is the URL.** Use the same Jotai store as [urlSync.ts](src/state/urlSync.ts). The hash restores shared estimates. Ordinary edits replace the hash. Mode changes and explicit checkpoints push history. Only the Examples builder keeps a tab-scoped draft in session storage.
+- **Estimate state is the URL.** Use the same Jotai store as [urlSync.ts](src/state/urlSync.ts). The hash restores shared estimates. Ordinary edits replace the hash. Mode changes and explicit checkpoints push history. [Display preferences](src/state/displaySettings.ts) use local storage. Only the Examples builder keeps a tab-scoped draft in session storage.
 - **Link contracts are public.** `guide`, `config` and `usage` hashes are consumed by other tools. Keep them backward compatible, version them, and refuse invalid input with a reason rather than repairing it silently. Update the matching `docs/*-links.md`.
 
 ## UI5 and UI SDK Workflow
@@ -65,7 +65,7 @@ After mount, discover `snapshot`, `query` and `act` in a WebMCP browser on devel
 1. Call `snapshot` with `{}`, then `query` with `{"text":"Running time presets"}`.
 2. Call `query` with `{"within":"c38"}` using that ref. Find **1 Week** in `items`.
 3. Send `act` with `{"steps":[{"ref":"c38","action":"setValue","args":["168"]}]}` using the returned ref and value.
-4. Check `ok` and `steps`, then `query` with `{"kind":"estimate"}`. Confirm 168 Running Hours and **181.44 EUR · 181.44 CU per week** in the default configuration, formatted for the browser locale. Reload and read the answer again. Rediscover tools and refs after navigation or a failed batch. Earlier successful steps remain applied.
+4. Check `ok` and `steps`, then `query` with `{"kind":"estimate"}`. Confirm 168 Running Hours and **181 EUR · 181 CU per week** by default or **181.44 EUR · 181.44 CU per week** with Full precision, formatted for the browser locale. Reload and read the answer again. Rediscover tools and refs after navigation or a failed batch. Earlier successful steps remain applied.
 
 Use only advertised actions. Choices take an enabled string value. Number inputs take a finite number. Use `press` without arguments for named commands and `setOpen` with a boolean for selects and disclosures. The [command adapter](src/ui/actions/useCommand.ts) handles `press` through its internal `activate` callback because UI5 renders its button in a shadow root. Dismiss an open dialog with `setOpen(false)`. After a view change, query the new controls. Explain publishes only the answer. In Examples only named **Open example** actions are available.
 

@@ -1,5 +1,10 @@
 import { ClusterPlan } from '../../calculatorFunctions/sizing/planCluster';
-import { formatCurrency, formatNumber, plural } from '../../utils/format';
+import {
+  type CostPrecision,
+  formatCurrency,
+  formatNumber,
+  plural,
+} from '../../utils/format';
 import { GuidedAnswers, guidedPeakNodes, isUntouched } from './guidedState';
 
 // The page's key figures as text: the price, for the footer of a narrow
@@ -21,6 +26,7 @@ export interface FigureInput {
   plan: ClusterPlan | null;
   inSync: boolean;
   total: number;
+  precision?: CostPrecision;
   // The cluster as configured, for when the answers no longer describe it.
   resources: { nodes: number; vcpus: number; memoryGib: number };
   periodUnit: string;
@@ -36,6 +42,7 @@ export function figureParts({
   plan,
   inSync,
   total,
+  precision,
   resources,
   periodUnit,
   example,
@@ -43,7 +50,7 @@ export function figureParts({
   if (!answers) {
     return {
       lead: 'Example: ',
-      price: formatCurrency(example.price),
+      price: formatCurrency(example.price, precision),
       per: ' per month',
       size: planSize(example.plan),
     };
@@ -60,7 +67,7 @@ export function figureParts({
 
   return {
     lead: isUntouched(answers) ? 'Example: ' : '',
-    price: formatCurrency(total),
+    price: formatCurrency(total, precision),
     per: ` per ${periodUnit}`,
     size:
       size + (scales ? `, up to ${plural(peak, 'machine')} at busy times` : ''),

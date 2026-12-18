@@ -1,5 +1,6 @@
 import { useAtom } from 'jotai';
 import config from '../../config.json';
+import { formatCost } from '../../utils/format';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
 import {
@@ -84,7 +85,7 @@ export default function BillingSection() {
     <Section
       id="billing-section"
       title="Billing"
-      description={`A full month is ${TimeConsumption.Default} h; lower it for clusters that don't run all month. The conversion rate is what you pay for 1 CU, including any discount: keep ${ConversionRate.Default.toFixed(2)} if unsure, or ask your SAP sales specialist.`}
+      description={`A full month is ${TimeConsumption.Default} h. Lower it for clusters that don't run all month. The conversion rate is what you pay for 1 CU, including any discount. Keep ${formatCost(ConversionRate.Default, 'full')} if unsure, or ask your SAP sales specialist.`}
     >
       <div className="billing-fields">
         <HoursField />

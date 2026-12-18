@@ -10,11 +10,8 @@ ui5-shellbar::part(root) {
   /* Border-box, so the bar is as wide as the viewport and not 1rem more:
      the padding was added to its 100% width and clipped the right edge. */
   box-sizing: border-box;
-  /* The logo and the mode switch (the last content item, when there is one)
-     line up with the page's content inset: the logo's own margin, border and
-     padding are 7px, taken off the start; the hidden divider and its gap,
-     which the bar draws after the content area whatever it holds, are 9px,
-     taken off the end. Without a switch the end padding is just empty room. */
+  /* Align branding and Settings with the page inset, accounting for UI5's
+     logo padding and the hidden divider after the content slot. */
   padding-inline: calc(var(--kpc-inset) - 0.4375rem)
     calc(var(--kpc-inset) - 0.5625rem);
   min-height: var(--shell-height);
@@ -28,7 +25,26 @@ ui5-shellbar::part(root) {
   z-index: 999;
 }
 
-/* Keep room for the longer of the mode labels when Guided is selected. */
+/* Use the shell's title treatment for the current mode. UI5 still owns
+   the picker, keyboard navigation and focus indication. */
 ui5-shellbar .mode-select {
-  width: 7.25rem;
+  --_ui5_select_bottom_border_gradient: none;
+  width: max-content;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+ui5-shellbar .mode-select::part(icon-wrapper) {
+  padding-inline: var(--ds-space-2);
+}
+
+ui5-shellbar .mode-select:hover {
+  background: var(--ds-hover);
+}
+
+ui5-shellbar .mode-select::part(label) {
+  font-family: var(--ds-font-bold);
+  font-size: var(--ds-size-large);
+  color: var(--ds-text);
 }

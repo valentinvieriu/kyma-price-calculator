@@ -10,7 +10,6 @@ import {
   statementView,
   unitPrices,
 } from './explainView';
-import { formatCU, formatCurrency } from '../../utils/format';
 import { Statement, usageToStatement } from './statement';
 import { UsageStatementV1 } from './usageStatement';
 
@@ -77,8 +76,9 @@ describe('headlineFigures', () => {
 
   test('adds the scale-out amount and the discount when there are some', () => {
     const headline = headlineFigures(estimate(0.5));
-    expect(headline?.scaleOut).toMatch(/7,50/);
-    expect(headline?.discount?.saving).toMatch(/50,00/);
+    expect(headline?.scaleOut).toBe('8 EUR');
+    expect(headline?.discount).toEqual({ rate: '0,50 EUR', saving: '50 EUR' });
+    expect(headlineFigures(estimate(0.5), 'full')?.scaleOut).toBe('7,50 EUR');
   });
 
   test('has no scale-out without autoscaled lines', () => {
@@ -173,10 +173,10 @@ describe('statementStatus and mismatchText', () => {
     };
     expect(statementStatus(lessThanCharged)).toEqual({
       state: 'Critical',
-      text: `${formatCurrency(50)} less than charged`,
+      text: '50,00 EUR less than charged',
     });
     expect(mismatchText(lessThanCharged.check)).toBe(
-      `The billing service charged ${formatCU(statement.totalCU + 100)}, ${formatCU(100)} more than this calculator's prices add up to. The charges below explain ${formatCU(statement.totalCU)}.`,
+      "The billing service charged 457,12 CU, 100,00 CU more than this calculator's prices add up to. The charges below explain 357,12 CU.",
     );
 
     const moreThanCharged = {
@@ -185,10 +185,10 @@ describe('statementStatus and mismatchText', () => {
       check: { chargedCU: statement.totalCU - 40, difference: 40 },
     };
     expect(statementStatus(moreThanCharged).text).toBe(
-      `${formatCurrency(20)} more than charged`,
+      '20,00 EUR more than charged',
     );
     expect(mismatchText(moreThanCharged.check)).toContain(
-      `${formatCU(40)} less than this calculator`,
+      '40,00 CU less than this calculator',
     );
   });
 });
@@ -212,6 +212,13 @@ describe('unitPrices', () => {
 });
 
 describe('statementView', () => {
+  test('rounding an estimate leaves metered charges at full precision', () => {
+    const statement = usageToStatement(bill);
+    expect(statementView(statement, '10').amount).toBe('339,26 EUR');
+    expect(chargeGroups(statement, '10').used[0].lines[0].cu).toBe('357,12 CU');
+    expect(statementView(estimate(0.86), '10').amount).toBe('90 EUR');
+  });
+
   test('an estimate follows the billing period', () => {
     const view = statementView(estimate());
     expect(view).toMatchObject({
@@ -258,13 +265,13 @@ describe('statementView', () => {
   });
 
   test('a bill that differs states what it was charged', () => {
-    const { totalCU, rate } = usageToStatement(bill);
+    const { totalCU } = usageToStatement(bill);
     const view = statementView(
       usageToStatement({ ...bill, chargedCU: totalCU * 2 }),
     );
     expect(view.charged).toEqual({
-      cu: formatCU(totalCU * 2),
-      amount: formatCurrency(totalCU * 2 * rate),
+      cu: '714,24 CU',
+      amount: '678,53 EUR',
     });
     expect(
       statementView(usageToStatement({ ...bill, chargedCU: totalCU })).charged,

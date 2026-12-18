@@ -33,7 +33,9 @@ After a while, open the [http://localhost:3000/kyma/kyma-price-calculator](http:
 
 ## Modes and links
 
-The calculator has three modes over one shared configuration. The mode and the configuration live in the URL hash, so every state is a link, and nothing is sent to a server.
+The calculator has three modes over one shared configuration. The mode and configuration live in the URL hash, so you can share an estimate without sending anything to a server.
+
+Use the dropdown beside the title to switch between Guided and Advanced. **Settings → Display** shows estimates to the nearest euro by default. Choose 5 EUR, 10 EUR or **Full precision** for two decimal places. The browser remembers this preference locally. Shared links, calculations, metered bills and exports keep their original precision.
 
 | Mode     | Link                                                           | For                                                                                                                                           |
 | -------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |

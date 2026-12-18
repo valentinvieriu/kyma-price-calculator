@@ -3,8 +3,9 @@ import { useAtomValue } from 'jotai';
 import Button from '../../ui/actions/Button';
 import Dialog from '../../ui/overlays/Dialog';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
-import { formatCost, formatCurrency, formatPercent } from '../../utils/format';
+import { formatCU, formatCurrency, formatPercent } from '../../utils/format';
 import { costCategoriesAtom } from '../../state/breakdown/costCategories';
+import { costPrecisionAtom } from '../../state/displaySettings';
 import { costLineCountAtom } from '../../state/breakdown/costLines';
 import CostSankey from './CostSankey';
 import './CostBar.css';
@@ -49,6 +50,7 @@ export function CostFlowAction() {
 
 export default function CostBar() {
   const categories = useAtomValue(costCategoriesAtom);
+  const precision = useAtomValue(costPrecisionAtom);
   const showFlow = useAtomValue(costLineCountAtom) >= INLINE_FLOW_MIN_LINES;
   const rate = useAtomValue(applyConversionRateState);
   const total = categories.reduce((sum, { cu }) => sum + cu, 0);
@@ -73,11 +75,11 @@ export default function CostBar() {
             <span className="cost-split-name">
               {label}
               <span className="cost-split-caption">
-                <span className="value">{formatCost(cu)} CU</span>
+                <span className="value">{formatCU(cu, precision)}</span>
               </span>
             </span>
             <span className="cost-split-amount">
-              {formatCurrency(cu * rate)}
+              {formatCurrency(cu * rate, precision)}
             </span>
             <span className="cost-split-share">{formatPercent(share(cu))}</span>
           </li>

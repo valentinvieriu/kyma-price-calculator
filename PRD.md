@@ -49,13 +49,13 @@ mindmap
 - Give a non-Kubernetes user a credible monthly cost, with its range, in a few minutes.
 - Let experts model any supported configuration exactly, with list prices from `src/config.json`.
 - Explain any estimate or metered bill line by line, with the same prices and rules.
-- Make every state shareable and reproducible through the URL; send nothing to a server.
+- Make every estimate shareable and reproducible through the URL. Send nothing to a server.
 - Let other tools open the calculator with answers or bills already filled in.
 
 **Non-Goals**
 
 - Not an invoice. The invoice remains the reference; Explain says so.
-- No accounts or server-side storage. Estimate links reproduce state. Only the Examples builder retains a draft for the tab.
+- No accounts or server-side storage. Estimate links reproduce the configuration. Display preferences stay in local storage and the Examples builder retains a draft for the tab.
 - No live metering or connection to a customer's subaccount.
 - No guessing on bad input: unreadable or out-of-range links are refused, not repaired.
 
@@ -261,7 +261,7 @@ flowchart LR
 
 | ID  | Requirement                                                                     | Modes                     |
 | --- | ------------------------------------------------------------------------------- | ------------------------- |
-| R-1 | All state lives in the URL hash; reload and Copy Link reproduce the same page   | All                       |
+| R-1 | The URL hash restores the estimate. Settings keeps display precision local.     | All                       |
 | R-2 | One pricing source (`src/config.json`) and one calculation core for every mode  | All                       |
 | R-3 | Always show cost as minimum, estimated and maximum when autoscaling is involved | Guided, Advanced, Explain |
 | R-4 | Explain every figure: calculation, share of total, link to CU documentation     | All                       |

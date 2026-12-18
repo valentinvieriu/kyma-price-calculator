@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import SegmentedChoice from '../../ui/fields/SegmentedChoice';
 import { costRangeAtom } from '../../state/costState';
+import { costPrecisionAtom } from '../../state/displaySettings';
 import { selectedScenarioAtom } from '../../state/scenarioState';
 import {
   buildCostRangeView,
@@ -123,9 +124,16 @@ export function CostRangeBlock({
 export default function CostRange({ readOnly }: { readOnly?: boolean }) {
   const live = useAtomValue(costRangeViewAtom);
   const range = useAtomValue(costRangeAtom);
+  const precision = useAtomValue(costPrecisionAtom);
   const setScenario = useSetAtom(selectedScenarioAtom);
   const { canScale, loadLabel, scenario, options, ...track } = readOnly
-    ? buildCostRangeView(range, 'estimated', live.canScale, live.loadLabel)
+    ? buildCostRangeView(
+        range,
+        'estimated',
+        live.canScale,
+        live.loadLabel,
+        precision,
+      )
     : live;
   if (!canScale) return null;
 

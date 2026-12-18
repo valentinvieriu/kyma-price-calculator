@@ -42,7 +42,7 @@ The heading names the page, with one line under it: "Cost Statement · <runtime 
 
 The **answer card** holds:
 
-- the total as the large figure: "Estimated Cost" with "per month · 3,006.72 CU" (or per week, per day, per N h, following the running hours) for an estimate; "Amount Billed" for a bill that matches its charge; "Cost at Calculator Prices" for a bill without a charged total or one that differs (the Calculation ends in the same words);
+- the total as the large figure. An estimate shows "Estimated Cost" with "per month · 3,007 CU" by default or "per month · 3,006.72 CU" at full precision. The period follows the running hours. A matching bill shows "Amount Billed". Bills without a charged total or with a different charge show "Cost at Calculator Prices". Metered amounts keep their precision regardless of display preferences.
 - for a bill, its status: "Matches the amount charged", "45.90 EUR less than charged" (or "more than charged") or "No charged amount to compare". When it differs, one row "Charged" below it gives the charged Capacity Units and amount;
 - for a bill with a configuration, "Range for This Period" (see above);
 - for an estimate, the cost range between minimum and maximum when a pool can scale, or a note that the cluster has a fixed size; it is read only, the estimated figure is only emphasised;

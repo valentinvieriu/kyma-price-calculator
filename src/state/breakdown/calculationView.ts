@@ -1,15 +1,9 @@
 import { atom } from 'jotai';
-import config from '../../config.json';
 import { applyConversionRateState } from '../additionalConfig/applyConversionRateState';
 import { timeConsumptionState } from '../additionalConfig/timeConsumptionState';
 import { activeScenarioCategoriesAtom } from '../scenarioState';
 import { describeBillingPeriod } from '../../utils/billingPeriod';
-import {
-  formatCost,
-  formatCU,
-  formatCurrency,
-  formatNumber,
-} from '../../utils/format';
+import { formatCU, formatCurrency, formatNumber } from '../../utils/format';
 
 export interface CalculationRow {
   operator?: string;
@@ -32,7 +26,7 @@ export function buildCalculationView(
 ): CalculationView {
   const period = describeBillingPeriod(hours);
   const hoursLabel = `${hours} h`;
-  const rateLabel = `${formatCost(rate)} ${config.CurrencyCode}/CU`;
+  const rateLabel = `${formatCurrency(rate, 'full')}/CU`;
   // Hourly prices are multiples of 0.12, 0.02 and 0.000625 CU, so six
   // decimals show them exactly and the rows multiply out to the total.
   const perHour = `${formatNumber(total.CU / hours, 6)} CU/h`;
@@ -46,13 +40,13 @@ export function buildCalculationView(
       {
         operator: '=',
         label: period.usageRowLabel,
-        value: formatCU(total.CU),
+        value: formatCU(total.CU, 'full'),
       },
       { operator: '×', label: 'Conversion Rate', value: rateLabel },
       {
         operator: '=',
         label: period.costRowLabel,
-        value: formatCurrency(total.CC),
+        value: formatCurrency(total.CC, 'full'),
         result: true,
       },
     ],

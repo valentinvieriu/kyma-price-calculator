@@ -64,6 +64,7 @@
   /* Controls that mean nothing on paper. Only the mode switch goes: every
      other select or segmented button shows a choice the estimate is made of. */
   #mode-switch,
+  .settings-button,
   .copy-link,
   .copy-cu,
   .advanced-strip,

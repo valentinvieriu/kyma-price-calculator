@@ -20,10 +20,9 @@ import config from '../../config.json';
 import HelpLink from '../../components/common/HelpLink';
 import NumberInput from '../../components/common/NumberInput';
 import useMediaQuery from '../../components/common/useMediaQuery';
-import calculateAdditionalCosts from '../../calculatorFunctions/additionalConfig/calculateAdditionalCosts';
-import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
+import { redisTierOptionsAtom } from '../../state/additionalConfig/redisTiers';
 import { LOAD_PROFILES } from '../../state/nodes/loadProfiles';
-import { formatCU, formatNumber } from '../../utils/format';
+import { formatNumber } from '../../utils/format';
 import { appColor } from '../../components/Cluster/ClusterPicture';
 import { clusterReservedGib } from '../../calculatorFunctions/sizing/planCluster';
 import {
@@ -50,7 +49,6 @@ import {
 } from './guidedRecap';
 import ImportDialog from './ImportDialog';
 
-const tiers = config.RedisCosts.Tiers;
 const DATA_CHOICES_GIB = [0, 50, 100, 250, 500];
 const DATA_OPTIONS = [
   ...DATA_CHOICES_GIB.map((gib) => ({
@@ -375,7 +373,7 @@ export function PeakStep({ answers, answer }: StepProps) {
 // Step 4: data on disk, the Kyma modules, and the legacy Redis cache. (Bound SAP BTP services
 // change nothing in the price, so they are noted on the estimate instead.)
 export function ExtrasStep({ answers, answer }: StepProps) {
-  const hours = useAtomValue(timeConsumptionState);
+  const tiers = useAtomValue(redisTierOptionsAtom);
   // Segments do not fit a phone: a select and two radio buttons do.
   const phone = useMediaQuery('(max-width: 600px)');
   const customData = !DATA_CHOICES_GIB.includes(answers.dataGib);
@@ -468,12 +466,10 @@ export function ExtrasStep({ answers, answer }: StepProps) {
           accessibleName={REDIS_LABEL}
           value={answers.redisTier}
           onChange={(redisTier) => answer({ redisTier })}
-          options={tiers.map(({ key, storageGib }) => ({
+          options={tiers.map(({ key, additionalText }) => ({
             value: key,
-            label: storageGib ? key : 'Not using it',
-            additionalText: storageGib
-              ? `${storageGib} GiB · ${formatCU(calculateAdditionalCosts({ redisStorageGib: storageGib, timeConsumption: hours }))}`
-              : undefined,
+            label: additionalText ? key : 'Not using it',
+            additionalText,
           }))}
         />
       </Field>

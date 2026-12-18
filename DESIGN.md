@@ -42,7 +42,7 @@ Keep estimator conventions in `--kpc-*`. Leave geometry such as machine heights,
 | Illustrations | Fiori illustrations (`@ui5/webcomponents-fiori`), for example `UnableToLoad`                                                 |
 | Fonts         | `--ds-font` (SAP 72) and `--ds-font-bold` at normal weight                                                                   |
 | Canvas        | `body` on `--ds-canvas`, so cards stand out without borders                                                                  |
-| State         | Jotai owns the estimate. The hash restores it. Only Examples saves a draft for the tab.                                      |
+| State         | Jotai owns the estimate. The hash restores it. Display preferences stay in local storage. Examples saves a tab draft.        |
 
 ## 3. Page Anatomy and Floorplans
 
@@ -52,7 +52,7 @@ A fixed **shell bar** sits above a **floorplan** that scrolls inside `FloorplanF
 flowchart TB
   subgraph Shell["ShellBar (fixed, --shell-height)"]
     direction LR
-    B["Branding: Kyma logo + 'Kyma Cost Estimator'"] --- S["Mode switch (SegmentedChoice, Select on phones)"]
+    B["Kyma logo and title"] --- S["Current mode (Select)"] --- Space["ShellBarSpacer"] --- Prefs["Settings"]
   end
   subgraph Floor["Floorplan (DynamicPage or Wizard, scrolls inside FloorplanFrame)"]
     direction LR
@@ -81,7 +81,9 @@ flowchart TB
 
 ### Retained Fiori surfaces
 
-[Navbar](src/components/Navigation/Navbar.tsx) keeps UI5 ShellBar, ShellBarBranding and ShellBarSpacer. The brand is a home link. Place the mode switch in the content slot. When wrapping a slotted control, forward `slot` to the rendered element. DynamicPage owns scrolling and Bar lays out footer content. The Guided Wizard retains its step headers and keyboard navigation. Shared UI5 step buttons reach the same steps.
+[Navbar](src/components/Navigation/Navbar.tsx) uses the [UI5 ShellBar](https://ui5.github.io/webcomponents/components/fiori/ShellBar/). ShellBarBranding links home. The current mode sits beside it, with ShellBarSpacer and Settings in the same content slot. Forward `slot` to the rendered control. Show only the logo for the brand on phones so both actions fit. Guided and Advanced share one estimate, so use a [Select](https://ui5.github.io/webcomponents/components/Select/) for the current view. The [Product Switch](https://ui5.github.io/webcomponents/components/fiori/ProductSwitch/) serves separate products. The built-in title menu would add a second heading and hide the current mode on phones.
+
+DynamicPage owns scrolling and Bar lays out footer content. The Guided Wizard retains its step headers and keyboard navigation. Shared UI5 step buttons reach the same steps.
 
 Keep UI5 Table and its row, cell, group and header parts for responsive application and charge data. Use Card, Title, Text, Tag, Icon, ObjectStatus, MessageStrip and IllustratedMessage for presentation and feedback. Keep UI5 part overrides beside the owning view. Commands inside these surfaces use the shared controls below.
 
@@ -128,12 +130,12 @@ The shared design language lives in `src/components/common/tokens.css`. Use thes
 
 ### Breakpoints
 
-| Width      | Behaviour                                                                                                                                       |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| ≥ 1440px   | Full gutters (3rem)                                                                                                                             |
-| 961–1439px | 2rem gutters; aside fixed at 22rem between 961 and 1199px                                                                                       |
-| ≤ 960px    | Guided shows one step. The form and Advanced move the total into a footer that opens a dialog. Guided results and Explain lead with the answer. |
-| ≤ 600px    | The switch becomes a `Select`. Shorten labels and use 1rem gutters. Move secondary commands into the overflow menu.                             |
+| Width      | Behaviour                                                                                                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ≥ 1440px   | Full gutters (3rem)                                                                                                                                                         |
+| 961–1439px | 2rem gutters; aside fixed at 22rem between 961 and 1199px                                                                                                                   |
+| ≤ 960px    | Guided shows one step. The form and Advanced move the total into a footer that opens a dialog. Guided results and Explain lead with the answer.                             |
+| ≤ 600px    | Keep the logo, current mode and Settings. Use a Select for multiple settings sections. Shorten labels and use 1rem gutters. Move secondary commands into the overflow menu. |
 
 Use `useMediaQuery('(max-width: 960px)')` and `useMediaQuery('(max-width: 600px)')` for the same breakpoints in components.
 
@@ -141,7 +143,7 @@ Use `useMediaQuery('(max-width: 960px)')` and `useMediaQuery('(max-width: 600px)
 
 ### Short choices
 
-[SegmentedChoice](src/ui/fields/SegmentedChoice.tsx) renders SAP's [SegmentedButton](https://ui5.github.io/webcomponents/components/SegmentedButton/) and `SegmentedButtonItem`. Pass an accessible name, string options, the current value and `onChange`. UI5 supplies Horizon styling, equal widths and a single Tab stop. Arrows move focus and Space or Enter selects. On phones the mode switch and long machine types use [Select](src/ui/fields/Select.tsx).
+[SegmentedChoice](src/ui/fields/SegmentedChoice.tsx) renders SAP's [SegmentedButton](https://ui5.github.io/webcomponents/components/SegmentedButton/) and `SegmentedButtonItem`. Pass an accessible name, string options, the current value and `onChange`. UI5 supplies Horizon styling, equal widths and a single Tab stop. Arrows move focus and Space or Enter selects. On phones long machine types use [Select](src/ui/fields/Select.tsx).
 
 The SDK exposes a single `segmented-control` with `setValue`. Its enabled options are the same ones the UI5 selection handler validates. UI5's event omits the original input event, so use the SDK's `sourceOf()` for user changes. The SDK identifies agent changes itself.
 
@@ -152,7 +154,7 @@ The SDK exposes a single `segmented-control` with `setValue`. Its enabled option
 [Field](src/components/common/Field.tsx) pairs a UI5 `Label` with its input ID. The [field context](src/ui/fields/fieldContext.ts) associates the note and any expanded hint with that input. Name repeated fields with row context. An **About** button toggles its hint with Enter, Space or `press`. Keep hints below the field and let units wrap.
 
 - [NumberInput](src/components/common/NumberInput.tsx) lets UI5 `StepInput` keep unfinished text local. Commit with Enter or blur. It accepts both decimal separators, clamps and snaps. Arrows and the buttons step by the configured increment. Use `snapStep` for typed precision. A storage request of 33 GiB stays 33 when buttons step by 32. Publish `setValue` with a finite number.
-- [Select](src/ui/fields/Select.tsx) takes a controlled string and named options. UI5 `Option` lacks a disabled state, so omit unavailable items from both the picker and its agent options. Arrows change selection, F4 opens and Escape closes. The adapter toggles the public focus target and listens for UI5 open and close events. Use `setOpen` with a boolean or `setValue` with an enabled option. [ModeSwitch](src/components/PageLayout/ModeSwitch.tsx) shares `modeAtom` between desktop segments and the phone Select. Both list only `SWITCHABLE_MODES`.
+- [Select](src/ui/fields/Select.tsx) takes a controlled string and named options. UI5 `Option` lacks a disabled state, so omit unavailable items from both the picker and its agent options. Arrows change selection, F4 opens and Escape closes. The adapter toggles the public focus target and listens for UI5 open and close events. Use `setOpen` with a boolean or `setValue` with an enabled option. [ModeSwitch](src/components/PageLayout/ModeSwitch.tsx) binds **Calculator mode** to `modeAtom` at every width and lists only `SWITCHABLE_MODES`.
 - For mutually exclusive form answers use [RadioChoice](src/ui/fields/RadioChoice.tsx). Give the UI5 radio buttons a common name within a labelled group. Use a linked `Label` for descriptions such as the load profiles.
 
 ### Commands and feedback
@@ -162,6 +164,16 @@ The SDK exposes a single `segmented-control` with `setValue`. Its enabled option
 [Disclosure](src/components/common/Disclosure.tsx) uses a collapsible UI5 `Panel` with `headerText` so the entire header toggles. Keep long supporting text outside the header to allow wrapping. Use local open state or pass the parent's open state for external jumps. Enter, Space or `setOpen` toggle the panel. Keep focus on the trigger. [AssumptionsPanel](src/components/PageLayout/AssumptionsPanel.tsx) has links that focus the editable billing fields in Advanced.
 
 [Dialog](src/ui/overlays/Dialog.tsx) accepts the feature's open state, title, initial focus ID and optional footer. Tab stays inside. Narrow screens use the available viewport. Close with Escape, Close or `setOpen(false)`. [Menu](src/ui/overlays/Menu.tsx) owns its trigger, list and keyboard movement. Both restore focus on dismissal. Use the shared [Toast](src/ui/overlays/Toast.tsx) for status or a copy fallback, [Snackbar](src/components/common/Snackbar.tsx) with a state-backed Undo for reversible resets. Render text-only notifications with UI5 `Toast` and a temporary Undo command with `Bar` and `Button`.
+
+### Settings
+
+Follow the [SAP Fiori Settings pattern](https://www.sap.com/design-system/fiori-design-web/v1-154/ui-elements/settings/component). The gear at the far right opens a modal over the current step or section. Changes take effect immediately. Close or Escape returns focus to the gear.
+
+Add a section to [SettingsDialog](src/components/Settings/SettingsDialog.tsx) with its value, label, description, icon and panel. One section opens directly. With multiple sections, **Settings section** uses a list beside the active panel on desktop and a Select above it on phones. Only the active panel mounts. Each panel owns its values and persistence. The dialog owns navigation and opens on the first section each time.
+
+[Display](src/components/Settings/DisplaySettings.tsx) writes [costPrecisionAtom](src/state/displaySettings.ts). Local storage remembers the preference across visits and tabs. If storage is unavailable, the choice lasts until reload. Reset, shared links and exports leave the preference alone. Keep estimate inputs such as running hours and conversion rate in their existing estimate atoms.
+
+In Guided or Advanced, `press` **Settings**, query **Estimate precision**, and `setValue` to the returned value (`full`, `1`, `5` or `10`). Dismiss **Settings** with `setOpen(false)`. Confirm the URL stays unchanged and the visible answer agrees with the estimate query after reload. Explain and Examples keep their existing limits on agent actions.
 
 ### Answer
 
@@ -233,7 +245,8 @@ Keep the heading levels semantic (`level`) and choose the visual size separately
 - **Descriptions and messages use sentence case**, one sentence where possible: what the section is for and how it is billed.
 - Say what happened, one sentence per problem: "The configuration in the link could not be read."
 - Use the product's terms consistently: Capacity Units (CU), node pool, machine type, running hours, conversion rate, estimated load.
-- **Numbers and dates follow the browser locale**; the currency stays that of the price list (`utils/format.ts`). Percentages are written with a space ("12 %"). Dates are UTC calendar days.
+- **Numbers and dates follow the browser locale.** The price list supplies the currency. Dates are UTC calendar days. Show whole shares with a space ("12 %").
+- [Format estimates](src/utils/format.ts) at the nearest 1 EUR by default. Display can round to 5 or 10 EUR. All three use whole CU. Full precision shows two decimal places for EUR and CU. Show small positive values that round to zero as "<1 EUR", "<5 EUR" or "<1 %" as appropriate. Round each label independently after summing raw values. Preserve the precision of bills, formulas, rates and editable inputs.
 - Toasts confirm briefly ("Link copied") and offer a fallback when an action fails ("Copy the link from the address bar to share this page").
 - Every estimate ends with the legal disclaimer; Explain states that the invoice is the reference.
 

@@ -10,6 +10,7 @@ import {
   isDefaultSnapshot,
 } from '../../state/configSnapshot';
 import { totalCostsAtom } from '../../state/costState';
+import { costPrecisionAtom } from '../../state/displaySettings';
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
 import { modeAtom } from '../../state/modeState';
 import { formatCurrency, formatNumber, plural } from '../../utils/format';
@@ -68,6 +69,7 @@ export function StartingPointStep({
   const setMode = useSetAtom(modeAtom);
   const snapshot = useAtomValue(configSnapshotAtom);
   const total = useAtomValue(totalCostsAtom);
+  const precision = useAtomValue(costPrecisionAtom);
   const period = useAtomValue(billingPeriodAtom);
   const hasEstimate = origin === null && !isDefaultSnapshot(snapshot);
 
@@ -90,8 +92,8 @@ export function StartingPointStep({
       />
       {hasEstimate && (
         <MessageStrip design="Information" hideCloseButton>
-          You already have an estimate of {formatCurrency(total.CC)} per{' '}
-          {period.unit}. Starting here replaces it.{' '}
+          You already have an estimate of {formatCurrency(total.CC, precision)}{' '}
+          per {period.unit}. Starting here replaces it.{' '}
           <Link onClick={() => setMode('advanced')}>
             Keep it and open Advanced
           </Link>

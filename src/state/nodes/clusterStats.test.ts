@@ -25,7 +25,7 @@ describe('clusterStats', () => {
     );
     expect(stats[0]).toMatchObject({
       value: '5–12',
-      detail: '5,50 estimated · of 300 max',
+      detail: '6 estimated · of 300 max',
     });
     expect(stats[1].detail).toBe('up to 24 at maximum');
     expect(stats[2].detail).toBe('up to 96 GiB at maximum');

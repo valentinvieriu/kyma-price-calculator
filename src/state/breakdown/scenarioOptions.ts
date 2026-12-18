@@ -8,7 +8,12 @@ import {
 } from '../costState';
 import { poolsLoadLabel } from '../nodes/loadProfiles';
 import { effectiveScenarioAtom } from '../scenarioState';
-import { formatCurrency, formatNumber } from '../../utils/format';
+import { costPrecisionAtom } from '../displaySettings';
+import {
+  type CostPrecision,
+  formatCurrency,
+  formatNumber,
+} from '../../utils/format';
 
 export interface ScenarioOption {
   key: CostScenario;
@@ -37,26 +42,29 @@ export interface CostRangeView {
 export const rangeFactor = (range: CostRange) =>
   range.min.CC > 0 ? range.max.CC / range.min.CC : 1;
 
-export function buildScenarioOptions(range: CostRange): ScenarioOption[] {
+export function buildScenarioOptions(
+  range: CostRange,
+  precision?: CostPrecision,
+): ScenarioOption[] {
   const { min, estimated, max } = range;
   return [
     {
       key: 'min',
       id: 'cost-range-min',
       label: 'Minimum',
-      value: formatCurrency(min.CC),
+      value: formatCurrency(min.CC, precision),
     },
     {
       key: 'estimated',
       id: 'cost-range-estimated',
       label: 'Estimated',
-      value: formatCurrency(estimated.CC),
+      value: formatCurrency(estimated.CC, precision),
     },
     {
       key: 'max',
       id: 'cost-range-max',
       label: 'Maximum',
-      value: formatCurrency(max.CC),
+      value: formatCurrency(max.CC, precision),
       detail: `${formatNumber(rangeFactor(range), 1)}× minimum`,
     },
   ];
@@ -67,6 +75,7 @@ export function buildCostRangeView(
   scenario: CostScenario,
   canScale: boolean,
   loadLabel: string,
+  precision?: CostPrecision,
 ): CostRangeView {
   const fraction = (cc: number) => (range.max.CC > 0 ? cc / range.max.CC : 0);
   const activeCost = range[scenario].CC;
@@ -74,7 +83,7 @@ export function buildCostRangeView(
     canScale,
     loadLabel,
     scenario,
-    options: buildScenarioOptions(range),
+    options: buildScenarioOptions(range, precision),
     minWidth: fraction(range.min.CC),
     scaleOutWidth: fraction(Math.max(0, activeCost - range.min.CC)),
     markerPosition: fraction(activeCost),
@@ -87,6 +96,7 @@ export const costRangeViewAtom = atom<CostRangeView>((get) =>
     get(effectiveScenarioAtom),
     get(canScaleAtom),
     poolsLoadLabel(get(poolCostsAtom).map(({ machine }) => machine)),
+    get(costPrecisionAtom),
   ),
 );
 costRangeViewAtom.debugLabel = 'costRangeViewAtom';

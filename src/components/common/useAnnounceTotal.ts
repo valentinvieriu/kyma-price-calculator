@@ -5,6 +5,7 @@ import InvisibleMessageMode from '@ui5/webcomponents-base/dist/types/InvisibleMe
 import { HERO_LABELS } from '../Summary/heroLabels';
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
 import { effectiveScenarioAtom } from '../../state/scenarioState';
+import { costPrecisionAtom } from '../../state/displaySettings';
 import {
   scenarioCategoriesAtom,
   type CostScenario,
@@ -21,13 +22,14 @@ export default function useAnnounceTotal(fixedScenario?: CostScenario) {
   const scenario = fixedScenario ?? active;
   const { totalCosts } = useAtomValue(scenarioCategoriesAtom)[scenario];
   const period = useAtomValue(billingPeriodAtom);
+  const precision = useAtomValue(costPrecisionAtom);
   const announcer = useRef(
     createAnnouncer((message) =>
       announce(message, InvisibleMessageMode.Polite),
     ),
   );
 
-  const message = `${HERO_LABELS[scenario]} ${formatCurrency(totalCosts.CC)} per ${period.unit}, ${formatCU(totalCosts.CU)}`;
+  const message = `${HERO_LABELS[scenario]} ${formatCurrency(totalCosts.CC, precision)} per ${period.unit}, ${formatCU(totalCosts.CU, precision)}`;
 
   useEffect(() => {
     announcer.current.set(message);

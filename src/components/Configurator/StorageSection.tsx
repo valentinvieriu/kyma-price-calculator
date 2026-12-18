@@ -21,6 +21,7 @@ import {
   storageRowView,
 } from '../../calculatorFunctions/storageCosts/storageRowView';
 import { formatCU } from '../../utils/format';
+import { costPrecisionAtom } from '../../state/displaySettings';
 import Formula from '../common/Formula';
 import HelpLink from '../common/HelpLink';
 import HintToggle from '../common/HintToggle';
@@ -141,6 +142,7 @@ export default function StorageSection() {
   const breakdown = useAtomValue(storageCostBreakdownAtom);
   // Extra node disks follow the inspected autoscaling scenario.
   const nodeVolume = useAtomValue(activeNodeVolumeAtom);
+  const precision = useAtomValue(costPrecisionAtom);
 
   return (
     <Section
@@ -151,7 +153,7 @@ export default function StorageSection() {
           Where your applications keep data, and copies of it. Billed in{' '}
           {STORAGE_BLOCK_SIZE_GIB} GiB blocks at {BLOCK_RATE_LABEL} per block.
           {nodeVolume > 0 &&
-            ` Includes ${formatCU(nodeVolume)} for extra node disks, set in each pool.`}
+            ` Includes ${formatCU(nodeVolume, precision)} for extra node disks, set in each pool.`}
         </>
       }
       subtotal={groups.total}

@@ -1,6 +1,7 @@
 import { useAtomValue } from 'jotai';
 import { Card, Title } from '@ui5/webcomponents-react';
 import { canScaleAtom } from '../../state/costState';
+import { costPrecisionAtom } from '../../state/displaySettings';
 import {
   activeScenarioCategoriesAtom,
   effectiveScenarioAtom,
@@ -28,6 +29,7 @@ interface Props {
 // show the total in the footer, which carries the currency total's id there.
 export default function Summary({ onShowAssumptions, embedded }: Props) {
   const canScale = useAtomValue(canScaleAtom);
+  const precision = useAtomValue(costPrecisionAtom);
   const scenario = useAtomValue(effectiveScenarioAtom);
   const { totalCosts } = useAtomValue(activeScenarioCategoriesAtom);
   const period = useAtomValue(billingPeriodAtom);
@@ -40,16 +42,19 @@ export default function Summary({ onShowAssumptions, embedded }: Props) {
             HERO_LABELS[scenario],
             totalCosts,
             period.unit,
+            precision,
           )}
           hero
           id={embedded ? undefined : 'total-in-currency'}
           label={HERO_LABELS[scenario]}
-          value={formatCurrency(totalCosts.CC)}
+          value={formatCurrency(totalCosts.CC, precision)}
           caption={
             <>
               per {period.unit} ·{' '}
               <span id="total-cost">
-                <span className="value">{formatCU(totalCosts.CU)}</span>
+                <span className="value">
+                  {formatCU(totalCosts.CU, precision)}
+                </span>
               </span>
             </>
           }

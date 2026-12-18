@@ -18,6 +18,7 @@ const sdkActions = new Map([
 ]);
 
 const buttons = new Set([
+  'Settings',
   'Go to Running Hours',
   'Go to Conversion Rate',
   'Assumptions and Notes',
