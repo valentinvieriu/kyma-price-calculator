@@ -6,6 +6,8 @@ import { useOpenSettings } from '../Settings/SettingsDialog';
 import './Navbar.css';
 
 // The branding slot leaves the page's single heading to the current view.
+// The SAP logo is the shell bar asset from the Kyma Dashboard; the branding's
+// accessible name already says where it leads, so the image stays decorative.
 export default function Navbar() {
   const openSettings = useOpenSettings();
 
@@ -15,7 +17,7 @@ export default function Navbar() {
         <ShellBarBranding
           href="#"
           accessibleName="Kyma Cost Estimator Home"
-          logo={<img alt="" src="./kyma-logo.png" />}
+          logo={<img alt="" src="./assets/sap-logo.png" />}
         >
           Kyma Cost Estimator
         </ShellBarBranding>

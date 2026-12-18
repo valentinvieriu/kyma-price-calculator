@@ -118,7 +118,7 @@ test('WebMCP and the keyboard edit the same live estimate and reloadable URL', a
   expect(tools.size).toBe(0);
 });
 
-test('Cost Flow exposes only the foreground dialog until Escape', async () => {
+test('How This Is Calculated exposes only the foreground dialog until Escape', async () => {
   const tools = new Map<string, Tool>();
   Object.assign(document, {
     modelContext: {
@@ -144,10 +144,14 @@ test('Cost Flow exposes only the foreground dialog until Escape', async () => {
   );
   const run = (name: string, input: object = {}) =>
     tools.get(name)!.execute(input);
-  const flow = screen.getByLabelText<ButtonDomRef>('Cost Flow');
+  const flow = screen.getByLabelText<ButtonDomRef>('How This Is Calculated', {
+    selector: 'ui5-button',
+  });
   await flow.focus();
   await user.keyboard('{Enter}');
-  await screen.findByLabelText('Cost Flow', { selector: 'ui5-dialog' });
+  await screen.findByLabelText('How This Is Calculated', {
+    selector: 'ui5-dialog',
+  });
   const foreground = (await run('snapshot')) as AgentComponent[];
   expect(foreground.map(({ component }) => component)).toEqual(['dialog']);
   expect(await run('query', { kind: 'estimate' })).toEqual([]);

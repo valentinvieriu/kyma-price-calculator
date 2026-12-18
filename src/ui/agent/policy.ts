@@ -28,7 +28,7 @@ const buttons = new Set([
   'Use my answers again',
   'Your Estimate',
   'Cost Breakdown',
-  'Cost Flow',
+  'How This Is Calculated',
   'Add Pool',
   'Close',
 ]);
@@ -47,7 +47,9 @@ function supported(component: string, label: string, action: string) {
     case 'button':
       return (
         action === 'activate' &&
-        (buttons.has(label) || label.startsWith('About '))
+        (buttons.has(label) ||
+          label.startsWith('About ') ||
+          /^How .+ Is Priced$/.test(label))
       );
     case 'select':
       return action === 'setValue' || action === 'setOpen';

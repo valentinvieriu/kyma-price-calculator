@@ -17,7 +17,7 @@ export interface ClusterStat {
   critical?: boolean;
 }
 
-// What the whole cluster provides, as the stat tiles of "Your cluster". Ranges
+// What the whole cluster provides, as the KPIs of the "Cluster Total" card. Ranges
 // and "at maximum" details appear only when some pool can scale out.
 export function clusterStats(
   machines: MachineSetup[],

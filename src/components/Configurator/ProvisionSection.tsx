@@ -5,6 +5,10 @@ import { copyText } from '../../utils/clipboard';
 import Button from '../../ui/actions/Button';
 import Toast from '../../ui/overlays/Toast';
 import { poolCostsAtom } from '../../state/costState';
+import {
+  poolParameterRows,
+  poolParameterText,
+} from '../../state/nodes/poolParameters';
 import ProvisionRows from '../common/ProvisionRows';
 import Section from '../common/Section';
 import './ProvisionSection.css';
@@ -18,18 +22,11 @@ export default function ProvisionSection() {
   const parameters = pools.map(({ machine }, index) => ({
     id: machine.id,
     title: index === 0 ? 'Base Pool' : `Additional Pool ${index}`,
-    rows: [
-      ['machineType', 'Machine Type', machine.machineType.value],
-      ['vmSize', 'VM Size', machine.VMSize.value],
-      ['autoScalerMin', 'Autoscaler Min', String(machine.minAutoscaler)],
-      ['autoScalerMax', 'Autoscaler Max', String(machine.maxAutoscaler)],
-    ],
+    machine,
+    rows: poolParameterRows(machine),
   }));
   const text = parameters
-    .map(
-      ({ title, rows }) =>
-        `# ${title}\n${rows.map(([key, , value]) => `${key}: ${value}`).join('\n')}`,
-    )
+    .map(({ title, machine }) => poolParameterText(title, machine))
     .join('\n\n');
 
   const copy = async () => {

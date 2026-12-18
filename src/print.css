@@ -66,7 +66,7 @@
   ui5-dialog,
   ui5-menu,
   .section-toolbar,
-  .cost-flow-action,
+  .how-calculated,
   .hint-toggle,
   .guided-copy,
   .advanced-breakdown-button {
@@ -87,7 +87,7 @@
   .summary,
   .guided-fields,
   .charges ui5-table-row,
-  .summary-calc-row {
+  .equation-step {
     break-inside: avoid;
   }
 

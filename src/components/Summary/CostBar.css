@@ -1,7 +1,3 @@
-.cost-flow-action {
-  flex: none;
-}
-
 .summary-composition .cost-sankey svg {
   width: 100%;
   height: auto;
@@ -16,15 +12,4 @@
 .summary-composition .cost-sankey-label tspan:nth-child(2) {
   fill: var(--ds-text);
   font-family: var(--ds-font-bold);
-}
-
-.cost-flow-dialog {
-  width: min(64rem, 94vw);
-}
-
-/* The chart's overflow is clipped on both axes, so the last caption, which
-   sits below the bands, needs room of its own. */
-.cost-flow-dialog .cost-sankey {
-  padding-block: 0.5rem 1.5rem;
-  outline: none;
 }

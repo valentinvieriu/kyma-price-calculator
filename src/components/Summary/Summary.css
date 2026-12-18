@@ -23,22 +23,6 @@
   padding-top: 0;
 }
 
-/* The heading row: the card's title, as in the guided estimate, with the
-   action that opens the cost flow. */
-.summary-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-block: 0.75rem 0.25rem;
-}
-
-/* The button's own padding would push its text off the card's edge. (On the
-   button, not the row, whose top rule must end with the card's content.) */
-.summary-head .cost-flow-action {
-  margin-inline-end: -0.5rem;
-}
-
 /* Where the cost goes, as rows: dot, category, amount and share (the same
    pattern as the guided estimate). */
 .cost-split-lines {
@@ -104,38 +88,6 @@
   margin: 0 0 0.5rem;
   color: var(--ds-text-muted);
   font-size: var(--ds-size-small);
-}
-
-.summary-calc-rows {
-  display: flex;
-  flex-direction: column;
-}
-
-.summary-calc-row {
-  display: grid;
-  grid-template-columns: 1rem 1fr auto;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.375rem 0;
-  font-size: var(--ds-size-body);
-}
-
-.summary-calc-operator {
-  color: var(--ds-text-muted);
-  text-align: center;
-}
-
-.summary-calc-value {
-  font-family: var(--ds-font-bold);
-  font-variant-numeric: tabular-nums;
-}
-
-.summary-calc-row--result {
-  border-top: 1px solid var(--ds-rule);
-}
-
-.summary-calc-row--result .summary-calc-value {
-  font-size: var(--ds-size-large);
 }
 
 .cost-range {
@@ -271,13 +223,6 @@
 
 .summary--embedded .summary-body > :first-child {
   border-top: 0;
-}
-
-/* Keep the heading and breakdown together. The chart already reserves
-   space above and below its captions. */
-.summary-body > .summary-head + .summary-composition {
-  border-top: 0;
-  padding-top: var(--ds-space-2);
 }
 
 .summary-body > .summary-composition:has(> .cost-sankey) {

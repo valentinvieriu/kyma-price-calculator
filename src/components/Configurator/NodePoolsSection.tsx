@@ -6,9 +6,11 @@ import Button from '../../ui/actions/Button';
 import {
   additionalMachineSetupState,
   baseMachineSetupState,
+  type MachineSetup,
 } from '../../state/nodes/machineSetupState';
 import {
   addPoolAtom,
+  clonePoolAtom,
   removePoolAtom,
   updatePoolAtom,
 } from '../../state/nodes/poolActions';
@@ -33,8 +35,9 @@ export default function NodePoolsSection() {
   const addPool = useSetAtom(addPoolAtom);
   const update = useSetAtom(updatePoolAtom);
   const remove = useSetAtom(removePoolAtom);
+  const clonePool = useSetAtom(clonePoolAtom);
 
-  // The pool just added: it appears below the fold, so it is brought into
+  // The pool just added or cloned: it appears below the fold, so it is brought into
   // view and its first field gets the focus once it has rendered.
   const addedId = useRef<string | null>(null);
   useEffect(() => {
@@ -53,6 +56,11 @@ export default function NodePoolsSection() {
     addedId.current = id;
     addPool(id);
   };
+  const clone = (source: MachineSetup) => {
+    const id = crypto.randomUUID();
+    addedId.current = id;
+    clonePool({ source, id });
+  };
 
   return (
     <Section
@@ -68,11 +76,6 @@ export default function NodePoolsSection() {
         </>
       }
       subtotal={subtotal}
-      actions={
-        <Button icon="add" design="Transparent" onClick={add}>
-          Add Pool
-        </Button>
-      }
     >
       <PoolPanel
         id="base-pool"
@@ -80,6 +83,7 @@ export default function NodePoolsSection() {
         pool={basePool}
         showCost={additional.length > 0}
         updateMachine={setBase}
+        onClone={() => clone(basePool.machine)}
       />
       {additional.map((machine, index) => (
         <PoolPanel
@@ -88,9 +92,16 @@ export default function NodePoolsSection() {
           title={`Additional Pool ${index + 1}`}
           pool={additionalPools[index]}
           updateMachine={update}
+          onClone={() => clone(machine)}
           onRemove={() => remove(machine.id)}
         />
       ))}
+      {/* Add Pool sits where the new pool appears, after the last one. */}
+      <div className="pool-add">
+        <Button icon="add" onClick={add}>
+          Add Pool
+        </Button>
+      </div>
       {warning && (
         <MessageStrip design={warning.design} hideCloseButton>
           {warning.text}

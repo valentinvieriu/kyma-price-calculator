@@ -13,6 +13,7 @@ export default function HeaderKpi({
   value,
   caption,
   captionAction,
+  valueAction,
   children,
   note,
   state,
@@ -27,6 +28,8 @@ export default function HeaderKpi({
   caption?: ReactNode;
   // Right after the caption, on its line: e.g. a button that copies the figure.
   captionAction?: ReactNode;
+  // Beside the value: the one way to see how the figure was reached.
+  valueAction?: ReactNode;
   children?: ReactNode;
   // A second caption line under the first.
   note?: ReactNode;
@@ -38,18 +41,28 @@ export default function HeaderKpi({
   estimate?: string;
 }) {
   const className = hero ? 'header-kpi header-kpi--hero' : 'header-kpi';
+  const status = (
+    <ObjectStatus
+      id={id}
+      className="header-kpi-value"
+      large
+      state={state}
+      showDefaultIcon={showDefaultIcon}
+    >
+      {value}
+    </ObjectStatus>
+  );
   const content = (
     <>
       <Label wrappingType="Normal">{label}</Label>
-      <ObjectStatus
-        id={id}
-        className="header-kpi-value"
-        large
-        state={state}
-        showDefaultIcon={showDefaultIcon}
-      >
-        {value}
-      </ObjectStatus>
+      {valueAction ? (
+        <div className="header-kpi-value-line">
+          {status}
+          {valueAction}
+        </div>
+      ) : (
+        status
+      )}
       {caption && (
         <div className="header-kpi-caption-line">
           <Label wrappingType="Normal">{caption}</Label>

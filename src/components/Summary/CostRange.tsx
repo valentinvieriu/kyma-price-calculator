@@ -28,6 +28,8 @@ interface RangeTrack {
 }
 
 interface CostRangeBlockProps {
+  // Unique on the page; a pool's range sits beside the summary's.
+  id?: string;
   title: string;
   // At the end of the title line.
   aside?: ReactNode;
@@ -47,6 +49,7 @@ interface CostRangeBlockProps {
 // Only Advanced lets the reader inspect a different scenario. A bill or a
 // shared explanation must never offer an edit to the underlying estimate.
 export function CostRangeBlock({
+  id: blockId = 'cost-range',
   title,
   aside,
   track,
@@ -59,7 +62,7 @@ export function CostRangeBlock({
   children,
 }: CostRangeBlockProps) {
   return (
-    <section id="cost-range" className="cost-range" aria-label={ariaLabel}>
+    <section id={blockId} className="cost-range" aria-label={ariaLabel}>
       <div className="cost-range-head">
         <span className="cost-range-title">{title}</span>
         {aside}

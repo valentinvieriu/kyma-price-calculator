@@ -11,7 +11,7 @@
 
 /* In the dialog the chart scales to what the dialog has room for, but never
    below the min-height set on it (0.8 of its size); the dialog scrolls then. */
-.cost-flow-dialog .cost-sankey--full svg {
+.how-calculated-dialog .cost-sankey--full svg {
   width: auto;
   max-width: 100%;
   height: auto;

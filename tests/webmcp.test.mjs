@@ -273,12 +273,19 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     const { page, discover, set, press, setOpen, total } = await calculator(t);
     await total('778');
     await set('Base Pool Extra Disk per Node', 40);
-    await setOpen('How Base Pool Is Priced', true);
-    const pool = page.locator('#base-pool');
-    await pool
+    await press('How Base Pool Is Priced');
+    const pricing = page.locator(
+      'ui5-dialog[header-text="How Base Pool Is Priced"]',
+    );
+    await pricing
       .getByText('120 GiB disk (80 GiB included + 40 GiB extra)')
       .waitFor();
-    await pool.getByText('3 nodes × 2 blocks (64 GiB)').waitFor();
+    await pricing
+      .locator('.equation')
+      .getByText('Extra Disk Blocks (64 GiB)')
+      .waitFor();
+    await setOpen('How Base Pool Is Priced', false);
+    await pricing.waitFor({ state: 'hidden' });
 
     await press('Add Pool');
     const resources = page.locator('#node-pools-section #cluster-resources');
@@ -398,8 +405,10 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await dialog.waitFor({ state: 'hidden' });
     await page.locator('.edit-pricing:focus-within').waitFor();
     await total('778', 'month', '620', page.locator('#cost-summary'));
-    await setOpen('How This Is Calculated', true);
-    const equation = page.locator('#cost-summary .summary-calc-rows');
+    await press('How This Is Calculated');
+    const equation = page
+      .locator('ui5-dialog[header-text="How This Is Calculated"]')
+      .locator('.equation');
     for (const value of ['777.60 CU', '0.80 EUR/CU', '622.08 EUR']) {
       await equation.getByText(value, { exact: true }).waitFor();
     }
@@ -475,10 +484,10 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await set(load, 'Daily peaks');
     await total('305', 'week');
     const calculation = page
-      .locator('#cost-summary .summary-calc-rows')
+      .locator('ui5-dialog[header-text="How This Is Calculated"]')
       .getByText('168 h', { exact: true });
     assert.equal(await calculation.count(), 0);
-    await setOpen('How This Is Calculated', true);
+    await press('How This Is Calculated');
     await calculation.waitFor();
   });
 
@@ -503,15 +512,17 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
       .getByRole('option', { name: /^Maximum .*EUR/, selected: true })
       .waitFor();
 
-    await press('Cost Flow');
-    const dialog = page.getByRole('dialog', { name: 'Cost Flow' });
-    await dialog.waitFor();
-    await page.locator('#cost-flow-close:focus-within').waitFor();
+    await press('How This Is Calculated');
+    const dialog = page.locator(
+      'ui5-dialog[header-text="How This Is Calculated"]',
+    );
+    await dialog.getByRole('img', { name: /^Cost flow:/ }).waitFor();
+    await page.locator('[id^="how-close-"]:focus-within').waitFor();
     assert.deepEqual(
       (await snapshot()).map((entry) => entry.component),
       ['dialog'],
     );
-    await setOpen('Cost Flow', false);
+    await setOpen('How This Is Calculated', false);
     await dialog.waitFor({ state: 'hidden' });
     await total('5,213');
 

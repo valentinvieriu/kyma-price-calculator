@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { ButtonDomRef } from '@ui5/webcomponents-react/Button';
 import type { MenuItemDomRef } from '@ui5/webcomponents-react/MenuItem';
 import type { SelectDomRef } from '@ui5/webcomponents-react/Select';
 import type { ReactNode } from 'react';
@@ -18,7 +19,10 @@ import {
   DEFAULT_SNAPSHOT,
 } from '../../state/configSnapshot';
 import { modeAtom } from '../../state/modeState';
-import { additionalMachineSetupState } from '../../state/nodes/machineSetupState';
+import {
+  additionalMachineSetupState,
+  baseMachineSetupState,
+} from '../../state/nodes/machineSetupState';
 import { syncConfigWithUrl } from '../../state/urlSync';
 import { allow, pageAgent } from '../../ui/agent/policy';
 import { SettingsProvider } from '../../components/Settings/SettingsDialog';
@@ -66,6 +70,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function poolMenu(title: string) {
+  return document.querySelector<ButtonDomRef>(
+    `ui5-button[accessible-name="${title} Actions"]`,
+  )!;
+}
+
 function menuItem(text: string) {
   return document.querySelector<MenuItemDomRef>(
     `ui5-menu[open] ui5-menu-item[text="${text}"]`,
@@ -97,9 +107,9 @@ test('the third charge replaces the category rows with a flow even within one ca
   await user.click(screen.getByLabelText('Add Pool'));
   expect(rows()).toBeTruthy();
   expect(chart()).toBeNull();
-  expect(agent.snapshot().some(({ label }) => label === 'Cost Flow')).toBe(
-    true,
-  );
+  expect(
+    agent.snapshot().some(({ label }) => label === 'How This Is Calculated'),
+  ).toBe(true);
 
   const result = await agent.act({
     steps: [{ ref: 'Autoscaling scenario', action: 'setValue', args: ['max'] }],
@@ -116,7 +126,7 @@ test('the third charge replaces the category rows with a flow even within one ca
   expect(rows()).toBeTruthy();
 });
 
-test('the estimate shows pricing before the calculation and help are expanded', async () => {
+test('the estimate shows pricing and opens the calculation and help in a dialog', async () => {
   openPage();
   const summary = within(document.getElementById('cost-summary')!);
   expect(summary.getByText('720 h · 1,00 EUR/CU')).toBeTruthy();
@@ -127,17 +137,22 @@ test('the estimate shows pricing before the calculation and help are expanded', 
       { ref: 'Edit Pricing', action: 'press' },
       { ref: 'Running time presets', action: 'setValue', args: ['168'] },
       { ref: 'Settings', action: 'setOpen', args: [false] },
-      { ref: 'How This Is Calculated', action: 'setOpen', args: [true] },
+      { ref: 'How This Is Calculated', action: 'press' },
     ],
   });
   expect(result.ok).toBe(true);
-  expect(summary.getByText('168 h')).toBeTruthy();
   expect(summary.getByText('168 h · 1,00 EUR/CU')).toBeTruthy();
-  expect(summary.getByText('1,00 EUR/CU')).toBeTruthy();
-  expect(summary.getByText('SAP Metering Guide').getAttribute('target')).toBe(
+  const how = within(
+    await screen.findByLabelText('How This Is Calculated', {
+      selector: 'ui5-dialog',
+    }),
+  );
+  expect(how.getByText('168 h')).toBeTruthy();
+  expect(how.getByText('1,00 EUR/CU')).toBeTruthy();
+  expect(how.getByText('SAP Metering Guide').getAttribute('target')).toBe(
     '_blank',
   );
-  await userEvent.setup().click(summary.getByText('Assumptions and Notes'));
+  await userEvent.setup().click(how.getByText('Assumptions and Notes'));
   await waitFor(() => expect(document.activeElement?.id).toBe('assumptions'));
 });
 
@@ -175,7 +190,9 @@ test('adding a pool focuses its machine type and removing another keeps its edit
   );
   const retained = store.get(additionalMachineSetupState)[1];
   expect(retained.VMSize.value).toBe('4 CPU - 8GiB RAM');
-  await user.click(screen.getByLabelText('Delete Additional Pool 1'));
+  await user.click(poolMenu('Additional Pool 1'));
+  const remove = menuItem('Delete Pool')!;
+  await user.click((await remove.getFocusDomRefAsync())!);
   expect(store.get(additionalMachineSetupState)).toEqual([retained]);
   expect(
     agent.snapshot().find((item) => item.label === 'Additional Pool 1 VM Size')
@@ -185,6 +202,33 @@ test('adding a pool focuses its machine type and removing another keeps its edit
     screen.getByLabelText<SelectDomRef>('Additional Pool 1 VM Size')
       .selectedOption?.textContent,
   ).toContain('4 vCPU');
+});
+
+test('a pool clones after itself and collapses without losing its fields', async () => {
+  const user = userEvent.setup();
+  const store = openPage();
+  await user.click(poolMenu('Base Pool'));
+  // The pool menu is manual: the agent sees neither its trigger nor its items.
+  expect(agent.snapshot().some(({ label }) => label?.includes('Actions'))).toBe(
+    false,
+  );
+  const clone = menuItem('Clone Pool')!;
+  await user.click((await clone.getFocusDomRefAsync())!);
+  const [copy] = store.get(additionalMachineSetupState);
+  const base = store.get(baseMachineSetupState);
+  expect(copy).toEqual({ ...base, id: copy.id });
+
+  const content = document.getElementById('base-pool-content')!;
+  const toggle = document.querySelector<ButtonDomRef>(
+    'ui5-button[accessible-name="Base Pool"]',
+  )!;
+  expect(toggle.accessibilityAttributes?.expanded).toBe(true);
+  await user.click(toggle);
+  expect(content.hidden).toBe(true);
+  expect(toggle.accessibilityAttributes?.expanded).toBe(false);
+  expect(content.querySelector('#base-pool-vm-size')).toBeTruthy();
+  await user.click(toggle);
+  expect(content.hidden).toBe(false);
 });
 
 test('section jumps keep controls mounted and price the same edits that enter the link', async () => {

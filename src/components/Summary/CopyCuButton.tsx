@@ -6,7 +6,14 @@ import { formatNumber, wholeCapacityUnits } from '../../utils/format';
 
 // SAP's Discovery Center estimator takes whole Capacity Units per month only,
 // so this copies the total rounded up, as plain digits ready to paste there.
-export default function CopyCuButton({ cu }: { cu: number }) {
+export default function CopyCuButton({
+  cu,
+  labelled,
+}: {
+  cu: number;
+  // In a dialog the button names itself; beside a figure the icon is enough.
+  labelled?: boolean;
+}) {
   const [toast, setToast] = useState<string | null>(null);
 
   const copy = async () => {
@@ -27,9 +34,11 @@ export default function CopyCuButton({ cu }: { cu: number }) {
         design="Transparent"
         icon="copy"
         compact
-        accessibleName="Copy Capacity Units"
+        accessibleName={labelled ? undefined : 'Copy Capacity Units'}
         onClick={copy}
-      />
+      >
+        {labelled ? 'Copy Capacity Units' : undefined}
+      </Button>
       <Toast message={toast} onClose={() => setToast(null)} />
     </>
   );

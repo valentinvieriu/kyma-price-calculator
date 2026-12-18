@@ -1,19 +1,30 @@
 import { useState } from 'react';
 import { useAtomValue } from 'jotai';
-import { Tag, Title } from '@ui5/webcomponents-react';
-import Button from '../../ui/actions/Button';
+import { sourceOf } from '@ui-sdk/core';
+import { usePart, usePrimitive } from '@ui-sdk/react/primitive';
+import { Button as UI5Button } from '@ui5/webcomponents-react/Button';
+import { Title } from '@ui5/webcomponents-react';
+import Menu from '../../ui/overlays/Menu';
+import Toast from '../../ui/overlays/Toast';
+import { disclosure } from '../../ui/overlays/openPrimitive';
+import { copyText } from '../../utils/clipboard';
+import { poolParameterText } from '../../state/nodes/poolParameters';
 import SegmentedChoice from '../../ui/fields/SegmentedChoice';
 import Select from '../../ui/fields/Select';
-import Disclosure from '../common/Disclosure';
+import HowCalculated from '../common/HowCalculated';
+import { CostRangeBlock } from '../Summary/CostRange';
+import CostSankey from '../Summary/CostSankey';
+import { poolCostLineGroups } from '../../state/breakdown/costLines';
+import { CostFlowInput } from '../../state/breakdown/costFlow';
 import config from '../../config.json';
 import { MachineSetup } from '../../state/nodes/machineSetupState';
-import { PoolCosts } from '../../state/costState';
+import { CostScenario, PoolCosts } from '../../state/costState';
 import { effectiveScenarioAtom } from '../../state/scenarioState';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
 import { REQUESTED_SIZE_STEP_GIB } from '../../calculatorFunctions/storageCosts/storageBlocks';
 import billedSizeNote from '../../calculatorFunctions/storageCosts/billedSizeNote';
-import { poolFormula } from '../../state/nodes/poolFormula';
+import { poolEquation } from '../../state/nodes/poolEquation';
 import { poolHeaderView } from '../../state/nodes/poolHeaderView';
 import { SCENARIO_NAMES } from '../../state/nodes/scenarioNames';
 import { includedDiskGib } from '../../state/nodes/poolResourceText';
@@ -29,7 +40,7 @@ import { formatCurrency } from '../../utils/format';
 import { costPrecisionAtom } from '../../state/displaySettings';
 import Field from '../common/Field';
 import useMediaQuery from '../common/useMediaQuery';
-import Formula from '../common/Formula';
+import Equation from '../common/Equation';
 import HelpLink from '../common/HelpLink';
 import NumberInput from '../common/NumberInput';
 import LoadProfileField from './LoadProfileField';
@@ -51,6 +62,7 @@ interface Props {
   title: string;
   pool: PoolCosts;
   updateMachine: (machine: MachineSetup) => void;
+  onClone: () => void;
   // Only additional pools can be removed or change machine type.
   onRemove?: () => void;
   // Off while the pool is the only one: its cost is the section's subtotal.
@@ -62,9 +74,13 @@ export default function PoolPanel({
   title,
   pool,
   updateMachine,
+  onClone,
   onRemove,
   showCost = true,
 }: Props) {
+  // Collapsing only tidies the page, so it stays local and is not shared.
+  const [open, setOpen] = useState(true);
+  const [toast, setToast] = useState<string | null>(null);
   const { machine, scenarios } = pool;
   const phone = useMediaQuery('(max-width: 600px)');
   const MachineType = phone ? Select : SegmentedChoice;
@@ -93,51 +109,100 @@ export default function PoolPanel({
 
   const header = poolHeaderView(pool, scenario, precision);
   const canScale = Boolean(header.range);
-  const formula = poolFormula(pool, hours, scenario);
+  const equation = poolEquation(
+    pool,
+    hours,
+    scenario,
+    conversionRate,
+    precision,
+  );
+  const flow = poolCostFlow(pool, hours, scenario, conversionRate, precision);
+
+  const contentId = `${id}-content`;
+  const copy = async () => {
+    setToast(
+      (await copyText(poolParameterText(title, machine)))
+        ? 'Parameters copied'
+        : 'Copy the parameters from Provision This Cluster',
+    );
+  };
 
   return (
-    <section id={id} className="pool" aria-labelledby={`${id}-title`}>
+    <section
+      id={id}
+      className={`pool${open ? '' : ' pool--collapsed'}`}
+      aria-labelledby={`${id}-title`}
+    >
       <div className="pool-header">
+        <PoolToggle
+          title={title}
+          open={open}
+          controls={contentId}
+          setOpen={setOpen}
+        />
         <div className="pool-header-text">
-          <div className="pool-header-title">
-            <Title id={`${id}-title`} level="H4" size="H6">
-              {title}
-            </Title>
-            <Tag design="Neutral" hideStateIcon>
-              {header.machineType}
-            </Tag>
-          </div>
-          <span className="pool-header-summary">{header.summary}</span>
-        </div>
-        {showCost && (
-          <span className="pool-header-cost">
-            {formatCurrency(
-              scenarios[scenario].compute * conversionRate,
-              precision,
-            )}
-            <span className="pool-header-range">
-              {canScale
-                ? `${scenario === 'estimated' ? '' : `${SCENARIO_NAMES[scenario]} · `}up to ${formatCurrency(scenarios.max.compute * conversionRate, precision)}`
-                : header.cost}
-            </span>
+          <Title id={`${id}-title`} level="H4" size="H6">
+            {title}
+          </Title>
+          {/* Machine types are VM families, not categories to tell apart at a
+              glance, so the type leads the summary as plain text instead of a
+              tag. Fiori keeps colour for status. */}
+          <span className="pool-header-summary">
+            {header.machineType} · {header.summary}
           </span>
-        )}
-        {/* The base pool cannot be deleted. */}
-        {onRemove && (
-          <Button
-            data-agent-hidden
-            icon="delete"
-            design="Transparent"
-            accessibleName={`Delete ${title}`}
-            onClick={onRemove}
-          >
-            Delete
-          </Button>
-        )}
+        </div>
+        {/* The answer to how the price is reached sits right after it, the
+            same icon as the summary's total. A lone base pool shows no price
+            here (the summary has it) but keeps its formula. */}
+        <div className="pool-header-cost">
+          {showCost && (
+            <span className="pool-header-amounts">
+              {formatCurrency(
+                scenarios[scenario].compute * conversionRate,
+                precision,
+              )}
+              {/* A second line only when it adds a range; a fixed pool's CU
+                  would repeat the price. */}
+              {canScale && (
+                <span className="pool-header-range">
+                  {`${scenario === 'estimated' ? '' : `${SCENARIO_NAMES[scenario]} · `}up to ${formatCurrency(scenarios.max.compute * conversionRate, precision)}`}
+                </span>
+              )}
+            </span>
+          )}
+          <HowCalculated label={`How ${title} Is Priced`} wide={Boolean(flow)}>
+            <PoolEquation id={id} title={title} view={equation} flow={flow} />
+          </HowCalculated>
+        </div>
+        {/* Fiori puts an item's secondary actions in an overflow menu, the
+            destructive one last. The base pool cannot be deleted. */}
+        <div className="pool-header-menu">
+          <Menu
+            label={`${title} Actions`}
+            icon="overflow"
+            iconOnly
+            manual
+            items={[
+              { label: 'Clone Pool', icon: 'duplicate', onSelect: onClone },
+              { label: 'Copy Parameters', icon: 'copy', onSelect: copy },
+              ...(onRemove
+                ? [
+                    {
+                      label: 'Delete Pool',
+                      icon: 'delete',
+                      onSelect: onRemove,
+                      separatorBefore: true,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </div>
       </div>
-      <div className="pool-content kpc-stack">
+      {/* Hidden rather than unmounted, so fields keep their local state. */}
+      <div id={contentId} className="pool-content kpc-stack" hidden={!open}>
         <div className="pool-fields">
-          {/* The base pool's type is fixed; its header tag shows it. */}
+          {/* The base pool's type is fixed; its header summary names it. */}
           {!isBase && (
             <Field label="Machine Type" wide className="pool-field-type">
               <MachineType
@@ -251,14 +316,127 @@ export default function PoolPanel({
             />
           </Field>
         </div>
-        <Disclosure
-          title="How This Pool Is Priced"
-          headerLevel="H5"
-          accessibleName={`How ${title} Is Priced`}
-        >
-          <Formula lines={formula} />
-        </Disclosure>
       </div>
+      <Toast message={toast} onClose={() => setToast(null)} />
     </section>
+  );
+}
+
+interface ToggleProps {
+  title: string;
+  open: boolean;
+  controls: string;
+  setOpen: (open: boolean) => void;
+}
+
+// The expand button of a Fiori panel, before the title. Agents open and close
+// the pool through the same disclosure primitive as How This Pool Is Priced.
+function PoolToggle({ title, open, controls, setOpen }: ToggleProps) {
+  const handle = usePrimitive(disclosure, {
+    open,
+    onOpenChange(next, details) {
+      if (typeof next !== 'boolean') return details.cancel();
+      setOpen(next);
+    },
+  });
+  const button = (
+    <UI5Button
+      className="pool-toggle"
+      design="Transparent"
+      icon={open ? 'slim-arrow-down' : 'slim-arrow-right'}
+      accessibleName={title}
+      tooltip={open ? 'Collapse' : 'Expand'}
+      accessibilityAttributes={{
+        expanded: open,
+        controls: controls as Lowercase<string>,
+      }}
+      onClick={() => handle.api.setOpen(!open, sourceOf())}
+    />
+  );
+  return usePart(
+    handle,
+    'root',
+    {},
+    { 'aria-label': title, render: button },
+    'div',
+  );
+}
+
+// The pool's charges drawn like the summary's cost flow, once there is more
+// than one to compare; a single band would only repeat the equation.
+function poolCostFlow(
+  pool: PoolCosts,
+  hours: number,
+  scenario: CostScenario,
+  conversionRate: number,
+  precision: CostFlowInput['precision'],
+): CostFlowInput | undefined {
+  const groups = poolCostLineGroups(pool, hours, scenario);
+  const lines = groups.flatMap((group) => group.lines);
+  if (lines.length < 2) return undefined;
+  const cu = lines.reduce((sum, line) => sum + line.cu, 0);
+  return {
+    groups,
+    totalCosts: { CU: cu, CC: cu * conversionRate },
+    conversionRate,
+    precision,
+  };
+}
+
+// The same answer as the summary's: a lead, the equation, then the diagrams:
+// the pool's cost flow and its range between its minimum and maximum.
+function PoolEquation({
+  id,
+  title,
+  view,
+  flow,
+}: {
+  id: string;
+  title: string;
+  view: ReturnType<typeof poolEquation>;
+  flow?: CostFlowInput;
+}) {
+  const { resources, compute, disk, range } = view;
+  return (
+    <>
+      <p className="summary-calc-lead">Each node provides {resources}.</p>
+      <Equation terms={compute} label="Compute" />
+      {disk && (
+        <section aria-labelledby={`${id}-disk-title`}>
+          <Title id={`${id}-disk-title`} level="H3" size="H6">
+            Extra Disk
+          </Title>
+          <Equation terms={disk} label="Extra disk" />
+        </section>
+      )}
+      {flow && (
+        <section aria-labelledby={`${id}-flow-title`}>
+          <Title id={`${id}-flow-title`} level="H3" size="H6">
+            Cost Flow
+          </Title>
+          <CostSankey detail="full" dense input={flow} />
+        </section>
+      )}
+      {range && (
+        <CostRangeBlock
+          id={`${id}-range`}
+          title="With Autoscaling"
+          aside={
+            <span className="cost-range-load">
+              Estimated load: {range.loadLabel}
+            </span>
+          }
+          track={range}
+          figures={range.options.map((option) => ({
+            ...option,
+            id: `${id}-range-${option.key}`,
+          }))}
+          selected={range.scenario}
+          legend={`${title} scenario`}
+          ariaLabel={`${title} cost range with autoscaling`}
+          readOnly
+        />
+      )}
+    </>
   );
 }

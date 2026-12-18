@@ -1,0 +1,43 @@
+.how-calculated {
+  flex: none;
+}
+
+.how-calculated-dialog {
+  width: min(44rem, 94vw);
+}
+
+/* The summary's answer adds the full cost flow under the equation. */
+.how-calculated-dialog--wide {
+  width: min(64rem, 94vw);
+}
+
+.how-calculated-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-4);
+  padding-block: 0.5rem;
+}
+
+/* Every answer reads the same way: a lead, the equation, then a diagram
+   under a small title. */
+.how-calculated-body > p,
+.how-calculated-body > section > :first-child {
+  margin: 0;
+}
+
+.how-calculated-body > section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+}
+
+.how-calculated-body .cost-range {
+  max-width: none;
+}
+
+/* The chart's overflow is clipped on both axes, so the last caption, which
+   sits below the bands, needs room of its own. */
+.how-calculated-dialog .cost-sankey {
+  padding-block: 0.5rem 1.5rem;
+  outline: none;
+}

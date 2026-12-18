@@ -267,6 +267,81 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
 });
 costLineGroupsAtom.debugLabel = 'costLineGroupsAtom';
 
+// One pool's charges in the summary's groups and colours, so its dialog draws
+// the same cost flow as the total's: compute (minimum and scale-out) and the
+// pool's extra disk, which is billed as storage.
+export function poolCostLineGroups(
+  pool: PoolCosts,
+  hours: number,
+  scenario: CostScenario,
+): CostLineGroup[] {
+  const { machine, scenarios } = pool;
+  const extraNodes = scenarios[scenario].nodes - scenarios.min.nodes;
+  const when = scenario === 'max' ? 'at maximum' : 'on average';
+  const step = BASE_STEP;
+  const nodeRate = perHour(
+    nodeHourlyRate(machine.VMSize.computeUnits, machine.machineType.multiple),
+    hours,
+  );
+  const diskBlocks = toBillableBlocks(machine.additionalVolumeGib);
+  const diskRate = perHour(NODE_VOLUME_BLOCK_HOURLY_RATE, hours);
+  const extra = formatNumber(extraNodes, Number.isInteger(extraNodes) ? 0 : 2);
+  const storageStep = BASE_STEP;
+  const lines = (group: CostLine[]) => group.filter(({ cu }) => cu > 1e-9);
+  return [
+    {
+      id: 'nodes-cost',
+      header: 'Compute',
+      color: CATEGORY_COLORS.nodes,
+      linkColor: linkShade('nodes', BASE_STEP),
+      lines: lines([
+        {
+          text: 'Minimum Nodes',
+          description: `${scenarios.min.nodes} × ${vmSizeLabel(machine)}`,
+          formula: `${plural(scenarios.min.nodes, 'node')} × ${nodeRate}`,
+          cu: scenarios.min.compute,
+          color: categoryShade('nodes', step),
+          linkColor: linkShade('nodes', step),
+        },
+        {
+          text: 'Scale-Out',
+          description: `+${extra} nodes ${when}`,
+          formula: `${extra} nodes ${when} × ${nodeRate}`,
+          cu: scenarios[scenario].compute - scenarios.min.compute,
+          color: categoryShade('nodes', scaleOutStep(step)),
+          linkColor: linkShade('nodes', scaleOutStep(step)),
+          scaleOut: true,
+        },
+      ]),
+    },
+    {
+      id: 'storage-cost',
+      header: 'Extra Disk',
+      color: CATEGORY_COLORS.storage,
+      linkColor: linkShade('storage', BASE_STEP),
+      lines: lines([
+        {
+          text: 'Extra Disk',
+          description: `${plural(diskBlocks, 'block')} per node`,
+          formula: `${plural(scenarios.min.nodes * diskBlocks, 'block')} × ${diskRate}`,
+          cu: scenarios.min.volume,
+          color: categoryShade('storage', storageStep),
+          linkColor: linkShade('storage', storageStep),
+        },
+        {
+          text: 'Disk Scale-Out',
+          description: 'Disks of the added nodes',
+          formula: `${formatNumber(extraNodes * diskBlocks, 2)} blocks ${when} × ${diskRate}`,
+          cu: scenarios[scenario].volume - scenarios.min.volume,
+          color: categoryShade('storage', scaleOutStep(storageStep)),
+          linkColor: linkShade('storage', scaleOutStep(storageStep)),
+          scaleOut: true,
+        },
+      ]),
+    },
+  ].filter((group) => group.lines.length > 0) as CostLineGroup[];
+}
+
 export const costLineCountAtom = atom((get) =>
   get(costLineGroupsAtom).reduce((count, { lines }) => count + lines.length, 0),
 );

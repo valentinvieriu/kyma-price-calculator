@@ -1,4 +1,4 @@
-import { ReactNode, useLayoutEffect, useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import {
   Card,
@@ -24,6 +24,7 @@ import HeaderKpi from '../../components/PageLayout/HeaderKpi';
 import PricingAssumptions from '../../components/Settings/PricingAssumptions';
 import FloorplanFrame from '../../components/PageLayout/FloorplanFrame';
 import Section from '../../components/common/Section';
+import Equation from '../../components/common/Equation';
 import LegalDisclaimer from '../../components/PageLayout/LegalDisclaimer';
 import { AssumptionsContent } from '../../components/PageLayout/AssumptionsPanel';
 import CostRange from '../../components/Summary/CostRange';
@@ -87,41 +88,13 @@ function Headline({ statement }: { statement: Statement }) {
   );
 }
 
-function Row({
-  operator,
-  label,
-  value,
-  result,
-}: {
-  operator?: string;
-  label: string;
-  value: ReactNode;
-  result?: boolean;
-}) {
-  return (
-    <div
-      className={`summary-calc-row${result ? ' summary-calc-row--result' : ''}`}
-    >
-      <span className="summary-calc-operator" aria-hidden="true">
-        {operator}
-      </span>
-      <span>{label}</span>
-      <span className="summary-calc-value">{value}</span>
-    </div>
-  );
-}
-
 // The total as a calculation.
 function StatementCalculation({ statement }: { statement: Statement }) {
   const { lead, rows } = calculationRows(statement);
   return (
     <>
       <p className="summary-calc-lead">{lead}</p>
-      <div className="summary-calc-rows">
-        {rows.map((row) => (
-          <Row key={row.label} {...row} />
-        ))}
-      </div>
+      <Equation terms={rows} label="Calculation" />
     </>
   );
 }

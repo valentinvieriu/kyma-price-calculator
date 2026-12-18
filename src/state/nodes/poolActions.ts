@@ -31,3 +31,17 @@ export const removePoolAtom = atom(null, (_get, set, id: string) => {
   set(additionalMachineSetupState, (prev) => prev.filter((m) => m.id !== id));
 });
 removePoolAtom.debugLabel = 'removePoolAtom';
+
+// Inserts a copy of the source pool under a new id, right after it; a copy of
+// the base pool becomes the first additional pool.
+export const clonePoolAtom = atom(
+  null,
+  (_get, set, { source, id }: { source: MachineSetup; id?: string }) => {
+    const copy = { ...source, id: id ?? crypto.randomUUID() };
+    set(additionalMachineSetupState, (prev) => {
+      const index = prev.findIndex((m) => m.id === source.id);
+      return [...prev.slice(0, index + 1), copy, ...prev.slice(index + 1)];
+    });
+  },
+);
+clonePoolAtom.debugLabel = 'clonePoolAtom';

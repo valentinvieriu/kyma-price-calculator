@@ -1,6 +1,30 @@
-/* KPI row in the Fiori header style: label, value, then detail. */
-.cluster-resources h4 {
-  margin-bottom: var(--ds-space-2);
+/* The cluster's totals under the pools: a canvas-coloured inset, so it reads
+   as information about the pool cards, with the figures in a row as a
+   tile's KPIs (label, value, then detail). */
+.cluster-resources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4) var(--ds-space-5);
+  border-radius: var(--kpc-inner-radius);
+  background: var(--ds-canvas);
+}
+
+.cluster-resources-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ds-space-1) var(--ds-space-4);
+}
+
+.cluster-resources-head h4 {
+  margin: 0;
+}
+
+.cluster-resources-caption {
+  font-size: var(--ds-size-small);
+  color: var(--ds-text-muted);
 }
 
 .cluster-resources dl {
@@ -13,6 +37,13 @@
 .cluster-stat {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+}
+
+/* A rule between the figures, as between a tile's KPIs. */
+.cluster-stat + .cluster-stat {
+  padding-inline-start: var(--ds-space-6);
+  border-inline-start: 1px solid var(--ds-rule);
 }
 
 .cluster-stat dt {
@@ -29,6 +60,7 @@
   font-size: var(--ds-size-h4);
   color: var(--ds-text);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .cluster-stat-detail {
@@ -44,5 +76,11 @@
 @container section (max-width: 36rem) {
   .cluster-resources dl {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Two per row: each row starts without a rule. */
+  .cluster-stat:nth-child(odd) {
+    padding-inline-start: 0;
+    border-inline-start: 0;
   }
 }

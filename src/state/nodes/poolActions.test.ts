@@ -5,7 +5,12 @@ import {
   additionalMachineSetupState,
   createMachineSetup,
 } from './machineSetupState';
-import { addPoolAtom, removePoolAtom, updatePoolAtom } from './poolActions';
+import {
+  addPoolAtom,
+  clonePoolAtom,
+  removePoolAtom,
+  updatePoolAtom,
+} from './poolActions';
 
 describe('pool actions', () => {
   test('adds a default worker pool with a fresh id', () => {
@@ -50,5 +55,30 @@ describe('pool actions', () => {
     ]);
     store.set(removePoolAtom, 'unknown');
     expect(store.get(additionalMachineSetupState)).toHaveLength(1);
+  });
+
+  test('clones a pool right after its source under a new id', () => {
+    const store = createStore();
+    const a = { ...createMachineSetup('a', 1), minAutoscaler: 4 };
+    const b = createMachineSetup('b', 1);
+    store.set(additionalMachineSetupState, [a, b]);
+    store.set(clonePoolAtom, { source: a, id: 'a2' });
+    expect(store.get(additionalMachineSetupState)).toEqual([
+      a,
+      { ...a, id: 'a2' },
+      b,
+    ]);
+  });
+
+  test('clones the base pool as the first additional pool', () => {
+    const store = createStore();
+    const b = createMachineSetup('b', 1);
+    store.set(additionalMachineSetupState, [b]);
+    const base = { ...createMachineSetup('base', 3), minAutoscaler: 5 };
+    store.set(clonePoolAtom, { source: base, id: 'copy' });
+    expect(store.get(additionalMachineSetupState)).toEqual([
+      { ...base, id: 'copy' },
+      b,
+    ]);
   });
 });

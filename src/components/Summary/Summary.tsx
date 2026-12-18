@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai';
-import { Card, Title } from '@ui5/webcomponents-react';
+import { Card } from '@ui5/webcomponents-react';
 import { canScaleAtom } from '../../state/costState';
 import { costPrecisionAtom } from '../../state/displaySettings';
 import {
@@ -10,9 +10,8 @@ import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodSta
 import { formatCU, formatCurrency, formatEstimate } from '../../utils/format';
 import HeaderKpi from '../PageLayout/HeaderKpi';
 import PricingAssumptions from '../Settings/PricingAssumptions';
-import CopyCuButton from './CopyCuButton';
 import { HERO_LABELS } from './heroLabels';
-import CostBar, { CostFlowAction } from './CostBar';
+import CostBar from './CostBar';
 import CalculationPanel from './CalculationPanel';
 import CostRange from './CostRange';
 import './Summary.css';
@@ -25,8 +24,8 @@ interface Props {
 }
 
 // The answer, beside the inputs: the total of the inspected scenario as the
-// hero, the range with autoscaling, then the math (where the cost goes and
-// how it is calculated). The card sticks beside the inputs; narrow screens
+// hero with how it is calculated one icon away, the range with autoscaling,
+// then where the cost goes. The card sticks beside the inputs; narrow screens
 // show the total in the footer, which carries the currency total's id there.
 export default function Summary({ onShowAssumptions, embedded }: Props) {
   const canScale = useAtomValue(canScaleAtom);
@@ -59,7 +58,12 @@ export default function Summary({ onShowAssumptions, embedded }: Props) {
               </span>
             </>
           }
-          captionAction={<CopyCuButton cu={totalCosts.CU} />}
+          valueAction={
+            <CalculationPanel
+              cu={totalCosts.CU}
+              onShowAssumptions={onShowAssumptions}
+            />
+          }
         >
           <PricingAssumptions />
         </HeaderKpi>
@@ -72,18 +76,7 @@ export default function Summary({ onShowAssumptions, embedded }: Props) {
         </section>
       )}
       <CostRange />
-      {/* The same heading as the guided estimate, so the side cards of both
-          modes look alike; a dialog has its own title. */}
-      {!embedded && (
-        <div className="summary-head">
-          <Title level="H2" size="H5">
-            Cost Breakdown
-          </Title>
-          <CostFlowAction />
-        </div>
-      )}
       <CostBar />
-      <CalculationPanel onShowAssumptions={onShowAssumptions} />
     </div>
   );
 

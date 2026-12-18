@@ -1,5 +1,7 @@
 import { useAtomValue } from 'jotai';
 import { clusterStatsAtom } from '../../state/nodes/clusterStats';
+import { additionalMachineSetupState } from '../../state/nodes/machineSetupState';
+import { formatCount } from '../../utils/format';
 import './ClusterResources.css';
 
 interface StatProps {
@@ -19,13 +21,27 @@ function Stat({ value, label, detail, critical }: StatProps) {
   );
 }
 
-// Totals across all worker node pools: what the whole cluster provides.
+// Totals across all worker node pools: what the whole cluster provides, as
+// the KPIs of a tile set in the canvas colour so it reads as a summary of the
+// pool cards above rather than another pool.
 export default function ClusterResources() {
   const stats = useAtomValue(clusterStatsAtom);
+  const pools = useAtomValue(additionalMachineSetupState).length + 1;
 
   return (
-    <section id="cluster-resources" className="cluster-resources">
-      <h4 className="section-subheading">Your Cluster</h4>
+    <section
+      id="cluster-resources"
+      className="cluster-resources"
+      aria-labelledby="cluster-resources-title"
+    >
+      <div className="cluster-resources-head">
+        <h4 id="cluster-resources-title" className="section-subheading">
+          Cluster Total
+        </h4>
+        <span className="cluster-resources-caption">
+          {pools === 1 ? '1 pool' : `${formatCount(pools)} pools`}
+        </span>
+      </div>
       <dl>
         {stats.map((stat) => (
           <Stat key={stat.label} {...stat} />
