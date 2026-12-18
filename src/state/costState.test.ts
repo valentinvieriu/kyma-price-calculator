@@ -169,10 +169,10 @@ describe('global modifiers', () => {
   });
 });
 
-describe('end-to-end scenario (mirrors tests/integration.test.js)', () => {
+describe('two worker pools with storage and Redis', () => {
   beforeEach(withoutLoad);
 
-  test('matches the cost shown at the end of the Cypress journey', () => {
+  test('accounts for each category in the monthly total', () => {
     store.set(baseMachineSetupState, {
       ...store.get(baseMachineSetupState),
       VMSize: generalPurpose.VMSizeOptions[1], // 4 CPU, CU 4

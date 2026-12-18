@@ -60,7 +60,7 @@ describe('configSnapshotAtom', () => {
     store.set(configSnapshotAtom, custom);
 
     expect(store.get(configSnapshotAtom)).toEqual(custom);
-    // Same scenario as the end-to-end test in costState.test.ts.
+    // Same two-pool estimate as the browser and cost state tests.
     expect(store.get(totalCostsAtom).CU).toBeCloseTo(8335.35, 10);
   });
 

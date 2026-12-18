@@ -6,7 +6,7 @@
 version: 2
 updates:
   - package-ecosystem: 'npm'
-    directories: ['/', '/tests'] # Location of package manifests
+    directory: '/'
     schedule:
       interval: 'weekly'
     groups:

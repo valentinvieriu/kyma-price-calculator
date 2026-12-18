@@ -51,11 +51,15 @@ Why three modes: visitors arrive with different questions. "What will my applica
 
 ## Run tests
 
-Use the following command to start the unit-tests for the cost calculations:
+Run the unit and component tests with `npm test`. For an end-to-end check, install Google Chrome with WebMCP support and run the following command from the project root.
 
 ```bash
-npm test
+npm run test:e2e
 ```
+
+This builds the app, starts a local preview on a free port, and runs four flows in isolated tabs in one headless Chrome session. The [browser tests](tests/webmcp.test.mjs) use the UI SDK tools available to agents to configure estimates, then check the results on screen. Playwright Core handles keyboard input, downloads and Reset. The preview and browser close automatically. No model key is needed.
+
+To skip the build and use a running dev server, run `E2E_BASE_URL=http://localhost:3000 node --test tests/webmcp.test.mjs`.
 
 ## Adjust Values
 

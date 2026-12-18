@@ -14,8 +14,7 @@ export default defineConfig({
     env: {
       browser: true,
     },
-    // tests/ holds the Cypress suite, which is a separate package.
-    ignorePatterns: ['build/**', 'tests/**'],
+    ignorePatterns: ['build/**'],
     options: {
       typeAware: true,
       typeCheck: true,
@@ -89,6 +88,7 @@ export default defineConfig({
   // Configuration for GH pages
   base: './',
   test: {
+    // The WebMCP smoke tests run in Chrome via node --test.
     exclude: ['tests', 'node_modules'],
     // Existing assertions are written in German number format.
     setupFiles: ['./src/test/setup.ts'],

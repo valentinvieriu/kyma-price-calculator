@@ -16,19 +16,18 @@ Guide for AI coding agents and contributors working on the **Kyma Cost Estimator
 
 ## Commands
 
-| Task                 | Command                                             |
-| -------------------- | --------------------------------------------------- |
-| Dev server           | `npm run dev`                                       |
-| Preview a build      | `npm run build && npm run preview` (port 3000)      |
-| Unit tests (Vitest)  | `npm test`                                          |
-| Look up a token      | `npm run tokens -- focus` · `npm run tokens -- gap` |
-| Type check           | `npm run typecheck`                                 |
-| Lint / format        | `npm run lint` · `npm run fmt`                      |
-| All checks           | `npm run check`                                     |
-| End-to-end (Cypress) | `cd tests && npm test`                              |
-| WebMCP in Chrome     | `cd tests && npm run test:webmcp`                   |
+| Task                | Command                                             |
+| ------------------- | --------------------------------------------------- |
+| Dev server          | `npm run dev`                                       |
+| Preview a build     | `npm run build && npm run preview` (port 3000)      |
+| Unit tests (Vitest) | `npm test`                                          |
+| Look up a token     | `npm run tokens -- focus` · `npm run tokens -- gap` |
+| Type check          | `npm run typecheck`                                 |
+| Lint / format       | `npm run lint` · `npm run fmt`                      |
+| All checks          | `npm run check`                                     |
+| End-to-end (WebMCP) | `npm run test:e2e`                                  |
 
-Run the narrowest check that covers your change, then run `npm run check` and `npm run typecheck` before finishing. For an app-wide change also run `npm test` and `npm run build`. If port 3000 is taken, use `npm run preview -- --port 4173 --strictPort` and set `CYPRESS_BASE_URL=http://localhost:4173` for the Cypress command.
+Run the narrowest check that covers your change, then run `npm run check` and `npm run typecheck` before finishing. For an app-wide change also run `npm test` and `npm run build`. The end-to-end command includes the build.
 
 ## Architecture
 
@@ -57,7 +56,9 @@ Reuse [Field](src/components/common/Field.tsx), [NumberInput](src/components/com
 
 ### Operate the estimator
 
-Run [the browser test](tests/webmcp.test.mjs) against a running dev server or preview with `cd tests && npm run test:webmcp`. It launches the installed Chrome with WebMCP enabled in an isolated session. Set `CYPRESS_BASE_URL=http://localhost:4173` for the alternate preview port.
+Run the [browser tests](tests/webmcp.test.mjs) from the root with `npm run test:e2e`. They build the app, start a temporary preview on a free port and share one installed Chrome with WebMCP enabled. Each flow has an isolated browser context. To reuse a running server, run `E2E_BASE_URL=http://localhost:3000 node --test tests/webmcp.test.mjs` with its URL.
+
+Drive supported edits through the registered tools using current control names and option labels. Let a missing control, choice or action fail the test. Check the returned estimate against the visible total. Use direct browser input for keyboard behaviour and manual actions such as Reset and downloads.
 
 After mount, discover `snapshot`, `query` and `act` in a WebMCP browser on development or production builds. Use the browser's tool names. No model key or backend is needed. Start at `#mode=advanced` with the default Steady load. The example uses `c38` for **Running time presets**. Substitute the current ref and option value in each request.
 
