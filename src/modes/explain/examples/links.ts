@@ -31,7 +31,11 @@ export function exampleTexts(example: ExplainExample): PayloadTexts {
       (usage === undefined ? '' : toText(usage)),
     config:
       ('configText' in example ? example.configText : undefined) ??
-      (config === undefined ? '' : toText(config)),
+      ('sends' in example && example.sends !== undefined
+        ? toText(example.sends)
+        : config === undefined
+          ? ''
+          : toText(config)),
   };
 }
 
@@ -64,8 +68,16 @@ export function explainHash({ usage, config }: PayloadTexts): string {
   });
 }
 
+// Most examples open in Explain; an estimate to edit opens in Advanced.
 export const exampleHash = (example: ExplainExample) =>
-  explainHash(exampleTexts(example));
+  example.group === 'edit'
+    ? buildHash({
+        mode: 'advanced',
+        usage: null,
+        config: encodePayload(exampleTexts(example).config),
+        guide: null,
+      })
+    : explainHash(exampleTexts(example));
 
 // The address of this app with another hash.
 export function appUrl(hash: string): string {

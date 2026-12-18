@@ -3,11 +3,15 @@ import { Title } from '@ui5/webcomponents-react';
 import { Label } from '@ui5/webcomponents-react/Label';
 import Button from '../../ui/actions/Button';
 import HintToggle from './HintToggle';
+import KindBadge from './KindBadge';
+import type { KindIdentity } from '../../state/breakdown/kindIdentity';
 import './ItemGroup.css';
 
 interface GroupProps {
   id: string;
   title: string;
+  // Icon and chart colour of the kind, before the title.
+  identity: KindIdentity;
   // How the items are used, e.g. "Attached to one node at a time".
   summary: string;
   // Behind an info button next to the title.
@@ -37,6 +41,7 @@ interface GroupProps {
 export function ItemGroup({
   id,
   title,
+  identity,
   summary,
   description,
   cost,
@@ -56,6 +61,7 @@ export function ItemGroup({
   return (
     <section id={id} className="item-group" aria-labelledby={titleId}>
       <div className="item-group-header">
+        <KindBadge icon={identity.icon} color={identity.color} />
         <div className="item-group-text">
           <span className="item-group-title">
             <Title id={titleId} level="H4" size="H6">

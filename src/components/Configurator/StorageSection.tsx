@@ -34,6 +34,7 @@ import { costPrecisionAtom } from '../../state/displaySettings';
 import scrollToElement from '../../utils/scrollTo';
 import HelpLink from '../common/HelpLink';
 import { ItemGroup, ItemList, ItemRow } from '../common/ItemGroup';
+import { STORAGE_IDENTITY } from '../../state/breakdown/kindIdentity';
 import NumberInput from '../common/NumberInput';
 import Section from '../common/Section';
 import StatSummary from '../common/StatSummary';
@@ -158,6 +159,7 @@ function StorageKindGroup({
     <ItemGroup
       id={`${idPrefix}s`}
       title={title}
+      identity={STORAGE_IDENTITY[kind]}
       summary={usage}
       description={description}
       cost={items.length > 1 ? money(subtotal) : undefined}

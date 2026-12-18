@@ -22,6 +22,7 @@ import { applyConversionRateState } from '../../state/additionalConfig/applyConv
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import { totalCostsAtom } from '../../state/costState';
 import { dateFormat, formatNumber } from '../../utils/format';
+import { redisInstanceLabel } from '../../state/additionalConfig/redisTiers';
 import { parseIsoDate, periodDays, UsageStatementV1 } from './usageStatement';
 
 // What Explain shows, whether it comes from an estimate or from a bill.
@@ -160,13 +161,14 @@ export function usageToStatement(usage: UsageStatementV1): Statement {
   ].filter(({ cu }) => cu > 0);
 
   const redisLines = redis
-    .map(({ tier, hours }): CostLine => {
+    .map(({ tier, hours }, index): CostLine => {
       const { storageGib } = config.RedisCosts.Tiers.find(
         ({ key }) => key === tier,
       )!;
       const blocks = storageGib / STORAGE_BLOCK_SIZE_GIB;
       return {
-        text: 'Redis',
+        // Numbered like the caches of an estimate once there are several.
+        text: redisInstanceLabel(index, redis.length),
         description: `${tier} · ${storageGib} GiB`,
         formula: `${formatNumber(hours)} hours × ${formatNumber(blocks, 2)} blocks × ${block}`,
         cu: hours * blocks * STORAGE_BLOCK_HOURLY_RATE,

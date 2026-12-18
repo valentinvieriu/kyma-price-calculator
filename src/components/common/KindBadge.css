@@ -1,0 +1,35 @@
+/* A Fiori avatar-like square: the chart colour fills it, the icon is drawn
+   in the contrast colour the theme uses on chart fills. */
+.kind-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--kpc-inner-radius);
+  background: var(--kind-color);
+}
+
+.kind-badge ui5-icon {
+  color: var(--sapContent_ContrastIconColor);
+}
+
+.kind-badge--regular {
+  width: 2rem;
+  height: 2rem;
+}
+
+.kind-badge--regular ui5-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.kind-badge--small {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--kpc-bar-radius);
+}
+
+.kind-badge--small ui5-icon {
+  width: 0.75rem;
+  height: 0.75rem;
+}

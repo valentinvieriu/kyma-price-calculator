@@ -146,3 +146,11 @@
 .stat-summary-legend-detail {
   color: var(--ds-text-muted);
 }
+
+/* A resource's icon in the tile label, muted like the label it leads. */
+.stat-tile-glyph {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--ds-text-muted);
+}

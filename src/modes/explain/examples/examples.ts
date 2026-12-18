@@ -12,12 +12,13 @@ import type { UsageStatementV1 } from '../usageStatement';
 // total is the sum the calculator computes, unless the example is about a
 // difference. To add one, see docs/explain-links.md.
 
-export type ExampleGroup = 'bill' | 'pair' | 'estimate' | 'refused';
+export type ExampleGroup = 'bill' | 'pair' | 'estimate' | 'edit' | 'refused';
 
 export const EXAMPLE_GROUPS: { id: ExampleGroup; title: string }[] = [
   { id: 'bill', title: 'Bills' },
   { id: 'pair', title: 'Bills with Configuration' },
   { id: 'estimate', title: 'Estimates' },
+  { id: 'edit', title: 'Estimates to Edit in Advanced' },
   { id: 'refused', title: 'Refused Links' },
 ];
 
@@ -54,6 +55,17 @@ export interface PairExample extends ExampleBase {
 
 export interface EstimateExample extends ExampleBase {
   group: 'estimate';
+  // The configuration as the page reads it.
+  config: ConfigSnapshot;
+  // What the link carries instead, when that is an older version the page
+  // upgrades on reading.
+  sends?: unknown;
+}
+
+// A configuration that opens in Advanced, to try editing it, for example the
+// item lists of storage and services.
+export interface EditExample extends ExampleBase {
+  group: 'edit';
   config: ConfigSnapshot;
 }
 
@@ -74,6 +86,7 @@ export type ExplainExample =
   | BillExample
   | PairExample
   | EstimateExample
+  | EditExample
   | RefusedExample;
 
 // What the page says when a configuration cannot be decoded (urlSync).
@@ -401,6 +414,34 @@ export const EXAMPLES: ExplainExample[] = [
 
   // ---- Bills with Configuration ----
   {
+    id: 'bill-two-caches',
+    group: 'bill',
+    title: 'Bill with Two Redis Caches',
+    exercises:
+      'One cache all month and a second one from the 17th: a line per cache, numbered, each priced by its tier and hours.',
+    usage: {
+      v: 1,
+      runtime: { name: 'shop-eu20', region: 'eu20' },
+      period: october,
+      nodes: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '4 CPU - 16GiB RAM',
+          hours: 2232,
+          pool: 'Base Pool',
+        },
+      ],
+      storage: { standard: 2232 },
+      redis: [
+        { tier: 'Standard1', hours: 744 },
+        { tier: 'Standard2', hours: 360 },
+      ],
+      // 1071.36 nodes + 44.64 volumes + 84.63 + 81.90 Redis
+      chargedCU: 1282.53,
+    },
+    charge: 'matches',
+  },
+  {
     id: 'pair-at-minimum',
     group: 'pair',
     title: 'Bill at the Configured Minimum',
@@ -513,6 +554,204 @@ export const EXAMPLES: ExplainExample[] = [
   },
 
   // ---- Refused Links ----
+  {
+    id: 'estimate-many-items',
+    group: 'estimate',
+    title: 'Every Volume Is Billed on Its Own',
+    exercises:
+      'Four volumes, two shares, three snapshots and three Redis caches: each item rounds up to blocks on its own, so 172 GiB of volumes bill 8 blocks, not 6.',
+    config: {
+      v: 2,
+      pools: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '4 CPU - 16GiB RAM',
+          autoscaling: false,
+          nodes: 3,
+          maxNodes: 3,
+          extraVolumeGib: 0,
+          loadPercent: 0,
+        },
+      ],
+      // Volumes 1 + 1 + 2 + 4 blocks, shares 1 + 7, snapshots 1 + 1 + 1.
+      storage: {
+        volumes: [16, 16, 40, 100],
+        shares: [10, 200],
+        snapshots: [8, 8, 8],
+      },
+      redis: ['Standard1', 'Standard1', 'Premium1'],
+      hoursPerMonth: 720,
+      conversionRate: 1,
+    },
+  },
+  {
+    id: 'estimate-daily-snapshots',
+    group: 'estimate',
+    title: 'A Week of Daily Snapshots',
+    exercises:
+      'One volume with seven retained snapshots: more items than a formula lists one by one, so it gives their total blocks.',
+    config: {
+      v: 2,
+      pools: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '2 CPU - 8GiB RAM',
+          autoscaling: true,
+          nodes: 3,
+          maxNodes: 6,
+          extraVolumeGib: 0,
+          loadPercent: 10,
+        },
+      ],
+      storage: {
+        volumes: [64],
+        shares: [],
+        snapshots: [64, 64, 64, 64, 64, 64, 64],
+      },
+      redis: [],
+      hoursPerMonth: 720,
+      conversionRate: 1,
+    },
+  },
+  {
+    id: 'estimate-version-1',
+    group: 'estimate',
+    title: 'Link from Before Item Lists',
+    exercises:
+      'A version 1 configuration with one total per storage kind and one Redis tier: read as one item each, at the same price, and written back as version 2.',
+    // standardGib included the cluster's own free 32 GiB.
+    sends: {
+      pools: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '4 CPU - 16GiB RAM',
+          autoscaling: false,
+          nodes: 3,
+          maxNodes: 3,
+          extraVolumeGib: 0,
+          loadPercent: 0,
+        },
+      ],
+      storage: { standardGib: 160, nfsGib: 64, snapshotGib: 0 },
+      redisTier: 'Standard1',
+      hoursPerMonth: 720,
+      conversionRate: 1,
+    },
+    config: {
+      v: 2,
+      pools: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '4 CPU - 16GiB RAM',
+          autoscaling: false,
+          nodes: 3,
+          maxNodes: 3,
+          extraVolumeGib: 0,
+          loadPercent: 0,
+        },
+      ],
+      storage: { volumes: [128], shares: [64], snapshots: [] },
+      redis: ['Standard1'],
+      hoursPerMonth: 720,
+      conversionRate: 1,
+    },
+  },
+  {
+    id: 'edit-shop',
+    group: 'edit',
+    title: 'Online Shop with a Volume per Service',
+    exercises:
+      'Three services with a database volume each, a shared media store, nightly snapshots and a session cache: change a size, add or remove a row.',
+    config: {
+      v: 2,
+      pools: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '4 CPU - 16GiB RAM',
+          autoscaling: true,
+          nodes: 3,
+          maxNodes: 6,
+          extraVolumeGib: 0,
+          loadPercent: 12,
+        },
+      ],
+      storage: {
+        volumes: [20, 20, 50],
+        shares: [100],
+        snapshots: [20, 20, 50],
+      },
+      redis: ['Standard1'],
+      hoursPerMonth: 720,
+      conversionRate: 1,
+    },
+  },
+  {
+    id: 'edit-data-platform',
+    group: 'edit',
+    title: 'Data Platform with Several of Everything',
+    exercises:
+      'Two pools, six volumes, two shares, four snapshots and two Redis caches: numbered rows, card subtotals and the Storage Total split.',
+    config: {
+      v: 2,
+      pools: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '8 CPU - 32GiB RAM',
+          autoscaling: true,
+          nodes: 3,
+          maxNodes: 10,
+          extraVolumeGib: 32,
+          loadPercent: 25,
+        },
+        {
+          machineType: 'Memory Intensive',
+          vmSize: '8 CPU - 64GiB RAM',
+          autoscaling: false,
+          nodes: 2,
+          maxNodes: 2,
+          extraVolumeGib: 64,
+          loadPercent: 0,
+        },
+      ],
+      storage: {
+        volumes: [256, 256, 128, 64, 33, 1],
+        shares: [500, 200],
+        snapshots: [256, 256, 128, 64],
+      },
+      redis: ['Standard2', 'Premium1'],
+      hoursPerMonth: 720,
+      conversionRate: 0.9,
+    },
+  },
+  {
+    id: 'edit-item-limit',
+    group: 'edit',
+    title: 'One Volume Below the Limit',
+    exercises:
+      'Nineteen volumes of 8 GiB: Add Volume adds the twentieth, then turns off and says why.',
+    config: {
+      v: 2,
+      pools: [
+        {
+          machineType: 'General Purpose',
+          vmSize: '2 CPU - 8GiB RAM',
+          autoscaling: false,
+          nodes: 3,
+          maxNodes: 3,
+          extraVolumeGib: 0,
+          loadPercent: 0,
+        },
+      ],
+      storage: {
+        volumes: Array(19).fill(8),
+        shares: [],
+        snapshots: [],
+      },
+      redis: [],
+      hoursPerMonth: 720,
+      conversionRate: 1,
+    },
+  },
   {
     id: 'refused-cut-short',
     group: 'refused',

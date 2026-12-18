@@ -1,5 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { StatLegendItem, SummaryStat } from '../../state/summaryStat';
+import KindBadge from './KindBadge';
+import { Icon } from '@ui5/webcomponents-react/Icon';
 import './StatSummary.css';
 
 interface StatSummaryProps {
@@ -17,6 +19,8 @@ function Stat({
   detail,
   critical,
   color,
+  icon,
+  glyph,
   parts,
 }: SummaryStat) {
   return (
@@ -25,7 +29,15 @@ function Stat({
       style={color ? ({ '--stat-color': color } as CSSProperties) : undefined}
     >
       <dt>
-        {color && <span className="stat-tile-swatch" aria-hidden="true" />}
+        {color &&
+          (icon ? (
+            <KindBadge icon={icon} color={color} size="small" />
+          ) : (
+            <span className="stat-tile-swatch" aria-hidden="true" />
+          ))}
+        {glyph && (
+          <Icon name={glyph} mode="Decorative" className="stat-tile-glyph" />
+        )}
         {label}
       </dt>
       <dd className="stat-tile-value">

@@ -22,6 +22,7 @@ import Section from '../common/Section';
 import scrollToElement from '../../utils/scrollTo';
 import ClusterResources from './ClusterResources';
 import PoolPanel from './PoolPanel';
+import { poolColor } from '../../state/nodes/clusterStats';
 
 export default function NodePoolsSection() {
   const setBase = useSetAtom(baseMachineSetupState);
@@ -81,6 +82,7 @@ export default function NodePoolsSection() {
         id="base-pool"
         title="Base Pool"
         pool={basePool}
+        color={poolColor(0, additional.length + 1)}
         showCost={additional.length > 0}
         updateMachine={setBase}
         onClone={() => clone(basePool.machine)}
@@ -91,6 +93,7 @@ export default function NodePoolsSection() {
           id={`machine-setup-${index}`}
           title={`Additional Pool ${index + 1}`}
           pool={additionalPools[index]}
+          color={poolColor(index + 1, additional.length + 1)}
           updateMachine={update}
           onClone={() => clone(machine)}
           onRemove={() => remove(machine.id)}

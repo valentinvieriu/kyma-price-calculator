@@ -13,7 +13,7 @@
    column the rows use for Remove. */
 .item-group-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7rem var(--item-action-col);
+  grid-template-columns: auto minmax(0, 1fr) 7rem var(--item-action-col);
   align-items: center;
   gap: var(--ds-space-3);
   padding: var(--ds-space-2) var(--ds-space-4);
@@ -144,7 +144,7 @@
 @container section (max-width: 40rem) {
   /* The row costs move to the right edge; the header's follows them. */
   .item-group-header {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
 
   .item-row {

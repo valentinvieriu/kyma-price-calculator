@@ -14,6 +14,7 @@ function carries(example: ExplainExample): string {
   if (example.group === 'bill') return 'Usage statement';
   if (example.group === 'pair') return 'Usage statement, configuration';
   if (example.group === 'estimate') return 'Configuration';
+  if (example.group === 'edit') return 'Configuration, opens in Advanced';
   const parts = [
     example.usageText !== undefined && 'Statement that is not JSON',
     example.usage !== undefined && 'Usage statement',

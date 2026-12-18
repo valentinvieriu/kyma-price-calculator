@@ -44,6 +44,8 @@ import Equation from '../common/Equation';
 import HelpLink from '../common/HelpLink';
 import NumberInput from '../common/NumberInput';
 import LoadProfileField from './LoadProfileField';
+import KindBadge from '../common/KindBadge';
+import { POOL_ICON } from '../../state/breakdown/kindIdentity';
 import './PoolPanel.css';
 
 const machineTypes = config.nodeConfig.MachineTypes.map(({ value }) => ({
@@ -67,6 +69,8 @@ interface Props {
   onRemove?: () => void;
   // Off while the pool is the only one: its cost is the section's subtotal.
   showCost?: boolean;
+  // The pool's colour in the cost flow and Cluster Total.
+  color: string;
 }
 
 export default function PoolPanel({
@@ -77,6 +81,7 @@ export default function PoolPanel({
   onClone,
   onRemove,
   showCost = true,
+  color,
 }: Props) {
   // Collapsing only tidies the page, so it stays local and is not shared.
   const [open, setOpen] = useState(true);
@@ -140,6 +145,7 @@ export default function PoolPanel({
           controls={contentId}
           setOpen={setOpen}
         />
+        <KindBadge icon={POOL_ICON} color={color} />
         <div className="pool-header-text">
           <Title id={`${id}-title`} level="H4" size="H6">
             {title}

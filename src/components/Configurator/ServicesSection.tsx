@@ -24,6 +24,7 @@ import { formatCurrency } from '../../utils/format';
 import scrollToElement from '../../utils/scrollTo';
 import HelpLink from '../common/HelpLink';
 import { ItemGroup, ItemList, ItemRow } from '../common/ItemGroup';
+import { REDIS_IDENTITY } from '../../state/breakdown/kindIdentity';
 import Section from '../common/Section';
 
 const ADD_ID = 'redis-add';
@@ -81,6 +82,7 @@ export default function ServicesSection() {
       <ItemGroup
         id="redis-caches"
         title="Redis Cache Provisioned by Kyma (Legacy)"
+        identity={REDIS_IDENTITY}
         summary="One row per cache, billed by its tier"
         description={
           <>

@@ -36,8 +36,8 @@
    with a shared minimum width, so totals line up from pool to pool. */
 .pool-header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(7rem, auto) auto;
-  grid-template-areas: 'toggle text cost menu';
+  grid-template-columns: auto auto minmax(0, 1fr) minmax(7rem, auto) auto;
+  grid-template-areas: 'toggle badge text cost menu';
   align-items: center;
   gap: var(--ds-space-3);
   min-width: 0;
@@ -48,6 +48,10 @@
 
 .pool-header > .pool-toggle {
   grid-area: toggle;
+}
+
+.pool-header > .kind-badge {
+  grid-area: badge;
 }
 
 .pool-header-text {
@@ -87,8 +91,8 @@
 /* In a narrow card the cost drops under the summary, still right-aligned. */
 @container section (max-width: 30rem) {
   .pool-header {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'toggle text menu' '. cost cost';
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'toggle badge text menu' '. . cost cost';
   }
 }
 

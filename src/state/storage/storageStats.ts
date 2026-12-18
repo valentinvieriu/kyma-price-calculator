@@ -1,7 +1,6 @@
 import { atom } from 'jotai';
 import { FREE_STORAGE_GIB } from '../../calculatorFunctions/storageCosts/storageRowView';
-import { categoryShade } from '../breakdown/categoryColors';
-import { poolStep } from '../breakdown/costLines';
+import { STORAGE_IDENTITY } from '../breakdown/kindIdentity';
 import {
   type CostPrecision,
   formatAverage,
@@ -51,7 +50,7 @@ export function storageStats(
 ): SummaryStat[] {
   const total = KINDS.reduce((sum, [key]) => sum + amounts[key].cu, 0);
 
-  return KINDS.map(([key, label, noun], index) => {
+  return KINDS.map(([key, label, noun]) => {
     const { cu, gib, items } = amounts[key];
     const share = total > 0 ? cu / total : 0;
     // The share bar already shows the split; a percentage of the storage
@@ -75,7 +74,7 @@ export function storageStats(
         key === 'nodeDisk' ? formatAverage(gib, precision) : formatNumber(gib),
       unit: 'GiB',
       detail: cost ?? note ?? 'none',
-      color: categoryShade('storage', poolStep(index, KINDS.length)),
+      ...STORAGE_IDENTITY[key],
       share,
     };
   });

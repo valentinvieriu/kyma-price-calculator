@@ -13,6 +13,7 @@ import { costPrecisionAtom } from '../displaySettings';
 import { CostScenario, machineSetupsAtom, poolCostsAtom } from '../costState';
 import { effectiveScenarioAtom } from '../scenarioState';
 import { categoryShade } from '../breakdown/categoryColors';
+import { RESOURCE_ICONS } from '../breakdown/kindIdentity';
 import { EXTRA_DISK_COLOR, poolName, poolStep } from '../breakdown/costLines';
 import { StatLegendItem, StatPart, SummaryStat } from '../summaryStat';
 import { MachineSetup } from './machineSetupState';
@@ -95,6 +96,7 @@ export function clusterStats(
   return [
     {
       label: 'Nodes',
+      glyph: RESOURCE_ICONS.nodes,
       value: value(nodes),
       detail: critical
         ? `over the ${formatNumber(nodeLimit)} node limit`
@@ -104,12 +106,14 @@ export function clusterStats(
     },
     {
       label: 'vCPU',
+      glyph: RESOURCE_ICONS.vcpu,
       value: value(vcpus),
       detail: range(min.vcpus, max.vcpus),
       parts: parts((node) => node.vcpus, max.vcpus),
     },
     {
       label: 'RAM',
+      glyph: RESOURCE_ICONS.ram,
       value: value(memory),
       unit: 'GiB',
       detail: range(min.memoryGib, max.memoryGib),
@@ -117,6 +121,7 @@ export function clusterStats(
     },
     {
       label: 'Disk',
+      glyph: RESOURCE_ICONS.disk,
       value: value(disk),
       unit: 'GiB',
       detail:

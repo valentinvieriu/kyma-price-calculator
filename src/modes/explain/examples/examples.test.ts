@@ -71,7 +71,9 @@ describe('the examples', () => {
     (_, example) => {
       const store = open(example);
       const refused = example.group === 'refused';
-      expect(store.get(modeAtom)).toBe('explain');
+      expect(store.get(modeAtom)).toBe(
+        example.group === 'edit' ? 'advanced' : 'explain',
+      );
       expect({
         problem: store.get(linkProblemAtom),
         details: store.get(linkProblemDetailsAtom),
@@ -167,10 +169,29 @@ describe('estimates', () => {
     (_, example) => {
       const check = checkConfig(exampleTexts(example).config);
       if (!check?.ok) throw new Error(`refused: ${JSON.stringify(check)}`);
-      expect(check.adjusted).toEqual([]);
+      // An older version is upgraded on reading, so the builder lists what
+      // changed; a current one is read exactly as written.
+      expect(check.adjusted.length > 0).toBe(example.sends !== undefined);
       expect(check.snapshot).toEqual(example.config);
       expect(check.totalCU).toBeGreaterThan(0);
       expect(open(example).get(configSnapshotAtom)).toEqual(example.config);
+    },
+  );
+});
+
+describe('estimates to edit', () => {
+  test.each(ofGroup('edit').map((e) => [e.id, e] as const))(
+    '%s opens in Advanced as it is written',
+    (_, example) => {
+      // Advanced is the default mode, so its link names only the config.
+      expect(exampleHash(example)).toMatch(/^#config=/);
+      const check = checkConfig(exampleTexts(example).config);
+      if (!check?.ok) throw new Error(`refused: ${JSON.stringify(check)}`);
+      expect(check.adjusted).toEqual([]);
+      const store = open(example);
+      expect(store.get(modeAtom)).toBe('advanced');
+      expect(store.get(linkProblemAtom)).toBeNull();
+      expect(store.get(configSnapshotAtom)).toEqual(example.config);
     },
   );
 });
