@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vite-plus/test';
 import { poolResources } from '../../calculatorFunctions/resources/calculateResources';
 import { createMachineSetup } from './machineSetupState';
 import {
-  includedDiskGib,
+  nodeDiskText,
   nodeResourcesLine,
   resourceSummary,
 } from './poolResourceText';
@@ -33,7 +33,24 @@ describe('pool resource text', () => {
     );
   });
 
-  test('exposes the included disk', () => {
-    expect(includedDiskGib(createMachineSetup('a', 3))).toBe(80);
+  test('per-node totals use the requested extra disk even when billing rounds up', () => {
+    const machine = createMachineSetup('a', 3);
+    expect(nodeDiskText(machine)).toEqual({
+      included: '80 GiB',
+      note: 'No extra charge',
+      total: '80 GiB per node',
+    });
+    expect(nodeDiskText({ ...machine, additionalVolumeGib: 64 })).toMatchObject(
+      {
+        note: '+ 80 GiB included',
+        total: '144 GiB per node',
+      },
+    );
+    expect(nodeDiskText({ ...machine, additionalVolumeGib: 33 })).toMatchObject(
+      {
+        note: 'Billed as 64 GiB (2 blocks)',
+        total: '113 GiB per node',
+      },
+    );
   });
 });

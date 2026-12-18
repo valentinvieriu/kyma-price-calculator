@@ -69,8 +69,8 @@ export default function NodePoolsSection() {
       title="Worker Node Pools"
       description={
         <>
-          Billed per node and hour by VM size. The base pool runs General
-          Purpose machines; add a pool for other machine types.{' '}
+          VM size sets the hourly rate per node. Add a pool to use another
+          machine type.{' '}
           <HelpLink docKey="worker-node-pools">
             About worker node pools
           </HelpLink>

@@ -8,15 +8,6 @@
   overflow: clip;
 }
 
-.pool-content {
-  padding: var(--ds-space-4);
-}
-
-/* kpc-stack sets a display, which would override the hidden attribute. */
-.pool-content[hidden] {
-  display: none;
-}
-
 /* Collapsed, the header row is the whole card. */
 .pool--collapsed .pool-header {
   border-bottom: none;
@@ -88,11 +79,26 @@
   white-space: nowrap;
 }
 
-/* In a narrow card the cost drops under the summary, still right-aligned. */
+/* Give the title a full row on phones, then pair the summary and price. */
 @container section (max-width: 30rem) {
   .pool-header {
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    grid-template-areas: 'toggle badge text menu' '. . cost cost';
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'toggle badge text text menu' 'summary summary summary cost cost';
+    gap: var(--ds-space-1) var(--ds-gap-inline);
+    padding-inline: var(--ds-space-3);
+  }
+
+  .pool-header-text {
+    display: contents;
+  }
+
+  .pool-header-text ui5-title {
+    grid-area: text;
+  }
+
+  .pool-header-summary {
+    grid-area: summary;
+    text-wrap: pretty;
   }
 }
 
@@ -102,62 +108,194 @@
   color: var(--ds-text-muted);
 }
 
-.pool-fields {
+.pool-fields:not([hidden]) {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: var(--ds-gap-stack) var(--kpc-col-gap);
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  gap: var(--ds-space-3);
 }
 
-/* The pool follows its card's width (see Section.css). Segmented controls
-   stay on their own rows until two columns fit, so VM Size and Scaling can
-   share one. */
-@container section (min-width: 30rem) {
-  .pool-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .pool-fields > .pool-field-scaling {
-    grid-column: auto;
-  }
+.pool-fields > .field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ds-space-1) var(--ds-space-4);
 }
 
-/* Wide: four columns. An additional pool starts with its machine type on a
-   row of its own (three full names need the width); then every pool reads
-   size | scaling, and nodes (| max | load) | disk. 48rem leaves each column
-   about 11rem, enough for a node count with its unit. */
-@container section (min-width: 48rem) {
-  .pool-fields {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+.pool-fields .kpc-select,
+.pool-node-counts ui5-step-input {
+  width: 100%;
+}
+
+.pool-fields .field-note,
+.pool-node-counts {
+  font: inherit;
+  color: var(--ds-text-muted);
+  text-wrap: pretty;
+}
+
+.pool-node-counts {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  column-gap: var(--ds-gap-inline);
+}
+
+.pool-node-counts span {
+  text-align: center;
+}
+
+.pool-range-start {
+  display: none;
+}
+
+@container section (width < 37rem) {
+  .pool-fields:not([hidden]) {
+    padding-inline: var(--ds-space-3);
   }
 
-  .pool-fields > .pool-field-type {
+  .pool-fields .field:has(.pool-machine-type) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .pool-machine-type {
+    justify-self: end;
+  }
+
+  .pool-fields .vm-size-select {
     grid-column: 1 / -1;
   }
 
-  .pool-fields > .pool-field-size,
-  .pool-fields > .pool-field-scaling {
-    grid-column: span 2;
+  .pool-fields .field-note {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--ds-space-1) var(--ds-gap-inline);
+    font-size: var(--ds-size-small);
   }
 
-  /* Leave room for the unit next to each input. */
-  .pool-fields ui5-step-input {
-    width: 8rem;
+  .pool-fields > .pool-nodes {
+    grid-template-columns: 1fr auto;
+  }
+
+  .pool-nodes .field-note {
+    grid-area: 1 / 2;
+  }
+
+  .pool-node-counts {
+    grid-column: 1 / -1;
   }
 }
 
-.pool-machine-type,
-.pool-scaling-mode {
-  width: 100%;
+/* The Horizon step input needs 8rem even when its host is narrower. */
+@container section (width < 20rem) {
+  .pool-node-counts {
+    column-gap: var(--ds-space-1);
+  }
 }
 
-.vm-size-select,
-.load-profile-select {
-  width: 100%;
+@container section (width < 19rem) {
+  .pool-node-counts {
+    grid-template-columns: auto 1fr;
+  }
+
+  .pool-node-counts span {
+    display: block;
+    text-align: start;
+    text-transform: capitalize;
+  }
 }
 
-.load-profile-description {
-  overflow-wrap: anywhere;
-  font-family: var(--ds-font);
-  font-size: var(--ds-size-small);
-  color: var(--ds-text-muted);
+@container section (19rem <= width < 37rem) {
+  .pool-fields .pool-load-custom {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--ds-gap-inline);
+  }
+
+  .pool-load-custom .field-label,
+  .pool-load-custom .kpc-select,
+  .pool-load-custom .field-hint {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The middle gap holds “to” or GiB. Keep the second control wide enough
+   for the largest VM size and reserve the last column for each result. */
+@container section (min-width: 37rem) {
+  .pool-machine-type {
+    padding-inline-start: var(--ds-space-2);
+  }
+
+  .pool-fields > .field {
+    --pool-controls: [choice] minmax(11rem, 12.25rem) 2.75rem [detail] 12.25rem
+      [suffix] 1.75rem [result] minmax(7rem, 1fr);
+    grid-template-columns: var(--pool-controls);
+    column-gap: 0;
+  }
+
+  .pool-fields .field-label {
+    grid-column: 1 / -1;
+  }
+
+  .pool-fields .vm-size-select {
+    grid-column: detail;
+  }
+
+  .pool-node-counts,
+  .pool-fields > .field > .number-input,
+  .pool-fields .field-note {
+    display: grid;
+    grid-template-columns: subgrid;
+    column-gap: 0;
+    align-items: center;
+  }
+
+  .pool-node-counts {
+    grid-column: choice / suffix;
+  }
+
+  .pool-fields > .field > .number-input {
+    grid-column: choice / detail;
+    justify-items: center;
+  }
+
+  .pool-fields .number-input ui5-step-input {
+    width: 100%;
+  }
+
+  .pool-fields > .pool-load-custom > .number-input {
+    grid-column: detail / result;
+  }
+
+  .pool-fields .field-note {
+    grid-column: detail / -1;
+  }
+
+  .pool-fields .field-note > :last-child,
+  .pool-fields .pool-nodes .field-note,
+  .pool-fields .pool-load-custom .field-note {
+    grid-column: result;
+  }
+
+  .pool-fields .field-hint {
+    grid-column: choice / -1;
+  }
+}
+
+@container section (min-width: 44rem) {
+  .pool-fields:not([hidden]) {
+    gap: var(--ds-space-1);
+  }
+
+  .pool-fields > .field {
+    grid-template-columns: 7rem var(--pool-controls);
+  }
+
+  .pool-fields .field-label {
+    grid-column: 1;
+    display: grid;
+    grid-template-columns: 1fr 2rem;
+    justify-items: end;
+    padding-inline-end: var(--ds-gap-inline);
+  }
 }

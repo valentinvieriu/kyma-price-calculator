@@ -42,6 +42,7 @@ interface Props {
   snapStep?: number;
   decimals?: number;
   unit?: string;
+  centered?: boolean;
   accessibleName?: string;
 }
 
@@ -56,6 +57,7 @@ export default function NumberInput({
   snapStep = step,
   decimals = 0,
   unit,
+  centered = false,
   accessibleName,
 }: Props) {
   const field = useField(id);
@@ -68,13 +70,17 @@ export default function NumberInput({
   const control = useRef<StepInputDomRef>(null);
   const focused = useRef(false);
   useLayoutEffect(() => {
-    if (editor.key > 0 && focused.current) {
-      void renderFinished().then(() => {
-        if (document.activeElement === document.body)
-          void control.current?.focus();
-      });
-    }
-  }, [editor.key]);
+    const restoreFocus = editor.key > 0 && focused.current;
+    if (!centered && !restoreFocus) return;
+    void renderFinished().then(() => {
+      // UI5 creates the Input host after the StepInput. Only its public focus
+      // target controls text alignment between the two step buttons.
+      const input = control.current?.getFocusDomRef();
+      if (input && centered) input.style.textAlign = 'center';
+      if (restoreFocus && document.activeElement === document.body)
+        void control.current?.focus();
+    });
+  }, [centered, editor.key]);
 
   const range = { min, max, step: snapStep };
   const handle = usePrimitive(numberInput, {

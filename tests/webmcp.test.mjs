@@ -23,6 +23,7 @@ after(async () => {
 });
 
 const preset = 'Running time presets';
+const vmSize = 'Base Pool VM Size';
 const load = 'Base Pool Estimated Load';
 // Guided puts the data on one volume; Advanced adds rows with Add.
 const storage = 'Persistent Volume 1 Size';
@@ -38,9 +39,9 @@ async function calculator(t, mode = 'advanced') {
   const call = (name, input = {}) => page.webmcp.callTool(name, input);
   const snapshot = () => call('snapshot');
 
-  async function discover(label = load) {
+  async function discover(label = vmSize) {
     await page
-      .getByRole(label === load ? 'combobox' : 'listbox', { name: label })
+      .getByRole(label === vmSize ? 'combobox' : 'listbox', { name: label })
       .waitFor();
     const tools = await page.webmcp.tools();
     assert.deepEqual(tools.map((tool) => tool.name).toSorted(), [
@@ -104,7 +105,7 @@ async function calculator(t, mode = 'advanced') {
   }
 
   await page.goto(mode === 'home' ? '/' : '/#mode=' + mode);
-  await discover(mode === 'advanced' ? load : 'Starting point');
+  await discover(mode === 'advanced' ? vmSize : 'Starting point');
   return {
     page,
     discover,
@@ -294,12 +295,12 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await resources.getByText('min 440 · max').waitFor();
     assert.equal(await page.locator('.cluster-machine').count(), 0);
 
-    await set('Base Pool VM Size', '4 vCPU · 16 GiB RAM');
+    await set(vmSize, '4 vCPU · 16 GiB RAM');
     await set('Base Pool Minimum Nodes', 10);
     await set('Base Pool Extra Disk per Node', 64);
     await set('Additional Pool 1 Machine Type', 'Compute Optimized');
     await set('Additional Pool 1 VM Size', '8 vCPU · 16 GiB RAM');
-    await set('Additional Pool 1 Nodes', 5);
+    await set('Additional Pool 1 Minimum Nodes', 5);
     // Each Add renders a row; its control is then queried by name.
     await press('Add Persistent Volume');
     await page.getByLabel(storage).first().waitFor();
@@ -338,6 +339,58 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await set('Price per CU', 0.8);
     await setOpen('Settings', false);
     await total('778', 'month', '622');
+  });
+
+  await test('A phone keeps machine size and load in sync with the pool', async (t) => {
+    const { page, discover, set, find, press, snapshot, total } =
+      await calculator(t);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await press('Add Pool');
+    const type = 'Additional Pool 1 Machine Type';
+    const machineType = page.getByRole('combobox', { name: type });
+    await machineType.press('End');
+    await t.waitFor(async () =>
+      assert.equal((await find(type)).value, 'Memory Intensive'),
+    );
+    await set('Additional Pool 1 VM Size', '8 vCPU · 64 GiB RAM');
+    const min = 'Additional Pool 1 Minimum Nodes';
+    const max = 'Additional Pool 1 Maximum Nodes';
+    const minimum = page.getByRole('textbox', { name: min });
+    await minimum.press('ArrowUp');
+    await t.waitFor(async () => assert.equal(await minimum.inputValue(), '2'));
+    await minimum.press('Enter');
+    await t.waitFor(async () => assert.equal((await find(max)).value, 2));
+    assert.equal((await find(min)).value, 2);
+    await set(max, 4);
+    const maximum = page.getByRole('textbox', { name: max });
+    await t.waitFor(async () =>
+      assert.equal(
+        await maximum.evaluate((input) => getComputedStyle(input).textAlign),
+        'center',
+      ),
+    );
+    const notes = page.locator('#machine-setup-0 .field-note');
+    await notes.filter({ hasText: 'Autoscaling' }).waitFor();
+    await notes.filter({ hasText: '720 h at 2 nodes' }).waitFor();
+    await set('Additional Pool 1 Estimated Load', 'Daily peaks');
+    const edited = (await find('Current estimate')).value;
+    await set(max, 2);
+    assert.ok(
+      !(await snapshot()).some(
+        (entry) => entry.label === 'Additional Pool 1 Estimated Load',
+      ),
+    );
+    await notes.filter({ hasText: 'Fixed size' }).waitFor();
+    await page.reload();
+    await discover();
+    assert.equal((await find(min)).value, 2);
+    assert.equal((await find(max)).value, 2);
+    await set(max, 4);
+    assert.equal((await find('Additional Pool 1 Estimated Load')).value, '12');
+    assert.equal((await find('Current estimate')).value, edited);
+    await set(max, 2);
+    await press('Cost Breakdown');
+    await total('2,160', 'month', '2,160', page.locator('#cost-summary'));
   });
 
   await test('Settings persist without rounding the estimate or the shared configuration', async (t) => {

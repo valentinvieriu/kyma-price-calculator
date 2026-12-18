@@ -17,9 +17,8 @@ export interface VMSize {
 export interface MachineSetup {
   id: string;
   machineType: MachineType;
-  // Whether the pool may scale out. A fixed-size pool always has
-  // maxAutoscaler === minAutoscaler; an autoscaling one may still have no
-  // headroom yet (max equal to min) while the user is editing it.
+  // Kept for shared links. Older links can carry true with equal bounds.
+  // Use canScaleOut for the effective mode.
   autoscaling: boolean;
   minAutoscaler: number;
   // Upper bound the autoscaler may add nodes up to, never below the minimum.

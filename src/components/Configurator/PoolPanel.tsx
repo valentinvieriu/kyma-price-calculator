@@ -9,7 +9,6 @@ import Toast from '../../ui/overlays/Toast';
 import { disclosure } from '../../ui/overlays/openPrimitive';
 import { copyText } from '../../utils/clipboard';
 import { poolParameterText } from '../../state/nodes/poolParameters';
-import SegmentedChoice from '../../ui/fields/SegmentedChoice';
 import Select from '../../ui/fields/Select';
 import HowCalculated from '../common/HowCalculated';
 import { CostRangeBlock } from '../Summary/CostRange';
@@ -17,29 +16,32 @@ import CostSankey from '../Summary/CostSankey';
 import { poolCostLineGroups } from '../../state/breakdown/costLines';
 import { CostFlowInput } from '../../state/breakdown/costFlow';
 import config from '../../config.json';
-import { MachineSetup } from '../../state/nodes/machineSetupState';
+import {
+  canScaleOut,
+  type MachineSetup,
+} from '../../state/nodes/machineSetupState';
 import { CostScenario, PoolCosts } from '../../state/costState';
 import { effectiveScenarioAtom } from '../../state/scenarioState';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
-import { REQUESTED_SIZE_STEP_GIB } from '../../calculatorFunctions/storageCosts/storageBlocks';
-import billedSizeNote from '../../calculatorFunctions/storageCosts/billedSizeNote';
+import {
+  REQUESTED_SIZE_STEP_GIB,
+  STORAGE_BLOCK_SIZE_GIB,
+} from '../../calculatorFunctions/storageCosts/storageBlocks';
 import { poolEquation } from '../../state/nodes/poolEquation';
 import { poolHeaderView } from '../../state/nodes/poolHeaderView';
 import { SCENARIO_NAMES } from '../../state/nodes/scenarioNames';
-import { includedDiskGib } from '../../state/nodes/poolResourceText';
+import { nodeDiskText } from '../../state/nodes/poolResourceText';
 import {
-  maxToRemember,
   withMachineType,
+  withMaxNodes,
   withMinNodes,
-  withScalingMode,
   withVMSize,
 } from '../../state/nodes/poolTransitions';
 import { vmSizeOptions } from '../../state/nodes/vmSizeOptions';
-import { formatCurrency } from '../../utils/format';
+import { formatCurrency, formatNumber } from '../../utils/format';
 import { costPrecisionAtom } from '../../state/displaySettings';
 import Field from '../common/Field';
-import useMediaQuery from '../common/useMediaQuery';
 import Equation from '../common/Equation';
 import HelpLink from '../common/HelpLink';
 import NumberInput from '../common/NumberInput';
@@ -52,10 +54,6 @@ const machineTypes = config.nodeConfig.MachineTypes.map(({ value }) => ({
   value,
   label: value,
 }));
-const scalingModes = [
-  { value: 'fixed', label: 'Fixed Size' },
-  { value: 'autoscaling', label: 'Autoscaling' },
-] as const;
 const { AutoScalerMin, AutoScalerMax, AdditionalNodeVolume } =
   config.nodeConfig;
 
@@ -87,33 +85,16 @@ export default function PoolPanel({
   const [open, setOpen] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const { machine, scenarios } = pool;
-  const phone = useMediaQuery('(max-width: 600px)');
-  const MachineType = phone ? Select : SegmentedChoice;
   const isBase = !onRemove;
   const hours = useAtomValue(timeConsumptionState);
   const conversionRate = useAtomValue(applyConversionRateState);
   const precision = useAtomValue(costPrecisionAtom);
   const scenario = useAtomValue(effectiveScenarioAtom);
-  const percent = machine.loadPercent;
-  // Autoscaling is the user's choice; whether it has room to scale out is
-  // what decides the costs shown.
-  const { autoscaling } = machine;
-  const scalingMode = autoscaling ? 'autoscaling' : 'fixed';
-  const nodesLabel = autoscaling ? 'Minimum Nodes' : 'Nodes';
-  // The maximum from before switching to fixed size, so switching back to
-  // autoscaling restores it without forcing re-entry.
-  const [savedMax, setSavedMax] = useState<number | null>(null);
   const update = (changes: Partial<MachineSetup>) =>
     updateMachine({ ...machine, ...changes });
-  const setScalingMode = (mode: 'fixed' | 'autoscaling') => {
-    if (mode === 'fixed') setSavedMax(maxToRemember(machine, savedMax));
-    updateMachine(
-      withScalingMode(machine, mode, { isBase, previousMax: savedMax }),
-    );
-  };
-
+  const canScale = canScaleOut(machine);
   const header = poolHeaderView(pool, scenario, precision);
-  const canScale = Boolean(header.range);
+  const disk = nodeDiskText(machine);
   const equation = poolEquation(
     pool,
     hours,
@@ -150,11 +131,9 @@ export default function PoolPanel({
           <Title id={`${id}-title`} level="H4" size="H6">
             {title}
           </Title>
-          {/* Machine types are VM families, not categories to tell apart at a
-              glance, so the type leads the summary as plain text instead of a
-              tag. Fiori keeps colour for status. */}
           <span className="pool-header-summary">
-            {header.machineType} · {header.summary}
+            {!open && `${header.machineType} · `}
+            {header.summary}
           </span>
         </div>
         {/* The answer to how the price is reached sits right after it, the
@@ -206,122 +185,109 @@ export default function PoolPanel({
         </div>
       </div>
       {/* Hidden rather than unmounted, so fields keep their local state. */}
-      <div id={contentId} className="pool-content kpc-stack" hidden={!open}>
-        <div className="pool-fields">
-          {/* The base pool's type is fixed; its header summary names it. */}
-          {!isBase && (
-            <Field label="Machine Type" wide className="pool-field-type">
-              <MachineType
-                id={`${id}-machine-type`}
-                className="pool-machine-type"
-                accessibleName={`${title} Machine Type`}
-                options={machineTypes}
-                value={machine.machineType.value}
-                onChange={(next) =>
-                  updateMachine(withMachineType(machine, next))
-                }
-              />
-            </Field>
-          )}
-
-          <Field
-            label="VM Size"
-            htmlFor={`${id}-vm-size`}
-            className="pool-field-size"
-          >
+      <div id={contentId} className="pool-fields" hidden={!open}>
+        <Field
+          label="Machine"
+          htmlFor={isBase ? `${id}-vm-size` : `${id}-machine-type`}
+        >
+          {isBase ? (
+            <span className="pool-machine-type">{header.machineType}</span>
+          ) : (
             <Select
-              id={`${id}-vm-size`}
-              className="vm-size-select"
-              accessibleName={`${title} VM Size`}
-              options={vmSizeOptions(machine.machineType)}
-              value={machine.VMSize.value}
-              onChange={(value) => updateMachine(withVMSize(machine, value))}
+              id={`${id}-machine-type`}
+              accessibleName={`${title} Machine Type`}
+              options={machineTypes}
+              value={machine.machineType.value}
+              onChange={(next) => updateMachine(withMachineType(machine, next))}
             />
-          </Field>
+          )}
+          <Select
+            id={`${id}-vm-size`}
+            className="vm-size-select"
+            accessibleName={`${title} VM Size`}
+            options={vmSizeOptions(machine.machineType)}
+            value={machine.VMSize.value}
+            onChange={(value) => updateMachine(withVMSize(machine, value))}
+          />
+        </Field>
 
-          <Field label="Scaling" wide className="pool-field-scaling">
-            <SegmentedChoice
-              id={`${id}-scaling-mode`}
-              className="pool-scaling-mode"
-              accessibleName={`${title} Scaling Mode`}
-              options={scalingModes}
-              value={scalingMode}
-              onChange={setScalingMode}
-            />
-          </Field>
-
-          <Field label={nodesLabel} htmlFor={`${id}-nodes`}>
+        <Field
+          label="Nodes"
+          htmlFor={`${id}-nodes`}
+          className="pool-nodes"
+          note={canScale ? 'Autoscaling' : 'Fixed size'}
+        >
+          <div className="pool-node-counts">
+            <span className="pool-range-start">From</span>
             <NumberInput
               id={`${id}-nodes`}
-              accessibleName={`${title} ${nodesLabel}`}
+              centered
+              accessibleName={`${title} Minimum Nodes`}
               value={machine.minAutoscaler}
               setValue={(min) => updateMachine(withMinNodes(machine, min))}
               min={isBase ? AutoScalerMin.Min : AutoScalerMin.MinWorkerNodes}
               max={AutoScalerMin.Max}
               step={AutoScalerMin.Step}
-              unit="nodes"
             />
-          </Field>
-
-          {autoscaling && (
-            <Field label="Maximum Nodes" htmlFor={`${id}-max-nodes`}>
-              <NumberInput
-                id={`${id}-max-nodes`}
-                accessibleName={`${title} Maximum Nodes`}
-                value={machine.maxAutoscaler}
-                setValue={(maxAutoscaler) => update({ maxAutoscaler })}
-                min={machine.minAutoscaler}
-                max={AutoScalerMax.Max}
-                step={AutoScalerMax.Step}
-                unit="nodes"
-              />
-            </Field>
-          )}
-
-          {/* A fixed-size pool has no load to estimate. Load follows the node
-              counts it scales between, ahead of the disk, for tab order and
-              for the wide grid. */}
-          {autoscaling && (
-            <LoadProfileField
-              id={id}
-              poolTitle={title}
-              percent={percent}
-              hours={hours}
-              setPercent={(loadPercent) => update({ loadPercent })}
-            />
-          )}
-
-          <Field
-            label="Extra Disk per Node"
-            hintSubject={`${title} Extra Disk per Node`}
-            htmlFor={`${id}-volume`}
-            hint={
-              <>
-                For container images and logs beyond the included{' '}
-                {includedDiskGib(machine)} GiB. Application data goes in
-                Storage.{' '}
-                <HelpLink docKey="additional-volume">
-                  About additional node disk
-                </HelpLink>
-              </>
-            }
-            note={billedSizeNote(machine.additionalVolumeGib)}
-          >
+            <span>to</span>
             <NumberInput
-              id={`${id}-volume`}
-              accessibleName={`${title} Extra Disk per Node`}
-              value={machine.additionalVolumeGib}
-              setValue={(additionalVolumeGib) =>
-                update({ additionalVolumeGib })
-              }
-              min={AdditionalNodeVolume.Min}
-              max={AdditionalNodeVolume.Max}
-              step={AdditionalNodeVolume.Step}
-              snapStep={REQUESTED_SIZE_STEP_GIB}
-              unit="GiB"
+              id={`${id}-max-nodes`}
+              centered
+              accessibleName={`${title} Maximum Nodes`}
+              value={machine.maxAutoscaler}
+              setValue={(max) => updateMachine(withMaxNodes(machine, max))}
+              min={machine.minAutoscaler}
+              max={AutoScalerMax.Max}
+              step={AutoScalerMax.Step}
             />
-          </Field>
-        </div>
+          </div>
+        </Field>
+
+        <LoadProfileField
+          id={id}
+          poolTitle={title}
+          machine={machine}
+          hours={hours}
+          setPercent={(loadPercent) => update({ loadPercent })}
+        />
+
+        <Field
+          label="Extra Disk"
+          hintSubject={`${title} Extra Disk per Node`}
+          htmlFor={`${id}-volume`}
+          hint={
+            <>
+              Each node includes {disk.included} for container images and logs.
+              Enter {formatNumber(AdditionalNodeVolume.Min)}–
+              {formatNumber(AdditionalNodeVolume.Max)} GiB of extra disk per
+              node. Billing rounds extra disk up to whole{' '}
+              {formatNumber(STORAGE_BLOCK_SIZE_GIB)} GiB blocks. Use Storage for
+              application data.{' '}
+              <HelpLink docKey="additional-volume">
+                About additional node disk
+              </HelpLink>
+            </>
+          }
+          note={
+            <>
+              <span>{disk.note}</span>
+              <span>{disk.total}</span>
+            </>
+          }
+        >
+          <NumberInput
+            id={`${id}-volume`}
+            centered
+            accessibleName={`${title} Extra Disk per Node`}
+            value={machine.additionalVolumeGib}
+            setValue={(additionalVolumeGib) => update({ additionalVolumeGib })}
+            min={AdditionalNodeVolume.Min}
+            max={AdditionalNodeVolume.Max}
+            step={AdditionalNodeVolume.Step}
+            snapStep={REQUESTED_SIZE_STEP_GIB}
+            unit="GiB"
+          />
+        </Field>
       </div>
       <Toast message={toast} onClose={() => setToast(null)} />
     </section>

@@ -8,7 +8,11 @@ import {
   loadProfile,
 } from '../../state/nodes/loadProfiles';
 import { costPrecisionAtom } from '../../state/displaySettings';
-import { formatAverage } from '../../utils/format';
+import {
+  canScaleOut,
+  type MachineSetup,
+} from '../../state/nodes/machineSetupState';
+import { formatAverage, formatNumber, plural } from '../../utils/format';
 import Field from '../common/Field';
 import NumberInput from '../common/NumberInput';
 
@@ -19,7 +23,7 @@ const options = [
     label,
     description,
     value: String(percent),
-    additionalText: `${percent} %`,
+    additionalText: `${formatNumber(percent)} %`,
   })),
   { value: CUSTOM, label: 'Custom' },
 ];
@@ -27,7 +31,7 @@ const options = [
 interface Props {
   id: string;
   poolTitle: string;
-  percent: number;
+  machine: MachineSetup;
   hours: number;
   setPercent: (percent: number) => void;
 }
@@ -35,33 +39,55 @@ interface Props {
 export default function LoadProfileField({
   id,
   poolTitle,
-  percent,
+  machine,
   hours,
   setPercent,
 }: Props) {
+  const { loadPercent: percent, minAutoscaler, maxAutoscaler } = machine;
   // A custom share can match a preset. Keep editing it until a preset is
   // chosen or a different share arrives from Reset, Undo or a shared link.
   const [customShare, setCustomShare] = useState<number | null>(null);
   if (customShare !== null && customShare !== percent) setCustomShare(null);
+  const precision = useAtomValue(costPrecisionAtom);
+  if (!canScaleOut(machine)) return null;
+
   const profile = loadProfile(percent);
   const isCustom = customShare === percent || !profile;
-  const atMax = formatAverage(
-    hoursAtMax(hours, percent),
-    useAtomValue(costPrecisionAtom),
-  );
+  const atMax = formatAverage(hoursAtMax(hours, percent), precision);
   const label = `${poolTitle} Estimated Load`;
+  const result =
+    !isCustom && percent === 0
+      ? `${formatNumber(hours)} h at ${plural(minAutoscaler, 'node')}`
+      : `${atMax} h at ${plural(maxAutoscaler, 'node')}`;
 
   return (
     <Field
-      label="Estimated Load"
+      label="Load"
+      className={isCustom ? 'pool-load-custom' : undefined}
       htmlFor={`${id}-load`}
       hintSubject={label}
-      hint="How long the pool runs at its maximum. Billing counts node-hours, so this share sets the estimate between the minimum and the maximum."
-      note={`${atMax} of ${hours} h at maximum`}
+      hint={
+        <>
+          {!isCustom && `${profile.description}. `}
+          The percentage sets how much time the pool spends at its maximum. The
+          estimate uses the minimum for the remaining hours.
+        </>
+      }
+      note={
+        <>
+          {!isCustom && (
+            <span>
+              {percent === 0
+                ? 'At minimum'
+                : `${formatNumber(percent)} % at maximum`}
+            </span>
+          )}
+          <span>{result}</span>
+        </>
+      }
     >
       <Select
         id={`${id}-load`}
-        className="load-profile-select"
         accessibleName={label}
         options={options}
         value={isCustom ? CUSTOM : String(percent)}
@@ -70,9 +96,10 @@ export default function LoadProfileField({
           if (value !== CUSTOM) setPercent(Number(value));
         }}
       />
-      {isCustom ? (
+      {isCustom && (
         <NumberInput
           id={`${id}-load-percent`}
+          centered
           value={percent}
           setValue={(next) => {
             setCustomShare(next);
@@ -81,11 +108,9 @@ export default function LoadProfileField({
           min={TimeAtMax.Min}
           max={TimeAtMax.Max}
           step={TimeAtMax.Step}
-          unit="% at maximum"
+          unit="%"
           accessibleName={`${poolTitle} Share of Time at Maximum`}
         />
-      ) : (
-        <span className="load-profile-description">{profile.description}</span>
       )}
     </Field>
   );

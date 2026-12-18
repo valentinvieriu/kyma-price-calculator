@@ -161,14 +161,22 @@ test('adding a pool focuses its machine type and removing another keeps its edit
   const store = openPage();
   const press = { ref: 'Add Pool', action: 'press' };
   expect(await agent.act({ steps: [press] })).toMatchObject({ ok: true });
-  await waitFor(() => {
-    expect(document.activeElement?.textContent).toBe('General Purpose');
-    expect(
-      document.activeElement
-        ?.closest('[aria-label]')
-        ?.getAttribute('aria-label'),
-    ).toBe('Additional Pool 1 Machine Type');
-  });
+  const type = screen.getByLabelText<SelectDomRef>(
+    'Additional Pool 1 Machine Type',
+  );
+  await waitFor(() => expect(document.activeElement).toBe(type));
+  expect(type.selectedOption?.textContent).toBe('General Purpose');
+  await user.keyboard('{ArrowDown}');
+  await waitFor(() =>
+    expect(store.get(configSnapshotAtom).pools[1]).toMatchObject({
+      machineType: 'Compute Optimized',
+      vmSize: '2 CPU - 4GiB RAM',
+    }),
+  );
+  expect(
+    agent.snapshot().find((item) => item.label === 'Additional Pool 1 VM Size')
+      ?.value,
+  ).toBe('2 CPU - 4GiB RAM');
   await user.click(screen.getByLabelText('Add Pool'));
   const result = await agent.act({
     steps: [
@@ -202,6 +210,57 @@ test('adding a pool focuses its machine type and removing another keeps its edit
     screen.getByLabelText<SelectDomRef>('Additional Pool 1 VM Size')
       .selectedOption?.textContent,
   ).toContain('4 vCPU');
+});
+
+test('the node range controls scaling and keeps the load when fixed', async () => {
+  const store = openPage();
+  const min = 'Base Pool Minimum Nodes';
+  const max = 'Base Pool Maximum Nodes';
+  const load = 'Base Pool Estimated Load';
+  const set = async (ref: string, value: string | number) => {
+    const result = await agent.act({
+      steps: [{ ref, action: 'setValue', args: [value] }],
+    });
+    expect(result.ok).toBe(true);
+  };
+  expect(screen.getByText('720 h at 3 nodes')).toBeTruthy();
+  await set(max, 10);
+  await set(load, '60');
+  expect(screen.getByText('60 % at maximum')).toBeTruthy();
+  expect(screen.getByText('432 h at 10 nodes')).toBeTruthy();
+  await set(load, 'custom');
+  await set('Base Pool Share of Time at Maximum', 25);
+  expect(screen.getByText('180 h at 10 nodes')).toBeTruthy();
+
+  await set(max, 3);
+  expect(screen.getByText('Fixed size')).toBeTruthy();
+  expect(screen.queryByLabelText(load)).toBeNull();
+  expect(agent.snapshot().some((item) => item.label === load)).toBe(false);
+  await set(min, 4);
+  expect(agent.snapshot().find((item) => item.label === max)).toMatchObject({
+    value: 4,
+    min: 4,
+  });
+  expect(store.get(configSnapshotAtom).pools[0]).toMatchObject({
+    nodes: 4,
+    maxNodes: 4,
+    autoscaling: false,
+    loadPercent: 25,
+  });
+
+  await set(max, 8);
+  expect(screen.getByText('Autoscaling')).toBeTruthy();
+  expect(screen.getByText('180 h at 8 nodes')).toBeTruthy();
+  await set('Base Pool Share of Time at Maximum', 30);
+  await set(min, 8);
+  expect(screen.queryByLabelText(load)).toBeNull();
+  expect(screen.getByLabelText(max)).toBeTruthy();
+  expect(screen.getByLabelText('Base Pool Extra Disk per Node')).toBeTruthy();
+  await set(max, 9);
+  expect(screen.getByText('216 h at 9 nodes')).toBeTruthy();
+  expect(agent.snapshot().find((item) => item.label === load)?.value).toBe(
+    'custom',
+  );
 });
 
 test('a pool clones after itself and collapses without losing its fields', async () => {
