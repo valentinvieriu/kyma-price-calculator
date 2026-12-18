@@ -140,7 +140,8 @@ function poolLines(
       const when = scenario === 'max' ? 'at maximum' : 'on average';
       lines.push({
         text: `${poolName(index)} Scale-Out`,
-        shortText: `${poolName(index)} Scale-Out`,
+        shortText:
+          index === 0 ? 'Base Pool Scale-Out' : `Pool ${index} Scale-Out`,
         description: `+${formattedExtra} nodes ${when}`,
         formula: `${formattedExtra} nodes ${when} × ${rate}`,
         cu: active.compute - min.compute,
@@ -265,3 +266,8 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
   ];
 });
 costLineGroupsAtom.debugLabel = 'costLineGroupsAtom';
+
+export const costLineCountAtom = atom((get) =>
+  get(costLineGroupsAtom).reduce((count, { lines }) => count + lines.length, 0),
+);
+costLineCountAtom.debugLabel = 'costLineCountAtom';

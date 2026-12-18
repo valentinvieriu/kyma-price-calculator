@@ -121,7 +121,7 @@ context('Running hours', () => {
     cy.stepInputText('hours-input').should('have.value', '168');
   });
 
-  it('can be set from the total with a preset', () => {
+  it('shows the preset hours in the expanded calculation', () => {
     cy.visit('/#mode=advanced');
 
     cy.selectOption('base-pool-load', 'Daily peaks');
@@ -129,6 +129,11 @@ context('Running hours', () => {
 
     // 5.04 nodes on average (daily peaks) × 0.36 CU/h × 168 h
     cy.get('#total-cost .value').contains('304,82');
+    cy.get('#cost-summary').should('not.contain', '168 h');
+    cy.get('#cost-summary ui5-panel[header-text="How This Is Calculated"]')
+      .shadow()
+      .contains('How This Is Calculated')
+      .click();
     cy.get('#cost-summary').contains('168 h');
     cy.stepInputText('hours-input').should('have.value', '168');
   });

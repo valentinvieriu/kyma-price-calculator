@@ -12,18 +12,6 @@
   border-top: 1px solid var(--ds-rule);
 }
 
-/* The documentation link sits right under the calculation, without a rule of
-   its own. */
-.summary-body > .summary-help {
-  border-top: 0;
-  padding-top: var(--ds-space-2);
-  padding-bottom: 0.75rem;
-  font-size: var(--ds-size-small);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-}
-
 /* The hero and the range read as one answer: no rule between them. */
 .summary-body > .summary-hero {
   padding: 1rem 0 1rem;
@@ -107,11 +95,9 @@
   background: var(--dot-color);
 }
 
-/* Keep the period and rate readable when the panel header is narrow. */
-.summary-body > .summary-calculation {
-  display: grid;
-  gap: var(--ds-space-1);
-  padding-top: var(--ds-space-3);
+.summary-help {
+  padding-top: var(--ds-space-2);
+  column-gap: var(--ds-gap-stack);
 }
 
 .summary-calc-lead {
@@ -287,9 +273,17 @@
   border-top: 0;
 }
 
-/* The heading row opens the breakdown and the rows belong to it: one rule
-   above the pair, none between. */
+/* Keep the heading and breakdown together. The chart already reserves
+   space above and below its captions. */
 .summary-body > .summary-head + .summary-composition {
   border-top: 0;
-  padding-top: 0.5rem;
+  padding-top: var(--ds-space-2);
+}
+
+.summary-body > .summary-composition:has(> .cost-sankey) {
+  padding-block: 0;
+}
+
+.summary-body > .summary-composition + .disclosure {
+  border-top: 0;
 }

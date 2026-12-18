@@ -183,7 +183,13 @@ Use [GuidedChoice](src/modes/simple/GuidedChoice.tsx) for `list` (load profiles 
 
 [Pool actions](src/state/nodes/poolActions.ts) preserve pool identity. Add Pool focuses the new pool. Give its controls distinct names and derive available VM sizes from its machine type. Re-query options after changing it.
 
-[CostRange](src/components/Summary/CostRange.tsx) uses [SegmentedChoice](src/ui/fields/SegmentedChoice.tsx) for **Autoscaling scenario**. Keep the [UI5 segments](https://ui5.github.io/webcomponents/components/SegmentedButton/) short. Centre each price below its segment and include the amount in its accessible name and agent label. Activation or `setValue` updates `selectedScenarioAtom`, the total, rows and flow together. This inspection ends on leaving Advanced. With multiple charge lines, **Cost Flow** opens a large chart on wide screens. On narrow screens **Cost Breakdown** opens the rows and scenario choices. Keep Share and Reset together, merged into **More Actions** on phones. [Reset and Undo](src/modes/advanced/advancedActions.ts) preserve browser history.
+[CostRange](src/components/Summary/CostRange.tsx) uses [SegmentedChoice](src/ui/fields/SegmentedChoice.tsx) for **Autoscaling scenario**. Keep the [UI5 segments](https://ui5.github.io/webcomponents/components/SegmentedButton/) short. Centre each price below its segment and include the amount in its accessible name and agent label. Activation or `setValue` updates `selectedScenarioAtom`, the total and the breakdown together. This inspection ends on leaving Advanced.
+
+[Cost Breakdown](src/components/Summary/CostBar.tsx) shows category rows for one or two charges. At three or more charges, the compact flow replaces the rows. Count billed lines in the selected scenario, including separate pools and scale-out within a category. Each charge flows into its category, which shows the share, price and CU. Keep the category figures available to screen readers. On wide screens **Cost Flow** opens the full chart from two charges onward. On narrow screens **Cost Breakdown** opens the same adaptive breakdown and scenario choices in one dialog.
+
+End the card and the phone breakdown with one [How This Is Calculated](src/components/Summary/CalculationPanel.tsx) disclosure. Show running hours and the conversion rate in the equation. Keep **SAP Metering Guide** and **Assumptions and Notes** with that equation. The period and total stay visible at the top.
+
+Keep Share and Reset together, merged into **More Actions** on phones. [Reset and Undo](src/modes/advanced/advancedActions.ts) preserve browser history.
 
 ### Explain and Examples
 

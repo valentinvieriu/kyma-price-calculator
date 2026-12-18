@@ -2,7 +2,13 @@
 import type { MenuItemDomRef } from '@ui5/webcomponents-react/MenuItem';
 import type { SelectDomRef } from '@ui5/webcomponents-react/Select';
 import type { ReactNode } from 'react';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/react/agent';
 import { Provider, createStore } from 'jotai';
@@ -76,6 +82,58 @@ function openPage() {
   );
   return store;
 }
+
+test('the third charge replaces the category rows with a flow even within one category', async () => {
+  const user = userEvent.setup();
+  openPage();
+  const rows = () => document.querySelector('#cost-summary .cost-split-lines');
+  const chart = () => screen.queryByRole('img', { name: /^Cost flow:/ });
+  expect(rows()).toBeTruthy();
+  expect(chart()).toBeNull();
+
+  await user.click(screen.getByLabelText('Add Pool'));
+  expect(rows()).toBeTruthy();
+  expect(chart()).toBeNull();
+  expect(agent.snapshot().some(({ label }) => label === 'Cost Flow')).toBe(
+    true,
+  );
+
+  const result = await agent.act({
+    steps: [{ ref: 'Autoscaling scenario', action: 'setValue', args: ['max'] }],
+  });
+  expect(result.ok).toBe(true);
+  expect(rows()).toBeNull();
+  expect(chart()?.getAttribute('aria-label')).toMatch(
+    /Base Pool .*Base Pool Scale-Out .*Additional Pool 1 /,
+  );
+  expect(chart()?.querySelector('.cost-sankey-total')).toBeNull();
+
+  await user.click(screen.getByText('Minimum'));
+  expect(chart()).toBeNull();
+  expect(rows()).toBeTruthy();
+});
+
+test('the calculation shows billing details and help only when expanded', async () => {
+  openPage();
+  const summary = within(document.getElementById('cost-summary')!);
+  expect(summary.queryByText(/EUR\/CU/)).toBeNull();
+  expect(summary.queryByText('SAP Metering Guide')).toBeNull();
+  expect(summary.queryByText('Assumptions and Notes')).toBeNull();
+  const result = await agent.act({
+    steps: [
+      { ref: 'How This Is Calculated', action: 'setOpen', args: [true] },
+      { ref: 'Running time presets', action: 'setValue', args: ['168'] },
+    ],
+  });
+  expect(result.ok).toBe(true);
+  expect(summary.getByText('168 h')).toBeTruthy();
+  expect(summary.getByText(/EUR\/CU/).textContent).toBe('1,00 EUR/CU');
+  expect(summary.getByText('SAP Metering Guide').getAttribute('target')).toBe(
+    '_blank',
+  );
+  await userEvent.setup().click(summary.getByText('Assumptions and Notes'));
+  await waitFor(() => expect(document.activeElement?.id).toBe('assumptions'));
+});
 
 test('adding a pool focuses its machine type and removing another keeps its edits', async () => {
   const user = userEvent.setup();

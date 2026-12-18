@@ -23,6 +23,12 @@ export interface CostFlowInput {
   conversionRate: number;
 }
 
+const SUMMARY_LABELS = {
+  'nodes-cost': 'Node Pools',
+  'storage-cost': 'Storage',
+  'additional-cost': 'Services',
+};
+
 // Compact: each charge flowing into its category, sized for the summary card;
 // the category captions carry their value and share of the total.
 // Full: continues into the CU total and splits it into what you pay and the
@@ -31,43 +37,44 @@ export interface CostFlowInput {
 export function buildCostFlow(
   { groups, totalCosts, conversionRate }: CostFlowInput,
   detail: 'compact' | 'full',
-  // Full detail with two caption lines per charge instead of three, for a
-  // chart that has to fit a dialog.
+  // Shorter captions for the Advanced card and its dialog.
   dense = false,
 ): SankeyGraph {
   const full = detail === 'full';
+  const summary = !full && dense;
   const nodes: SankeyNodeInput[] = [];
   const links: SankeyLinkInput[] = [];
   const sumCU = (lines: CostLineGroup['lines']) =>
     lines.reduce((total, { cu }) => total + cu, 0);
-  // Money first, Capacity Units second; at a rate of 1 they are the same
-  // number, so only the units are shown.
-  const money = (cu: number) =>
-    conversionRate === 1
+  // The card replaces the rows, so it keeps the price even at 1 per CU.
+  const amount = (cu: number) =>
+    !summary && conversionRate === 1
       ? formatCU(cu)
-      : `${formatCurrency(cu * conversionRate)} · ${formatCU(cu)}`;
-  const moneyOnly = (cu: number) =>
-    conversionRate === 1 ? formatCU(cu) : formatCurrency(cu * conversionRate);
+      : formatCurrency(cu * conversionRate);
+  const money = (cu: number) =>
+    conversionRate === 1 ? formatCU(cu) : `${amount(cu)} · ${formatCU(cu)}`;
   const totalCU = groups.reduce((total, { lines }) => total + sumCU(lines), 0);
 
-  groups.forEach(({ id, header, color, linkColor, lines }) => {
+  function categoryCaption({ id, header }: CostLineGroup, cu: number) {
+    if (full)
+      return conversionRate === 1
+        ? [header, formatCU(cu)]
+        : [header, amount(cu), formatCU(cu)];
+    const share = formatPercent(totalCU > 0 ? cu / totalCU : 0);
+    return summary
+      ? [`${SUMMARY_LABELS[id]} · ${share}`, amount(cu), formatCU(cu)]
+      : [header, `${amount(cu)} · ${share}`];
+  }
+
+  groups.forEach((group) => {
+    const { id, color, linkColor, lines } = group;
     const categoryCU = sumCU(lines);
-    const share = totalCU > 0 ? categoryCU / totalCU : 0;
     nodes.push({
       id,
       column: 1,
-      caption: full
-        ? // The captions of this column sit between two bands, so the money
-          // and the units go on lines of their own.
-          conversionRate === 1
-          ? [header, formatCU(categoryCU)]
-          : [
-              header,
-              formatCurrency(categoryCU * conversionRate),
-              formatCU(categoryCU),
-            ]
-        : [header, `${moneyOnly(categoryCU)} · ${formatPercent(share)}`],
+      caption: categoryCaption(group, categoryCU),
       color,
+      group: summary ? id : undefined,
     });
     lines.forEach(
       (
@@ -93,7 +100,7 @@ export function buildCostFlow(
               dense
               ? [text, `${description} · ${money(cu)}`]
               : [text, description, money(cu)]
-            : [shortText ?? text, moneyOnly(cu)],
+            : [shortText ?? text, amount(cu)],
           color: lineColor,
           group: id,
           variant: scaleOut ? 'scale-out' : undefined,
@@ -198,6 +205,11 @@ export const compactCostFlowAtom = atom<SankeyGraph>((get) =>
   buildCostFlow(get(costFlowInputAtom), 'compact'),
 );
 compactCostFlowAtom.debugLabel = 'compactCostFlowAtom';
+
+export const summaryCostFlowAtom = atom<SankeyGraph>((get) =>
+  buildCostFlow(get(costFlowInputAtom), 'compact', true),
+);
+summaryCostFlowAtom.debugLabel = 'summaryCostFlowAtom';
 
 export const fullCostFlowAtom = atom<SankeyGraph>((get) =>
   buildCostFlow(get(costFlowInputAtom), 'full'),

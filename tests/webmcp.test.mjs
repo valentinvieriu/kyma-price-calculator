@@ -95,6 +95,11 @@ test('Chrome WebMCP, UI5 and the estimate agree after edits and reload', async (
   await t.waitFor(async () =>
     assert.match(await page.locator('#total-cost').innerText(), /304\.82 CU/),
   );
+  const breakdown = page.locator('#cost-summary');
+  const rows = breakdown.locator('.cost-split-lines');
+  const flow = breakdown.getByRole('img', { name: /^Cost flow:/ });
+  await rows.waitFor();
+  assert.equal(await flow.count(), 0);
   await act(
     await find('Persistent Volumes: Your application data'),
     'setValue',
@@ -104,6 +109,9 @@ test('Chrome WebMCP, UI5 and the estimate agree after edits and reload', async (
     .getByText('Billed as 96 GiB (3 blocks)', { exact: false })
     .first()
     .waitFor();
+  await flow.waitFor();
+  assert.equal(await rows.isVisible(), false);
+  assert.match(await flow.getAttribute('aria-label'), /Persistent Volumes/);
   await act(await find('Autoscaling scenario'), 'setValue', 'max');
   await page
     .getByRole('option', { name: /^Maximum .*EUR/, selected: true })
@@ -123,6 +131,19 @@ test('Chrome WebMCP, UI5 and the estimate agree after edits and reload', async (
   await act(foreground[0], 'setOpen', false);
   await dialog.waitFor({ state: 'hidden' });
   assert.equal((await call('query', { kind: 'estimate' })).length, 1);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.reload();
+  await discover();
+  await act(await find('Cost Breakdown'), 'press');
+  await flow.waitFor();
+  assert.equal(await rows.isVisible(), false);
+  await act(await find('Autoscaling scenario'), 'setValue', 'min');
+  await rows.waitFor();
+  assert.equal(await flow.count(), 0);
+  await page.keyboard.press('Escape');
+  await breakdown.waitFor({ state: 'hidden' });
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   await page.goto('/#mode=simple');
   await page.getByRole('listbox', { name: 'Starting point' }).waitFor();

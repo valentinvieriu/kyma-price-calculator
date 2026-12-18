@@ -2,6 +2,22 @@
   flex: none;
 }
 
+.summary-composition .cost-sankey svg {
+  width: 100%;
+  height: auto;
+}
+
+/* Keep a charge visible when its proportional band is thinner than a pixel. */
+.summary-composition .cost-sankey-links path:not(.cost-sankey-overlay) {
+  stroke: var(--sankey-color);
+  stroke-width: 0.5;
+}
+
+.summary-composition .cost-sankey-label tspan:nth-child(2) {
+  fill: var(--ds-text);
+  font-family: var(--ds-font-bold);
+}
+
 .cost-flow-dialog {
   width: min(64rem, 94vw);
 }

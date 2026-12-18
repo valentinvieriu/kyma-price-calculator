@@ -110,6 +110,16 @@ describe('buildCostFlow', () => {
     ).toEqual(['Shared Files (NFS)', '86,40 CU']);
   });
 
+  test('the summary keeps each charge price and the category share, price and CU', () => {
+    const graph = buildCostFlow(sam, 'compact', true);
+    expect(
+      graph.nodes.find(({ id }) => id === 'storage-cost/1')?.caption,
+    ).toEqual(['Shared Files (NFS)', '69,12 EUR']);
+    expect(
+      graph.nodes.find(({ id }) => id === 'storage-cost')?.caption,
+    ).toEqual(['Storage · 18 %', '149,76 EUR', '187,20 CU']);
+  });
+
   test('full: categories add up to the CU total', () => {
     const graph = buildCostFlow(sam, 'full');
     expect(flowInto(graph, 'nodes-cost')).toBeCloseTo(777.6);

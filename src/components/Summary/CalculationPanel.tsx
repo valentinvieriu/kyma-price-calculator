@@ -1,19 +1,22 @@
-import { useAtomValue } from 'jotai';
-import { Label } from '@ui5/webcomponents-react/Label';
-import { calculationViewAtom } from '../../state/breakdown/calculationView';
+import Link from '../../ui/actions/Link';
 import Disclosure from '../common/Disclosure';
+import HelpLink from '../common/HelpLink';
 import CalculationRows from './CalculationRows';
 
-export default function CalculationPanel() {
-  const { hoursLabel, rateLabel } = useAtomValue(calculationViewAtom);
+export default function CalculationPanel({
+  onShowAssumptions,
+}: {
+  onShowAssumptions?: () => void;
+}) {
   return (
-    <div className="summary-calculation">
-      <Label wrappingType="Normal">
-        {hoursLabel} · {rateLabel}
-      </Label>
-      <Disclosure title="How This Is Calculated" headerLevel="H3">
-        <CalculationRows />
-      </Disclosure>
-    </div>
+    <Disclosure title="How This Is Calculated" headerLevel="H3">
+      <CalculationRows />
+      <div className="kpc-inline summary-help">
+        <HelpLink docKey="metering">SAP Metering Guide</HelpLink>
+        {onShowAssumptions && (
+          <Link onClick={onShowAssumptions}>Assumptions and Notes</Link>
+        )}
+      </div>
+    </Disclosure>
   );
 }

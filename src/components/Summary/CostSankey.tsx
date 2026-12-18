@@ -11,6 +11,7 @@ import {
   describeCostFlow,
   denseCostFlowAtom,
   fullCostFlowAtom,
+  summaryCostFlowAtom,
 } from '../../state/breakdown/costFlow';
 import {
   layoutSankey,
@@ -69,6 +70,19 @@ export function layoutOptions(
     marginLeft: captionMargin(graph, 0, detail, left, width),
     marginRight: captionMargin(graph, lastColumn, detail, right, width),
   });
+  if (detail === 'compact' && dense) {
+    // Reserve room for the longest charge, the bands and a category with
+    // three caption lines, even in the narrow desktop card.
+    return {
+      width: Math.max(width, 288),
+      valueHeight: 100,
+      nodeWidth: 8,
+      nodePadding: 32,
+      groupPadding: 16,
+      marginLeft: 124,
+      marginRight: 120,
+    };
+  }
   return detail === 'compact'
     ? {
         width,
@@ -206,12 +220,14 @@ export default function CostSankey({
   detail: Detail;
   // Draw this flow instead of the estimate's, e.g. a bill's.
   input?: CostFlowInput;
-  // Fit a dialog by layout (two caption lines, tighter rows), not by scaling.
+  // Fit the summary card or dialog.
   dense?: boolean;
 }) {
   const estimateGraph = useAtomValue(
     detail === 'compact'
-      ? compactCostFlowAtom
+      ? dense
+        ? summaryCostFlowAtom
+        : compactCostFlowAtom
       : dense
         ? denseCostFlowAtom
         : fullCostFlowAtom,
@@ -234,11 +250,12 @@ export default function CostSankey({
 
   // Captions are centred on their node and can reach past the drawing.
   const lineHeight = LINE_HEIGHT[detail];
-  const inset = lineHeight;
+  const inset = detail === 'compact' && dense ? 1.5 * lineHeight : lineHeight;
   const categories = layout.nodes.filter(
     ({ column }) => column === layout.columns - 1,
   );
-  const showTotal = detail === 'compact' && categories.length > 0;
+  // The summary already shows the scenario total above the chart.
+  const showTotal = detail === 'compact' && !dense && categories.length > 0;
   const { totalCU, totalCC, showPaid } = totals;
   const totalLines = showPaid ? 3 : 2;
   const totalY = showTotal

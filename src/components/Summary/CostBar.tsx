@@ -4,34 +4,29 @@ import Button from '../../ui/actions/Button';
 import Dialog from '../../ui/overlays/Dialog';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
 import { formatCost, formatCurrency, formatPercent } from '../../utils/format';
-import useMediaQuery from '../common/useMediaQuery';
 import { costCategoriesAtom } from '../../state/breakdown/costCategories';
-import { costLineGroupsAtom } from '../../state/breakdown/costLines';
+import { costLineCountAtom } from '../../state/breakdown/costLines';
 import CostSankey from './CostSankey';
 import './CostBar.css';
 
 const TITLE = 'Cost Flow';
 const SINGLE_HINT = 'Shows how charges flow once there is more than one';
+const INLINE_FLOW_MIN_LINES = 3;
 
-// The flow of every charge into its category, summed up to the total, in a
-// dialog of its own: the chart needs more room than the side card has, and
-// opening it on request keeps the card from changing while the inputs do.
+// The wide card's dialog has room for the full flow through to the total.
 export function CostFlowAction() {
   const [open, setOpen] = useState(false);
-  const groups = useAtomValue(costLineGroupsAtom);
-  // On a phone the category rows carry the breakdown: the chart would not fit.
-  const compact = useMediaQuery('(max-width: 960px)');
-  if (compact) return null;
-  // With one charge the flow says nothing the rows do not: the button stays
-  // so the layout does not move, but is off.
-  const single = groups.reduce((n, { lines }) => n + lines.length, 0) < 2;
+  const lineCount = useAtomValue(costLineCountAtom);
+  const single = lineCount < 2;
 
   return (
     <>
       <span title={single ? SINGLE_HINT : undefined}>
         <Button
           design="Transparent"
-          icon="org-chart"
+          icon={
+            lineCount >= INLINE_FLOW_MIN_LINES ? 'full-screen' : 'org-chart'
+          }
           className="cost-flow-action"
           disabled={single}
           onClick={() => setOpen(true)}
@@ -52,18 +47,19 @@ export function CostFlowAction() {
   );
 }
 
-// Where the cost goes, always as rows: dot, category, what you pay and the
-// share of the total (the total itself is the card's hero, above). The rows are plain text, so screen readers read the
-// same figures. Capacity Units go in a caption under the name.
 export default function CostBar() {
   const categories = useAtomValue(costCategoriesAtom);
+  const showFlow = useAtomValue(costLineCountAtom) >= INLINE_FLOW_MIN_LINES;
   const rate = useAtomValue(applyConversionRateState);
   const total = categories.reduce((sum, { cu }) => sum + cu, 0);
   const share = (cu: number) => (total > 0 ? cu / total : 0);
 
   return (
     <section aria-label="Cost by category" className="summary-composition">
-      <ul className="cost-split-lines">
+      {showFlow && <CostSankey detail="compact" dense />}
+      {/* The chart describes the individual charges. Screen readers also
+          need the category amounts and shares shown in its captions. */}
+      <ul className={showFlow ? 'visually-hidden' : 'cost-split-lines'}>
         {categories.map(({ id, label, cu, color }) => (
           <li
             key={id}

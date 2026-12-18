@@ -7,11 +7,9 @@ import {
 } from '../../state/scenarioState';
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
 import { formatCU, formatCurrency, formatEstimate } from '../../utils/format';
-import Link from '../../ui/actions/Link';
 import HeaderKpi from '../PageLayout/HeaderKpi';
 import CopyCuButton from './CopyCuButton';
 import { HERO_LABELS } from './heroLabels';
-import HelpLink from '../common/HelpLink';
 import CostBar, { CostFlowAction } from './CostBar';
 import CalculationPanel from './CalculationPanel';
 import CostRange from './CostRange';
@@ -77,13 +75,7 @@ export default function Summary({ onShowAssumptions, embedded }: Props) {
         </div>
       )}
       <CostBar />
-      <CalculationPanel />
-      <div className="summary-help">
-        <HelpLink docKey="metering">How Capacity Units are calculated</HelpLink>
-        {onShowAssumptions && (
-          <Link onClick={onShowAssumptions}>Assumptions and Notes</Link>
-        )}
-      </div>
+      <CalculationPanel onShowAssumptions={onShowAssumptions} />
     </div>
   );
 
