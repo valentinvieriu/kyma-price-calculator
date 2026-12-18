@@ -32,6 +32,7 @@
   --ds-size-body: var(--sapFontSize, 0.875rem);
   --ds-size-small: var(--sapFontSmallSize, 0.75rem);
   --ds-size-large: var(--sapFontLargeSize);
+  --ds-size-h3: var(--sapFontHeader3Size);
   --ds-size-h4: var(--sapFontHeader4Size);
   --ds-size-h5: var(--sapFontHeader5Size);
   --ds-size-h6: var(--sapFontHeader6Size);

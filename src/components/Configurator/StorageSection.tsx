@@ -6,6 +6,7 @@ import config from '../../config.json';
 import { storageCostBreakdownAtom } from '../../state/costState';
 import { activeNodeVolumeAtom } from '../../state/scenarioState';
 import { storageGroupsAtom } from '../../state/storage/storageGroupsState';
+import { storageStatsAtom } from '../../state/storage/storageStats';
 import { GiBQuantityState } from '../../state/storage/GiBQuantityState';
 import { nfsGiBQuantityState } from '../../state/storage/nfsGiBQuantityState';
 import { snapshotGiBQuantityState } from '../../state/storage/snapshotGiBQuantityState';
@@ -27,6 +28,7 @@ import HelpLink from '../common/HelpLink';
 import HintToggle from '../common/HintToggle';
 import NumberInput from '../common/NumberInput';
 import Section from '../common/Section';
+import StatSummary from '../common/StatSummary';
 import './StorageSection.css';
 
 const FREE_BLOCKS = FREE_STORAGE_BLOCKS;
@@ -139,6 +141,7 @@ function StorageRow({
 
 export default function StorageSection() {
   const groups = useAtomValue(storageGroupsAtom);
+  const stats = useAtomValue(storageStatsAtom);
   const breakdown = useAtomValue(storageCostBreakdownAtom);
   // Extra node disks follow the inspected autoscaling scenario.
   const nodeVolume = useAtomValue(activeNodeVolumeAtom);
@@ -224,6 +227,16 @@ export default function StorageSection() {
           cost={breakdown.snapshot}
         />
       </div>
+      <StatSummary
+        id="storage-total"
+        title="Storage Total"
+        caption={
+          stats.some(({ share }) => share)
+            ? 'Share of the storage cost'
+            : undefined
+        }
+        stats={stats}
+      />
     </Section>
   );
 }

@@ -1,52 +1,37 @@
 import { useAtomValue } from 'jotai';
-import { clusterStatsAtom } from '../../state/nodes/clusterStats';
+import { canScaleAtom } from '../../state/costState';
+import {
+  clusterLegendAtom,
+  clusterStatsAtom,
+  SCENARIO_CAPTIONS,
+} from '../../state/nodes/clusterStats';
 import { additionalMachineSetupState } from '../../state/nodes/machineSetupState';
+import { effectiveScenarioAtom } from '../../state/scenarioState';
 import { formatCount } from '../../utils/format';
-import './ClusterResources.css';
+import StatSummary from '../common/StatSummary';
 
-interface StatProps {
-  value: string;
-  label: string;
-  detail?: string;
-  critical?: boolean;
-}
-
-function Stat({ value, label, detail, critical }: StatProps) {
-  return (
-    <div className={`cluster-stat${critical ? ' cluster-stat--critical' : ''}`}>
-      <dt>{label}</dt>
-      <dd className="cluster-stat-value">{value}</dd>
-      {detail && <dd className="cluster-stat-detail">{detail}</dd>}
-    </div>
-  );
-}
-
-// Totals across all worker node pools: what the whole cluster provides, as
-// the KPIs of a tile set in the canvas colour so it reads as a summary of the
-// pool cards above rather than another pool.
+// Totals across all worker node pools: what the whole cluster provides, as a
+// summary of the pool cards above rather than another pool. It follows the
+// cost scenario chosen in the summary, so its figures match the visible total.
 export default function ClusterResources() {
   const stats = useAtomValue(clusterStatsAtom);
+  const legend = useAtomValue(clusterLegendAtom);
+  const scenario = useAtomValue(effectiveScenarioAtom);
+  const canScale = useAtomValue(canScaleAtom);
   const pools = useAtomValue(additionalMachineSetupState).length + 1;
+  const poolCount = pools === 1 ? '1 pool' : `${formatCount(pools)} pools`;
 
   return (
-    <section
+    <StatSummary
       id="cluster-resources"
-      className="cluster-resources"
-      aria-labelledby="cluster-resources-title"
-    >
-      <div className="cluster-resources-head">
-        <h4 id="cluster-resources-title" className="section-subheading">
-          Cluster Total
-        </h4>
-        <span className="cluster-resources-caption">
-          {pools === 1 ? '1 pool' : `${formatCount(pools)} pools`}
-        </span>
-      </div>
-      <dl>
-        {stats.map((stat) => (
-          <Stat key={stat.label} {...stat} />
-        ))}
-      </dl>
-    </section>
+      title="Cluster Total"
+      caption={
+        canScale
+          ? `${poolCount} · ${SCENARIO_CAPTIONS[scenario]} · Ranges from min to max nodes`
+          : poolCount
+      }
+      stats={stats}
+      legend={legend}
+    />
   );
 }

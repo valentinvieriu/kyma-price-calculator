@@ -289,8 +289,8 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
 
     await press('Add Pool');
     const resources = page.locator('#node-pools-section #cluster-resources');
-    await resources.getByText('4–21').waitFor();
-    await resources.getByText('440 GiB').waitFor();
+    await resources.getByText('min 4 · max 21').waitFor();
+    await resources.getByText('min 440 · max').waitFor();
     assert.equal(await page.locator('.cluster-machine').count(), 0);
 
     await set('Base Pool VM Size', '4 vCPU · 16 GiB RAM');

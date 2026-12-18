@@ -86,6 +86,10 @@ export function poolStep(index: number, count: number) {
     : FIRST_STEP + Math.round((index * (LAST_STEP - FIRST_STEP)) / (count - 1));
 }
 
+// Extra node disk is billed as storage, so it takes the storage hue wherever
+// it is drawn, also in the Cluster Total disk bar.
+export const EXTRA_DISK_COLOR = categoryShade('storage', poolStep(3, 4));
+
 // Scale-out is drawn lighter than the minimum it adds to.
 const SCALE_OUT_STEPS = 2;
 const scaleOutStep = (step: number) =>
@@ -229,7 +233,7 @@ export const costLineGroupsAtom = atom<CostLineGroup[]>((get) => {
           description: 'From worker node pools',
           formula: `${plural(diskBlocks('min'), 'block')} of ${STORAGE_BLOCK_SIZE_GIB} GiB × ${diskRate}`,
           cu: nodeVolume('min'),
-          color: storageShade(storageStep(3)),
+          color: EXTRA_DISK_COLOR,
           linkColor: storageLink(storageStep(3)),
         },
         {
