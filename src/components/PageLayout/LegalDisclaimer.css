@@ -6,9 +6,16 @@
   grid-column: 1 / -1;
   min-width: 0;
   padding-block: var(--ds-space-2);
+}
+
+.legal-disclaimer :is(ui5-label, ui5-text) {
   font-size: var(--ds-size-small);
   color: var(--ds-text-muted);
   line-height: 1.4;
+}
+
+.legal-disclaimer ui5-label {
+  font-family: var(--ds-font-bold);
 }
 
 @media print {

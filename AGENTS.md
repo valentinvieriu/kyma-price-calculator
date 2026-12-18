@@ -26,6 +26,7 @@ Guide for AI coding agents and contributors working on the **Kyma Cost Estimator
 | Lint / format        | `npm run lint` · `npm run fmt`                      |
 | All checks           | `npm run check`                                     |
 | End-to-end (Cypress) | `cd tests && npm test`                              |
+| WebMCP in Chrome     | `cd tests && npm run test:webmcp`                   |
 
 Run the narrowest check that covers your change, then run `npm run check` and `npm run typecheck` before finishing. For an app-wide change also run `npm test` and `npm run build`. If port 3000 is taken, use `npm run preview -- --port 4173 --strictPort` and set `CYPRESS_BASE_URL=http://localhost:4173` for the Cypress command.
 
@@ -36,35 +37,36 @@ Run the narrowest check that covers your change, then run `npm run check` and `n
 - **State is the URL.** Use the same Jotai store as [urlSync.ts](src/state/urlSync.ts). The hash restores shared estimates. Ordinary edits replace the hash. Mode changes and explicit checkpoints push history. Only the Examples builder keeps a tab-scoped draft in session storage.
 - **Link contracts are public.** `guide`, `config` and `usage` hashes are consumed by other tools. Keep them backward compatible, version them, and refuse invalid input with a reason rather than repairing it silently. Update the matching `docs/*-links.md`.
 
-## UI SDK Workflow
+## UI5 and UI SDK Workflow
 
-1. Find the task in [DESIGN.md](DESIGN.md). Check what must survive a return, which atom owns the edit, and where the answer goes on a phone. Keep SAP Horizon and specialised Fiori surfaces.
+1. Find the task in [DESIGN.md](DESIGN.md). Check what must survive a return, which atom owns the edit, and where the answer goes on a phone. For a new or uncertain pattern, check the relevant floorplan under **Page Types → Floorplans** and the control in [SAP Fiori UI Elements](https://www.sap.com/design-system/fiori-design-web/v1-154/ui-elements). Record the decision and link the guidance in DESIGN.md.
 2. Run `npm run tokens -- focus` or `npm run tokens -- gap`. Shared roles are `--ds-*`, estimator patterns are `--kpc-*`. Add missing shared roles in [tokens.css](src/components/common/tokens.css). Theme inputs and fallbacks stay there.
-3. Before interactive work, follow `node_modules/@ui-sdk/core/skills/ui-sdk/SKILL.md`, read `node_modules/@ui-sdk/react/docs/llms.txt` and the relevant component pages. Follow the installed types. Import each part from its public entry, as in [BillingSection](src/components/Configurator/BillingSection.tsx).
+3. Before interactive work, follow `node_modules/@ui-sdk/core/skills/ui-sdk/SKILL.md`, read `node_modules/@ui-sdk/react/docs/llms.txt` and the relevant sections of `agents.md`, `rendering.md` and `core.md`. Check the installed UI5 React types and the UI5 MCP component API for the installed Web Components version. Import each part from its public entry, as in [SegmentedChoice](src/ui/fields/SegmentedChoice.tsx).
 
    ```tsx
-   import {
-     SegmentedControl,
-     SegmentedControlItem,
-   } from '@ui-sdk/react/segmented-control';
+   import { usePart, usePrimitive } from '@ui-sdk/react/primitive';
+   import { SegmentedButton } from '@ui5/webcomponents-react/SegmentedButton';
+   import { SegmentedButtonItem } from '@ui5/webcomponents-react/SegmentedButtonItem';
    ```
 
-4. Compose the documented root and parts. Give each control a visible or accessible name with row context. Style its actual slot and state, for example `.kpc-segments [data-slot="segmented-control-item"][data-checked]`. Load the SDK layer once in `src/index.tsx`. Keep one owner per interaction. Never wrap an interactive widget in another.
-5. Connect controlled changes to the existing Jotai write. Put a multi-write transition in a feature atom such as [poolActions.ts](src/state/nodes/poolActions.ts) or [guidedActions.ts](src/modes/simple/guidedActions.ts). Preserve the distinction between restoring Guided answers and applying them over Advanced edits. Keep draft text, overlay state and wizard position local. Check options and cancel invalid requests. For missing behaviour read `rendering.md` and relevant headings of `core.md`. Add shared compositions under `src/ui/` and document the recipe in DESIGN.md.
-6. Try Tab, arrows, Escape, an external change, reload and a narrow layout. Check price and link tests. Add a focused test through the same parts with the SDK agent. Check the [tool policy](src/ui/agent/policy.ts) and mark manual or private surfaces with `data-agent-hidden`.
+4. Reuse the shared controls below. For new UI use SAP UI5 Web Components through `@ui5/webcomponents-react`. UI5 owns the rendering, keyboard and focus. Reuse the [choice](src/ui/fields/choicePrimitive.ts), [number](src/ui/fields/numberPrimitive.ts), [command](src/ui/actions/useCommand.ts) and [open](src/ui/overlays/openPrimitive.ts) adapters for agent access. Bind one public SDK primitive to the visible host or named group. Keep the SDK layer in `src/index.tsx`. Avoid duplicate widgets, extra Tab stops and shadow DOM selectors in application code.
+5. Give repeated controls a name with row context. Route UI5 events and SDK actions through the same validated callback to the existing Jotai write. Cancel invalid choices. Keep multi-write transitions in feature atoms such as [poolActions.ts](src/state/nodes/poolActions.ts) or [guidedActions.ts](src/modes/simple/guidedActions.ts). Preserve the distinction between restoring Guided answers and applying them over Advanced edits. Keep draft text, overlay state and wizard position local.
+6. Mark private or manual areas with `data-agent-hidden`. Check the [tool policy](src/ui/agent/policy.ts) before exposing any new action. Try a keyboard edit, an external change and a narrow layout. For a new interaction pattern, add a focused check through the same UI5 control and the SDK agent, then document the recipe in DESIGN.md. Keep price and link tests authoritative.
 
-Reuse [Field](src/components/common/Field.tsx), [NumberInput](src/components/common/NumberInput.tsx), [Select](src/ui/fields/Select.tsx), [Button](src/ui/actions/Button.tsx), [Disclosure](src/components/common/Disclosure.tsx), [Dialog](src/ui/overlays/Dialog.tsx) and [Menu](src/ui/overlays/Menu.tsx). For a visible total use [HeaderKpi](src/components/PageLayout/HeaderKpi.tsx) with `estimate`, or [EstimateOutput](src/ui/EstimateOutput.tsx) around the compact figure. See the [interaction recipes](DESIGN.md#5-composition-recipes).
+Reuse [Field](src/components/common/Field.tsx), [NumberInput](src/components/common/NumberInput.tsx), [Select](src/ui/fields/Select.tsx), [ListChoice](src/ui/fields/ListChoice.tsx), [RadioChoice](src/ui/fields/RadioChoice.tsx), [SegmentedChoice](src/ui/fields/SegmentedChoice.tsx), [Button](src/ui/actions/Button.tsx), [Link](src/ui/actions/Link.tsx), [Disclosure](src/components/common/Disclosure.tsx), [Dialog](src/ui/overlays/Dialog.tsx) and [Menu](src/ui/overlays/Menu.tsx). For a visible total use [HeaderKpi](src/components/PageLayout/HeaderKpi.tsx) with `estimate`, or [EstimateOutput](src/ui/EstimateOutput.tsx) around the compact figure. See the [interaction recipes](DESIGN.md#5-composition-recipes).
 
 ### Operate the estimator
 
-After mount, discover `snapshot`, `query` and `act` in a WebMCP browser on development or production builds. Use the browser's tool names. No model key or backend is needed. Start at `#mode=advanced` with the default Steady load. In one production run the **Running time presets** ref was `c38`. Substitute the current ref and option value in each request.
+Run [the browser test](tests/webmcp.test.mjs) against a running dev server or preview with `cd tests && npm run test:webmcp`. It launches the installed Chrome with WebMCP enabled in an isolated session. Set `CYPRESS_BASE_URL=http://localhost:4173` for the alternate preview port.
+
+After mount, discover `snapshot`, `query` and `act` in a WebMCP browser on development or production builds. Use the browser's tool names. No model key or backend is needed. Start at `#mode=advanced` with the default Steady load. The example uses `c38` for **Running time presets**. Substitute the current ref and option value in each request.
 
 1. Call `snapshot` with `{}`, then `query` with `{"text":"Running time presets"}`.
 2. Call `query` with `{"within":"c38"}` using that ref. Find **1 Week** in `items`.
 3. Send `act` with `{"steps":[{"ref":"c38","action":"setValue","args":["168"]}]}` using the returned ref and value.
 4. Check `ok` and `steps`, then `query` with `{"kind":"estimate"}`. Confirm 168 Running Hours and **181.44 EUR · 181.44 CU per week** in the default configuration, formatted for the browser locale. Reload and read the answer again. Rediscover tools and refs after navigation or a failed batch. Earlier successful steps remain applied.
 
-Use only advertised actions. Choices take an enabled string value. Number inputs take a finite number. Use `press` without arguments for named commands and `setOpen` with a boolean for disclosures. Dismiss an open dialog with `setOpen(false)`. After a view change, query the new controls. Explain publishes only the answer. In Examples only named **Open example** actions are available.
+Use only advertised actions. Choices take an enabled string value. Number inputs take a finite number. Use `press` without arguments for named commands and `setOpen` with a boolean for selects and disclosures. The [command adapter](src/ui/actions/useCommand.ts) handles `press` through its internal `activate` callback because UI5 renders its button in a shadow root. Dismiss an open dialog with `setOpen(false)`. After a view change, query the new controls. Explain publishes only the answer. In Examples only named **Open example** actions are available.
 
 [Registration and cleanup](src/ui/agent/bridge.ts) use the SDK tool schemas and the [filtered agent](src/ui/agent/policy.ts) in both builds. Validate the resolved target, action and arguments. Filter snapshot, query and action results. Keep reset, removal, clipboard, export, raw imports, application names and link payloads manual. Omit private labels and controls behind dialogs. Avoid debug globals and atom setters. Cover optional registration and the ordinary browser path in [bridge.test.tsx](src/ui/agent/bridge.test.tsx).
 

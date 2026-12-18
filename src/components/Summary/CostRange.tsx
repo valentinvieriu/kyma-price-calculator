@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Radio, RadioGroup } from '@ui-sdk/react/radio';
 import { useAtomValue, useSetAtom } from 'jotai';
+import SegmentedChoice from '../../ui/fields/SegmentedChoice';
 import { costRangeAtom } from '../../state/costState';
 import { selectedScenarioAtom } from '../../state/scenarioState';
 import {
@@ -43,17 +43,6 @@ interface CostRangeBlockProps {
   children?: ReactNode;
 }
 
-function Figure({ figure }: { figure: RangeFigure }) {
-  const { label, value, detail } = figure;
-  return (
-    <>
-      <span className="cost-range-label">{label}</span>
-      <span className="cost-range-value">{value}</span>
-      {detail && <span className="cost-range-detail">{detail}</span>}
-    </>
-  );
-}
-
 // Only Advanced lets the reader inspect a different scenario. A bill or a
 // shared explanation must never offer an edit to the underlying estimate.
 export function CostRangeBlock({
@@ -92,43 +81,36 @@ export function CostRangeBlock({
           />
         </div>
       )}
-      {track &&
-        (readOnly ? (
-          <div className="cost-range-labels">
-            {figures.map((figure) => (
-              <div
-                key={figure.key}
-                id={figure.id}
-                className="cost-range-card"
-                aria-current={figure.key === selected}
-              >
-                <Figure figure={figure} />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <RadioGroup
-            className="cost-range-labels"
-            aria-label={legend}
-            value={selected}
-            onValueChange={(key, details) => {
-              if (!key || !figures.some((figure) => figure.key === key))
-                return details.cancel();
-              onSelect?.(key);
-            }}
-          >
-            {figures.map((figure) => (
-              <Radio
-                key={figure.key}
-                id={figure.id}
-                className="cost-range-card"
-                value={figure.key}
-              >
-                <Figure figure={figure} />
-              </Radio>
-            ))}
-          </RadioGroup>
-        ))}
+      {track && !readOnly && (
+        <SegmentedChoice
+          className="cost-range-scenarios"
+          accessibleName={legend}
+          value={selected}
+          options={figures.map(({ key, label, value, detail }) => ({
+            value: key,
+            label,
+            accessibleName: [label, value, detail].filter(Boolean).join(' '),
+          }))}
+          onChange={(key) => onSelect?.(key)}
+        />
+      )}
+      {track && (
+        // On the interactive range each segment already announces its price.
+        <div className="cost-range-labels" aria-hidden={!readOnly}>
+          {figures.map(({ key, id, label, value, detail }) => (
+            <div
+              key={key}
+              id={id}
+              className="cost-range-card"
+              aria-current={readOnly ? key === selected : undefined}
+            >
+              {readOnly && <span className="cost-range-label">{label}</span>}
+              <span className="cost-range-value">{value}</span>
+              {detail && <span className="cost-range-detail">{detail}</span>}
+            </div>
+          ))}
+        </div>
+      )}
       {children}
     </section>
   );

@@ -1,10 +1,6 @@
 import { ReactNode, useId, useState } from 'react';
-import {
-  Field as FieldRoot,
-  FieldDescription,
-  FieldLabel,
-} from '@ui-sdk/react/field';
-import '../../ui/fields/fields.css';
+import { Label } from '@ui5/webcomponents-react/Label';
+import { FieldContext } from '../../ui/fields/fieldContext';
 import HintToggle from './HintToggle';
 import './Field.css';
 
@@ -35,13 +31,19 @@ export default function Field({
 }: Props) {
   const [open, setOpen] = useState(false);
   const hintId = useId();
+  const noteId = useId();
+  const description =
+    [note && noteId, hint && open && hintId].filter(Boolean).join(' ') ||
+    undefined;
 
   return (
-    <FieldRoot
+    <div
       className={`field${wide ? ' field--wide' : ''}${className ? ` ${className}` : ''}`}
     >
       <div className="field-label">
-        <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
+        <Label for={htmlFor} wrappingType="Normal">
+          {label}
+        </Label>
         {hint && (
           <HintToggle
             subject={hintSubject}
@@ -51,17 +53,19 @@ export default function Field({
           />
         )}
       </div>
-      {children}
+      <FieldContext value={{ htmlFor, label, description }}>
+        {children}
+      </FieldContext>
       {note && (
-        <FieldDescription render={<div />} className="field-note">
+        <div className="field-note" id={noteId}>
           {note}
-        </FieldDescription>
+        </div>
       )}
       {hint && open && (
-        <FieldDescription render={<div />} className="field-hint" id={hintId}>
+        <div className="field-hint" id={hintId}>
           {hint}
-        </FieldDescription>
+        </div>
       )}
-    </FieldRoot>
+    </div>
   );
 }

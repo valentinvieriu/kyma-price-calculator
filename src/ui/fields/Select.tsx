@@ -1,14 +1,16 @@
+import { useRef, useState } from 'react';
+import { sourceOf } from '@ui-sdk/core';
+import { usePart, usePrimitive } from '@ui-sdk/react/primitive';
+import { Option } from '@ui5/webcomponents-react/Option';
 import {
-  Select as SelectRoot,
-  SelectContent,
-  SelectItem,
-  SelectItemText,
-  SelectTrigger,
-  SelectValue,
-} from '@ui-sdk/react/select';
+  Select as Ui5Select,
+  type SelectDomRef,
+} from '@ui5/webcomponents-react/Select';
+import { selectChoice } from './choicePrimitive';
+import { useField } from './fieldContext';
 import './fields.css';
 
-interface Option {
+interface Choice {
   value: string;
   label: string;
   disabled?: boolean;
@@ -22,7 +24,7 @@ interface Props {
   className?: string;
   accessibleName: string;
   value: string | null;
-  options: readonly Option[];
+  options: readonly Choice[];
   onChange: (value: string) => void;
   disabled?: boolean;
   placeholder?: string;
@@ -36,49 +38,77 @@ export default function Select({
   value,
   options,
   onChange,
-  disabled,
+  disabled = false,
   placeholder,
 }: Props) {
-  const selector = (
-    <SelectRoot
-      items={[...options]}
-      value={value}
+  const field = useField(id);
+  const control = useRef<SelectDomRef>(null);
+  const [open, setOpen] = useState(false);
+  // UI5 Option has no disabled state. Keep keyboard and agent choices identical.
+  const enabled = options.filter((item) => !item.disabled);
+  const handle = usePrimitive(selectChoice, {
+    value,
+    items: enabled,
+    open,
+    disabled,
+    onValueChange(next, details) {
+      if (disabled || !enabled.some((item) => item.value === next)) {
+        return details.cancel();
+      }
+      onChange(next);
+    },
+    onOpenChange(next, details) {
+      if (open === next) return;
+      // Select exposes open/close notifications but no writable open property.
+      const trigger = control.current?.getFocusDomRef();
+      if (disabled || !trigger) return details.cancel();
+      trigger.click();
+      setOpen(next);
+    },
+  });
+
+  const select = (
+    <Ui5Select
+      ref={control}
+      id={id}
+      slot={slot}
+      className={['kpc-select', className].filter(Boolean).join(' ')}
+      accessibleName={accessibleName}
+      accessibleDescriptionRef={field?.description}
+      value={value ?? ''}
+      label={
+        value === null && placeholder ? <span>{placeholder}</span> : undefined
+      }
       disabled={disabled}
-      onValueChange={(next, details) => {
-        if (
-          next === null ||
-          !options.some((item) => item.value === next && !item.disabled)
-        ) {
-          return details.cancel();
-        }
-        onChange(next);
+      onOpen={() => setOpen(true)}
+      onClose={() => setOpen(false)}
+      onChange={(event) => {
+        const next = event.detail.selectedOption.value;
+        if (next !== undefined) handle.api.setValue(next, sourceOf());
       }}
     >
-      <SelectTrigger
-        id={id}
-        className={['kpc-select', className].filter(Boolean).join(' ')}
-        aria-label={accessibleName}
-      >
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent className="kpc-select-list" align="start" sideOffset={4}>
-        {options.map((option) => (
-          <SelectItem
-            key={option.value}
-            value={option.value}
-            label={option.label}
-            disabled={option.disabled}
-            title={option.description}
-          >
-            <SelectItemText>{option.label}</SelectItemText>
-            {option.additionalText && (
-              <span className="caption">{option.additionalText}</span>
-            )}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </SelectRoot>
+      {enabled.map((item) => (
+        <Option
+          key={item.value}
+          value={item.value}
+          tooltip={item.description}
+          additionalText={item.additionalText}
+        >
+          {item.label}
+        </Option>
+      ))}
+    </Ui5Select>
   );
-  // A Fiori shell slot must contain the trigger and its popup together.
-  return slot ? <div slot={slot}>{selector}</div> : selector;
+
+  return usePart(
+    handle,
+    'root',
+    {},
+    {
+      'aria-label': accessibleName,
+      'aria-describedby': field?.description,
+      render: select,
+    },
+    'div',
+  );
 }

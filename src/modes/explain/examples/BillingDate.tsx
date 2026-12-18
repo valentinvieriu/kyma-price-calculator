@@ -1,19 +1,4 @@
-import {
-  CalendarDay,
-  CalendarGrid,
-  CalendarHeading,
-  CalendarNext,
-  CalendarPrevious,
-  CalendarWeekday,
-  CalendarWeekdays,
-  CalendarWeeks,
-  DatePicker,
-  DatePickerContent,
-  DatePickerInput,
-  DatePickerTrigger,
-} from '@ui-sdk/react/date-picker';
-import { Icon } from '@ui5/webcomponents-react';
-import { getLocale } from '../../../utils/format';
+import { DatePicker } from '@ui5/webcomponents-react/DatePicker';
 import { parseIsoDate } from '../usageStatement';
 
 interface Props {
@@ -23,8 +8,8 @@ interface Props {
   onChange: (date: string) => void;
 }
 
-// Two independent dates let the builder exercise reversed and incomplete
-// periods. Only Explain's parser decides whether the statement is valid.
+// Keep calendar days as ISO strings so no local time offset moves a UTC
+// boundary. Explain still checks incomplete and reversed periods.
 export default function BillingDate({
   boundary,
   value,
@@ -33,51 +18,19 @@ export default function BillingDate({
 }: Props) {
   return (
     <DatePicker
-      locale={getLocale()}
-      timeZone="UTC"
-      value={parseIsoDate(value) === null ? null : value}
+      id={`examples-${boundary}`}
+      className="examples-date"
+      accessibleName={`Billing period ${boundary}`}
+      primaryCalendarType="Gregorian"
+      valueFormat="yyyy-MM-dd"
+      displayFormat="yyyy-MM-dd"
+      value={parseIsoDate(value) === null ? '' : value}
       disabled={disabled}
-      onValueChange={(next, details) => {
-        if (Array.isArray(next)) return details.cancel();
-        onChange(next ?? '');
+      onChange={(event) => {
+        const { valid, value: date } = event.detail;
+        if (date && !valid) return event.preventDefault();
+        onChange(date);
       }}
-    >
-      <div className="examples-date">
-        <DatePickerInput
-          id={`examples-${boundary}`}
-          className="kpc-input"
-          aria-label={`Billing period ${boundary}`}
-        />
-        <DatePickerTrigger
-          className="kpc-button"
-          aria-label={`Choose billing period ${boundary}`}
-        >
-          <Icon name="appointment-2" mode="Decorative" />
-        </DatePickerTrigger>
-      </div>
-      <DatePickerContent
-        className="examples-calendar"
-        data-agent-hidden
-        sideOffset={4}
-      >
-        <div className="kpc-inline">
-          <CalendarPrevious className="kpc-button">
-            <Icon name="navigation-left-arrow" mode="Decorative" />
-          </CalendarPrevious>
-          <CalendarHeading />
-          <CalendarNext className="kpc-button">
-            <Icon name="navigation-right-arrow" mode="Decorative" />
-          </CalendarNext>
-        </div>
-        <CalendarGrid>
-          <CalendarWeekdays>
-            {(index) => <CalendarWeekday index={index} />}
-          </CalendarWeekdays>
-          <CalendarWeeks>
-            {(cell) => <CalendarDay value={cell.date} />}
-          </CalendarWeeks>
-        </CalendarGrid>
-      </DatePickerContent>
-    </DatePicker>
+    />
   );
 }

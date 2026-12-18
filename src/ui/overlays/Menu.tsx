@@ -1,15 +1,8 @@
-import { Fragment } from 'react';
-import {
-  Menu as SdkMenu,
-  MenuContent,
-  MenuItem,
-  MenuItemIcon,
-  MenuSeparator,
-  MenuTrigger,
-} from '@ui-sdk/react/menu';
-import { Icon } from '@ui5/webcomponents-react';
-import '../actions/actions.css';
-import './Menu.css';
+import { Fragment, useId, useState } from 'react';
+import { Button } from '@ui5/webcomponents-react/Button';
+import { Menu as UI5Menu } from '@ui5/webcomponents-react/Menu';
+import { MenuItem } from '@ui5/webcomponents-react/MenuItem';
+import { MenuSeparator } from '@ui5/webcomponents-react/MenuSeparator';
 
 interface Item {
   label: string;
@@ -17,7 +10,6 @@ interface Item {
   icon?: string;
   disabled?: boolean;
   separatorBefore?: boolean;
-  manual?: boolean;
 }
 
 interface Props {
@@ -27,7 +19,7 @@ interface Props {
   className?: string;
   id?: string;
   items: readonly Item[];
-  manual?: boolean;
+  manual: true;
 }
 
 export default function Menu({
@@ -39,47 +31,47 @@ export default function Menu({
   items,
   manual,
 }: Props) {
+  const generated = useId();
+  const opener = id ?? generated;
+  const [open, setOpen] = useState(false);
+
   return (
-    <SdkMenu>
-      <MenuTrigger
-        id={id}
-        className={`kpc-button ${className}`}
-        aria-label={label}
-        title={iconOnly ? label : undefined}
-        data-agent-hidden={manual || undefined}
+    <>
+      <Button
+        id={opener}
+        className={className}
+        accessibleName={label}
+        accessibilityAttributes={{ hasPopup: 'menu', expanded: open }}
+        tooltip={iconOnly ? label : undefined}
+        icon={icon}
+        endIcon={iconOnly ? undefined : 'slim-arrow-down'}
+        design="Transparent"
+        data-agent-hidden={manual}
+        onClick={() => setOpen(!open)}
       >
-        {icon && <Icon name={icon} mode="Decorative" />}
-        {!iconOnly && (
-          <>
-            {label} <Icon name="slim-arrow-down" mode="Decorative" />
-          </>
-        )}
-      </MenuTrigger>
-      <MenuContent
+        {!iconOnly && label}
+      </Button>
+      <UI5Menu
         className="kpc-menu"
-        align="end"
-        sideOffset={4}
-        data-agent-hidden={manual || undefined}
+        opener={opener}
+        open={open}
+        horizontalAlign="End"
+        headerText={label}
+        data-agent-hidden={manual}
+        onClose={() => setOpen(false)}
       >
         {items.map((item) => (
           <Fragment key={item.label}>
             {item.separatorBefore && <MenuSeparator />}
             <MenuItem
-              value={item.label}
+              text={item.label}
+              icon={item.icon}
               disabled={item.disabled}
-              onSelect={item.onSelect}
-              data-agent-hidden={item.manual || undefined}
-            >
-              {item.icon && (
-                <MenuItemIcon>
-                  <Icon name={item.icon} mode="Decorative" />
-                </MenuItemIcon>
-              )}
-              {item.label}
-            </MenuItem>
+              onClick={() => item.onSelect()}
+            />
           </Fragment>
         ))}
-      </MenuContent>
-    </SdkMenu>
+      </UI5Menu>
+    </>
   );
 }

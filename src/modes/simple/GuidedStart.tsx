@@ -1,7 +1,7 @@
 import { useAtomValue, useSetAtom } from 'jotai';
 import { MessageStrip, Text, Title } from '@ui5/webcomponents-react';
 import Link from '../../ui/actions/Link';
-import GuidedChoice from './GuidedChoice';
+import ListChoice from '../../ui/fields/ListChoice';
 import config from '../../config.json';
 import calculateNodeConfigCosts from '../../calculatorFunctions/nodeConfigCosts/calculateNodeConfigCosts';
 import {
@@ -78,9 +78,9 @@ export function StartingPointStep({
         Tell us what you run on Cloud Foundry, or what you plan to run. You get
         the cluster it needs, drawn to scale, and what it costs per month.
       </Text>
-      <GuidedChoice
-        variant="list"
-        label="Starting point"
+      <ListChoice
+        accessibleName="Starting point"
+        navigates={origin === null}
         options={STARTING_POINTS}
         value={origin}
         onChange={onPick}

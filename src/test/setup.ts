@@ -3,7 +3,7 @@ import { setLocale } from '../utils/format';
 // Tests assert on one locale, whatever the machine running them uses.
 setLocale('de-DE');
 
-// jsdom has no layout or browser top layer for SDK popups.
+// jsdom has no layout or browser top layer for UI5 popups.
 if (typeof document !== 'undefined') {
   window.matchMedia ??= (media) => ({
     media,
@@ -27,9 +27,7 @@ if (typeof document !== 'undefined') {
     unobserve() {}
     disconnect() {}
   };
-  document.head.append(
-    Object.assign(document.createElement('style'), {
-      textContent: '[popover] { display: block !important }',
-    }),
-  );
+  // Load the bundled locale data for step inputs and date pickers offline.
+  await import('@ui5/webcomponents/dist/Assets-node.js');
+  await import('@ui5/webcomponents-icons/dist/AllIcons-node.js');
 }

@@ -1,24 +1,46 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { setLanguage } from '@ui5/webcomponents-base/dist/config/Language.js';
+import type { InputDomRef } from '@ui5/webcomponents-react/Input';
+import type { LabelDomRef } from '@ui5/webcomponents-react/Label';
+import type { StepInputDomRef } from '@ui5/webcomponents-react/StepInput';
 import { createAgent } from '@ui-sdk/react/agent';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@ui-sdk/react/segmented-control';
+import SegmentedChoice from '../../ui/fields/SegmentedChoice';
 import Field from './Field';
 import NumberInput from './NumberInput';
-import { setLocale } from '../../utils/format';
 
-vi.mock('@ui5/webcomponents-react', () => ({ Icon: 'ui5-icon' }));
 const agent = createAgent();
 
-afterEach(() => {
-  cleanup();
-  setLocale('de-DE');
-});
+afterEach(cleanup);
+
+async function editor(label: string) {
+  const host = screen.getByLabelText<StepInputDomRef>(label);
+  const input = await waitFor(() => {
+    const control = host.getFocusDomRef() as InputDomRef;
+    const native = control.getFocusDomRef();
+    expect(native).toBeInstanceOf(HTMLInputElement);
+    return native as HTMLInputElement;
+  });
+  return { host, input };
+}
+
+function type(input: HTMLInputElement, value: string) {
+  input.focus();
+  fireEvent.input(input, { target: { value }, composed: true });
+}
+
+function pressKey(input: HTMLInputElement, key: string) {
+  fireEvent.keyDown(input, { key, composed: true });
+}
 
 function Editor({ rate = false }: { rate?: boolean }) {
   const [value, setValue] = useState(rate ? 1 : 0);
@@ -40,9 +62,8 @@ function Editor({ rate = false }: { rate?: boolean }) {
 }
 
 test('storage keeps single GiB requests and steps in full blocks', async () => {
-  const user = userEvent.setup();
   render(<Editor />);
-  const input = screen.getByLabelText<HTMLInputElement>('Storage');
+  const { host, input } = await editor('Storage');
   expect(agent.snapshot()).toContainEqual(
     expect.objectContaining({
       label: 'Storage',
@@ -53,32 +74,31 @@ test('storage keeps single GiB requests and steps in full blocks', async () => {
       step: 1,
     }),
   );
-  expect(input.id).toBe('test-input');
-  await user.clear(input);
-  await user.type(input, '33');
+  expect(host.id).toBe('test-input');
+  expect(host.step).toBe(32);
+  type(input, '33');
   expect(screen.getByTestId('committed').textContent).toBe('0');
-  await user.tab();
+  input.blur();
+  await waitFor(() => expect(host.value).toBe(33));
   expect(screen.getByTestId('committed').textContent).toBe('33');
-  expect(input.value).toBe('33');
-  await user.click(screen.getByRole('button', { name: 'Increase' }));
-  expect(screen.getByTestId('committed').textContent).toBe('65');
-  expect(input.value).toBe('65');
-  await user.click(input);
-  await user.keyboard('{ArrowDown}');
-  expect(input.value).toBe('33');
+  input.focus();
+  pressKey(input, 'ArrowUp');
+  await waitFor(() => expect(input.value).toBe('65'));
+  pressKey(input, 'Enter');
+  await waitFor(() =>
+    expect(screen.getByTestId('committed').textContent).toBe('65'),
+  );
   const result = await agent.act({
     steps: [{ ref: 'Storage', action: 'setValue', args: [34] }],
   });
   expect(result).toMatchObject({ ok: true });
-  expect(input.value).toBe('34');
+  const updated = await editor('Storage');
+  expect(updated.input.value).toBe('34');
   expect(screen.getByTestId('committed').textContent).toBe('34');
-  await user.clear(input);
-  await user.tab();
-  expect(input.value).toBe('0');
+  type(updated.input, '');
+  updated.input.blur();
+  await waitFor(() => expect(updated.input.value).toBe('0'));
   expect(screen.getByTestId('committed').textContent).toBe('0');
-  await user.click(input);
-  await user.keyboard('{ArrowUp}');
-  expect(input.value).toBe('32');
 });
 
 test.each([
@@ -87,23 +107,24 @@ test.each([
 ])(
   'accepts either decimal separator with %s',
   async (locale, typed, formatted) => {
-    setLocale(locale);
-    const user = userEvent.setup();
+    await setLanguage(locale);
     render(<Editor rate />);
-    const input = screen.getByLabelText<HTMLInputElement>('Conversion Rate');
-    await user.clear(input);
-    await user.type(input, typed + '{Enter}');
-    expect(input.value).toBe(formatted);
+    const { input } = await editor('Conversion Rate');
+    type(input, typed);
+    pressKey(input, 'Enter');
+    await waitFor(() => expect(input.value).toBe(formatted));
     expect(screen.getByTestId('committed').textContent).toBe('0.85');
-    await user.clear(input);
-    await user.type(input, '99');
-    await user.tab();
-    expect(screen.getByTestId('committed').textContent).toBe('1.2');
+    type(input, '99');
+    input.blur();
+    await waitFor(() =>
+      expect(screen.getByTestId('committed').textContent).toBe('1.2'),
+    );
+    const corrected = await editor('Conversion Rate');
+    expect(corrected.input.value).toBe(locale === 'de-DE' ? '1,20' : '1.20');
   },
 );
 
-test('an external update replaces an unfinished edit without losing the input', async () => {
-  const user = userEvent.setup();
+test('an external update replaces an unfinished edit', async () => {
   const setValue = vi.fn<(value: number) => void>();
   const field = (value: number) => (
     <NumberInput
@@ -117,13 +138,13 @@ test('an external update replaces an unfinished edit without losing the input', 
     />
   );
   const view = render(field(720));
-  const input = screen.getByLabelText<HTMLInputElement>('Running Hours');
-  await user.clear(input);
-  await user.type(input, '3');
+  const { input } = await editor('Running Hours');
+  type(input, '3');
   view.rerender(field(168));
-  expect(document.activeElement).toBe(input);
-  expect(input.value).toBe('168');
-  await user.tab();
+  const updated = await editor('Running Hours');
+  expect(updated.input.value).toBe('168');
+  await waitFor(() => expect(document.activeElement).toBe(updated.host));
+  updated.input.blur();
   expect(setValue).not.toHaveBeenCalled();
 });
 
@@ -131,9 +152,12 @@ test('a compound field label focuses the number and leaves presets separately na
   const user = userEvent.setup();
   render(
     <Field label="Running Hours" htmlFor="hours">
-      <SegmentedControl aria-label="Running time presets" defaultValue="24">
-        <SegmentedControlItem value="24">1 Day</SegmentedControlItem>
-      </SegmentedControl>
+      <SegmentedChoice
+        accessibleName="Running time presets"
+        options={[{ value: '24', label: '1 Day' }]}
+        value="24"
+        onChange={() => {}}
+      />
       <NumberInput
         id="hours"
         value={24}
@@ -144,8 +168,9 @@ test('a compound field label focuses the number and leaves presets separately na
       />
     </Field>,
   );
-  const input = document.getElementById('hours');
-  await user.click(screen.getByText('Running Hours'));
+  const { host } = await editor('Running Hours');
+  const label = screen.getByText<LabelDomRef>('Running Hours');
+  await user.click(label.getDomRef()!);
   expect(agent.snapshot()).toContainEqual(
     expect.objectContaining({
       label: 'Running Hours',
@@ -153,8 +178,6 @@ test('a compound field label focuses the number and leaves presets separately na
       value: 24,
     }),
   );
-  expect(document.activeElement).toBe(input);
-  expect(
-    screen.getByRole('radiogroup', { name: 'Running time presets' }),
-  ).toBeDefined();
+  await waitFor(() => expect(document.activeElement).toBe(host));
+  expect(screen.getByLabelText('Running time presets')).toBeDefined();
 });

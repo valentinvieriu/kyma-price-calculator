@@ -1,48 +1,10 @@
-.kpc-notifications {
+.snackbar {
   position: fixed;
+  z-index: 3;
   inset: auto 0 calc(var(--ds-space-6) + env(safe-area-inset-bottom, 0px));
   margin: 0 auto;
   width: fit-content;
   max-width: calc(100vw - 2rem);
-  overflow: visible;
-  border: none;
-  padding: 0;
-  background: transparent;
-}
-
-.kpc-notifications [data-slot='toast-list'] {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.snackbar {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-3);
-  min-height: var(--ds-control-height);
-  padding: var(--ds-space-2) var(--ds-space-4);
-  border-radius: var(--ds-radius-small);
-  background: var(--ds-text);
-  color: var(--ds-canvas);
-  box-shadow: var(--ds-shadow-overlay);
-  font-size: var(--ds-size-body);
-}
-
-.snackbar + .snackbar {
-  margin-top: var(--ds-space-2);
-}
-
-.snackbar .snackbar-action {
-  color: inherit;
-}
-
-.snackbar .snackbar-action:hover {
-  background: color-mix(in srgb, var(--ds-canvas) 15%, transparent);
-}
-
-.snackbar .snackbar-action:focus-visible {
-  outline-color: currentColor;
 }
 
 /* Leave room for the floating footer on Guided and compact Advanced. */

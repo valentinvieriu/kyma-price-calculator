@@ -1,16 +1,7 @@
-.disclosure.assumptions {
+.assumptions > .disclosure {
   background: var(--ds-surface-raised);
   box-shadow: var(--kpc-card-shadow);
   border-radius: var(--kpc-card-radius);
-  padding-inline: var(--kpc-card-pad);
-}
-
-.assumptions .disclosure-header {
-  min-height: 3rem;
-}
-
-.assumptions [data-slot='collapsible-panel'] {
-  padding-block: var(--ds-space-2) var(--kpc-card-pad);
 }
 
 .assumptions-groups {

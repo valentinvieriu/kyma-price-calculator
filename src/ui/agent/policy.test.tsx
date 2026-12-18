@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react';
-import { Button } from '@ui-sdk/react/button';
-import { Input } from '@ui-sdk/react/input';
+import Button from '../actions/Button';
+import { Input } from '@ui5/webcomponents-react/Input';
 import { createAgent } from '@ui-sdk/react/agent';
 import { getDefaultStore } from 'jotai';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
@@ -20,7 +20,7 @@ test('rejects invalid arguments and manual actions on the resolved target', () =
   const target = {
     component: 'button',
     ref: 'c5',
-    action: 'press',
+    action: 'activate',
     args: [],
     label: 'Add Pool',
   };
@@ -64,7 +64,7 @@ test('all tools omit private fields, previous pages and controls behind a modal'
       <Input
         aria-label="Private payload"
         data-agent-hidden
-        defaultValue="sensitive import"
+        value="sensitive import"
       />
     </>,
   );
@@ -78,7 +78,7 @@ test('all tools omit private fields, previous pages and controls behind a modal'
         >
           Background
         </EstimateOutput>
-        <Button>Review</Button>
+        <Button onClick={reset}>Review</Button>
       </div>
       <Button onClick={reset}>Reset</Button>
       <Button data-agent-hidden onClick={reset}>
@@ -89,6 +89,12 @@ test('all tools omit private fields, previous pages and controls behind a modal'
   );
   const snapshot = agent.snapshot();
   expect(snapshot.map(({ label }) => label)).toEqual(['Close']);
+  expect(snapshot[0].actions).toEqual(['press']);
+  expect(
+    await agent.act({
+      steps: [{ ref: snapshot[0].ref, action: 'activate' }],
+    }),
+  ).toMatchObject({ ok: false });
   expect(await agent.query({ kind: 'estimate' })).toEqual([]);
   expect(await agent.query({ closed: true })).toHaveProperty('error');
   for (const ref of ['Reset', 'Add Pool', 'Review']) {

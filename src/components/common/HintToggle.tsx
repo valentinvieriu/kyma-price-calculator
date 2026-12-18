@@ -23,7 +23,7 @@ export default function HintToggle({
       icon="hint"
       accessibleName={name}
       compact
-      aria-expanded={open}
+      aria-expanded={open ? 'true' : 'false'}
       aria-controls={open ? controls : undefined}
       onClick={onToggle}
     />

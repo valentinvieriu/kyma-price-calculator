@@ -1,60 +1,59 @@
-import type { ReactNode } from 'react';
-import {
-  Collapsible,
-  CollapsiblePanel,
-  CollapsibleTrigger,
-} from '@ui-sdk/react/collapsible';
-import { Icon } from '@ui5/webcomponents-react';
-import './Disclosure.css';
+import { type ReactNode, useState } from 'react';
+import { sourceOf } from '@ui-sdk/core';
+import { usePart, usePrimitive } from '@ui-sdk/react/primitive';
+import { Panel, type PanelPropTypes } from '@ui5/webcomponents-react/Panel';
+import { disclosure } from '../../ui/overlays/openPrimitive';
 
 interface Props {
   title: string;
   accessibleName?: string;
   children: ReactNode;
-  aside?: ReactNode;
-  id?: string;
-  tabIndex?: number;
   className?: string;
-  headerClassName?: string;
-  headingLevel?: 'h2' | 'h3' | 'h4' | 'div';
+  headerLevel?: PanelPropTypes['headerLevel'];
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  keepMounted?: boolean;
 }
 
 export default function Disclosure({
   title,
   accessibleName,
   children,
-  aside,
-  id,
-  tabIndex,
   className = '',
-  headerClassName = '',
-  headingLevel: Header = 'div',
-  open,
+  headerLevel = 'H2',
+  open: controlled,
   onOpenChange,
-  keepMounted,
 }: Props) {
-  return (
-    <Collapsible
-      id={id}
+  const [expanded, setExpanded] = useState(false);
+  const open = controlled ?? expanded;
+  const name = accessibleName ?? title;
+  const handle = usePrimitive(disclosure, {
+    open,
+    onOpenChange(next, details) {
+      if (typeof next !== 'boolean') return details.cancel();
+      if (controlled === undefined) setExpanded(next);
+      onOpenChange?.(next);
+    },
+  });
+  const panel = (
+    <Panel
       className={`disclosure ${className}`}
-      tabIndex={tabIndex}
-      open={open}
-      onOpenChange={onOpenChange}
+      accessibleName={name}
+      headerText={title}
+      headerLevel={headerLevel}
+      collapsed={!open}
+      noAnimation
+      onToggle={(event) => {
+        handle.api.setOpen(!event.target.collapsed, sourceOf());
+      }}
     >
-      <Header className={`disclosure-header ${headerClassName}`}>
-        <CollapsibleTrigger
-          className="disclosure-title"
-          aria-label={accessibleName}
-        >
-          <Icon name="slim-arrow-right" mode="Decorative" />
-          {title}
-        </CollapsibleTrigger>
-        {aside}
-      </Header>
-      <CollapsiblePanel keepMounted={keepMounted}>{children}</CollapsiblePanel>
-    </Collapsible>
+      {open && children}
+    </Panel>
+  );
+  return usePart(
+    handle,
+    'root',
+    {},
+    { 'aria-label': name, render: panel },
+    'div',
   );
 }

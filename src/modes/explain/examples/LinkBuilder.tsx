@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Input } from '@ui-sdk/react/input';
-import { Textarea } from '@ui-sdk/react/textarea';
+import { Input } from '@ui5/webcomponents-react/Input';
+import { TextArea } from '@ui5/webcomponents-react/TextArea';
 import { MessageStrip, Title } from '@ui5/webcomponents-react';
 import Button from '../../../ui/actions/Button';
 import Select from '../../../ui/fields/Select';
@@ -215,17 +215,17 @@ export default function LinkBuilder({
         <Field label="Conversion Rate" htmlFor="examples-rate">
           <Input
             id="examples-rate"
-            className="kpc-input"
-            inputMode="decimal"
+            accessibleName="Conversion Rate"
             value={draftRate ?? (typeof rate === 'number' ? String(rate) : '')}
             disabled={!usage && !config}
-            onValueChange={(next, details) => {
-              if (!/^[+-]?\d*[.,]?\d*$/.test(next)) return details.cancel();
+            onInput={(event) => {
+              const next = event.target.value;
+              if (!/^[+-]?\d*[.,]?\d*$/.test(next))
+                return event.preventDefault();
               setDraftRate(next);
             }}
-            onBlur={commitRate}
+            onChange={commitRate}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') commitRate();
               if (event.key === 'Escape') setDraftRate(null);
             }}
           />
@@ -314,13 +314,15 @@ export default function LinkBuilder({
           <Title level="H4" size="H5" id="examples-usage-title">
             Usage Statement
           </Title>
-          <Textarea
-            className="kpc-input examples-json"
+          <TextArea
+            className="examples-json"
             rows={18}
             value={texts.usage}
             placeholder="Empty: the link carries no statement"
-            aria-labelledby="examples-usage-title"
-            onValueChange={(value) => onChange({ ...texts, usage: value })}
+            accessibleNameRef="examples-usage-title"
+            onInput={(event) =>
+              onChange({ ...texts, usage: event.target.value })
+            }
           />
           <UsageVerdict check={usageCheck} hasConfig={!!configCheck} />
         </div>
@@ -328,13 +330,15 @@ export default function LinkBuilder({
           <Title level="H4" size="H5" id="examples-config-title">
             Configuration
           </Title>
-          <Textarea
-            className="kpc-input examples-json"
+          <TextArea
+            className="examples-json"
             rows={18}
             value={texts.config}
             placeholder="Empty: the link carries no configuration"
-            aria-labelledby="examples-config-title"
-            onValueChange={(value) => onChange({ ...texts, config: value })}
+            accessibleNameRef="examples-config-title"
+            onInput={(event) =>
+              onChange({ ...texts, config: event.target.value })
+            }
           />
           <ConfigVerdict check={configCheck} usage={usageCheck} />
         </div>

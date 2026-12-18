@@ -2,52 +2,10 @@
   row-gap: var(--ds-space-1);
 }
 
-.number-input [data-slot='number-input'] {
+.number-input ui5-step-input {
   width: 10rem;
   max-width: 100%;
   min-width: 0;
-}
-
-.number-input [data-slot='number-input-group'] {
-  display: flex;
-  align-items: stretch;
-}
-
-.number-input [data-slot='number-input-control'] {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: transparent;
-  text-align: center;
-  font: inherit;
-  color: inherit;
-  outline: none;
-}
-
-.number-input [data-slot='number-input-increment'],
-.number-input [data-slot='number-input-decrement'] {
-  flex: none;
-  width: 2rem;
-  background: transparent;
-  border: none;
-  border-radius: var(--ds-radius-control);
-  color: var(--ds-action);
-  font-size: var(--ds-size-large);
-  cursor: pointer;
-}
-
-.number-input button[data-disabled] {
-  opacity: var(--ds-disabled-opacity);
-  cursor: default;
-}
-
-.number-input button:not([data-disabled]):hover {
-  background: var(--ds-action-hover);
-}
-
-.number-input button:not([data-disabled]):active {
-  background: var(--ds-pressed);
-  color: var(--ds-pressed-text);
 }
 
 .number-input-unit {

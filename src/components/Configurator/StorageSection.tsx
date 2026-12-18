@@ -1,7 +1,7 @@
 import { ANCHORS } from '../anchors';
 import { ReactNode, useId, useState } from 'react';
 import { PrimitiveAtom, useAtom, useAtomValue } from 'jotai';
-import { Label } from '@ui-sdk/react/label';
+import { Label } from '@ui5/webcomponents-react/Label';
 import config from '../../config.json';
 import { storageCostBreakdownAtom } from '../../state/costState';
 import { activeNodeVolumeAtom } from '../../state/scenarioState';
@@ -53,7 +53,7 @@ function StorageAbout({ id, label, usage, description }: AboutProps) {
   return (
     <div className="storage-row-about">
       <div className="storage-row-title">
-        <Label htmlFor={id}>{label}</Label>
+        <Label for={id}>{label}</Label>
         {description && (
           <HintToggle
             subject={label}

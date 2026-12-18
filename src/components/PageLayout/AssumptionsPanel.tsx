@@ -186,17 +186,23 @@ export function AssumptionsContent() {
 }
 
 export default function AssumptionsPanel({ open, onOpenChange }: Props) {
+  // UI5 owns the header's focus and keys. The summary jump needs a focusable
+  // document destination, without adding another Tab stop.
   return (
-    <Disclosure
+    <section
       id={ANCHORS.assumptions}
       tabIndex={-1}
       className="assumptions"
-      title="Assumptions and Notes"
-      headingLevel="h3"
-      open={open}
-      onOpenChange={onOpenChange}
+      aria-label="Assumptions and Notes"
     >
-      <AssumptionsContent />
-    </Disclosure>
+      <Disclosure
+        title="Assumptions and Notes"
+        headerLevel="H3"
+        open={open}
+        onOpenChange={onOpenChange}
+      >
+        <AssumptionsContent />
+      </Disclosure>
+    </section>
   );
 }

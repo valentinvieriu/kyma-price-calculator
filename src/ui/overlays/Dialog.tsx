@@ -1,12 +1,15 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { sourceOf } from '@ui-sdk/core';
+import { usePart, usePrimitive } from '@ui-sdk/react/primitive';
+import { Bar } from '@ui5/webcomponents-react/Bar';
 import {
-  Dialog as SdkDialog,
-  DialogClose,
-  DialogContent,
-  DialogTitle,
-} from '@ui-sdk/react/dialog';
+  Dialog as UI5Dialog,
+  type DialogDomRef,
+} from '@ui5/webcomponents-react/Dialog';
+import useMediaQuery from '../../components/common/useMediaQuery';
+import Button from '../actions/Button';
 import { isolateDialog } from '../agent/modal';
-import '../actions/actions.css';
+import { dialog } from './openPrimitive';
 import './Dialog.css';
 
 interface Props {
@@ -30,34 +33,68 @@ export default function Dialog({
   children,
   manual,
 }: Props) {
-  return (
-    <SdkDialog
+  const ref = useRef<DialogDomRef>(null);
+  const phone = useMediaQuery('(max-width: 600px)');
+  const handle = usePrimitive(dialog, {
+    open,
+    onOpenChange(next, details) {
+      if (next || !open) return details.cancel();
+      onClose();
+    },
+  });
+  useLayoutEffect(() => {
+    if (open) return isolateDialog(ref.current);
+  }, [open]);
+  const close = () => handle.api.setOpen(false, sourceOf());
+  const modal = (
+    <UI5Dialog
+      ref={ref}
+      className={`kpc-dialog ${className}`}
+      headerText={headerText}
       open={open}
-      onOpenChange={(next, details) => {
-        if (next) return details.cancel();
-        onClose();
+      stretch={phone}
+      initialFocus={initialFocus}
+      onOpen={({ target }) => {
+        // The slotted footer mounts with the dialog. Let UI5 retry its
+        // initial target once those children are ready in the top layer.
+        if (open && !target.contains(document.activeElement))
+          void target.applyFocus();
       }}
+      onClose={close}
+      data-agent-hidden={manual || !open || undefined}
+      footer={
+        open && (
+          <Bar
+            design="Footer"
+            endContent={
+              <div className="kpc-inline">
+                {footer ?? (
+                  <Button
+                    id={initialFocus}
+                    design="Emphasized"
+                    onClick={close}
+                    data-agent-hidden
+                  >
+                    Close
+                  </Button>
+                )}
+              </div>
+            }
+          />
+        )
+      }
     >
-      <DialogContent
-        ref={open ? isolateDialog : undefined}
-        className={`kpc-dialog ${className}`}
-        initialFocus={initialFocus ? `#${initialFocus}` : undefined}
-        data-agent-hidden={manual || undefined}
-      >
-        <DialogTitle className="kpc-dialog-title">{headerText}</DialogTitle>
-        <div className="kpc-dialog-body">{children}</div>
-        <div className="kpc-dialog-footer">
-          {footer ?? (
-            <DialogClose
-              id={initialFocus}
-              className="kpc-button"
-              data-design="Emphasized"
-            >
-              Close
-            </DialogClose>
-          )}
-        </div>
-      </DialogContent>
-    </SdkDialog>
+      {open && children}
+    </UI5Dialog>
+  );
+  return usePart(
+    handle,
+    'root',
+    {},
+    {
+      'aria-label': open ? headerText : undefined,
+      render: modal,
+    },
+    'div',
   );
 }

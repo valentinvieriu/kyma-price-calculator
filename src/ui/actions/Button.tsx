@@ -1,38 +1,45 @@
-import type { ReactNode } from 'react';
-import { Button as SdkButton, type ButtonProps } from '@ui-sdk/react/button';
-import { Icon } from '@ui5/webcomponents-react';
-import './actions.css';
+import {
+  Button as UI5Button,
+  type ButtonPropTypes,
+} from '@ui5/webcomponents-react/Button';
+import useCommand from './useCommand';
 
-interface Props extends Omit<ButtonProps, 'children' | 'className' | 'render'> {
-  children?: ReactNode;
-  className?: string;
-  design?: 'Emphasized' | 'Transparent' | 'Default';
-  icon?: string;
-  accessibleName?: string;
+interface Props extends Omit<ButtonPropTypes, 'onClick'> {
+  onClick: () => void;
   compact?: boolean;
 }
 
 export default function Button({
-  icon,
   children,
   design = 'Default',
+  disabled = false,
   compact,
   accessibleName,
   className = '',
   title,
+  onClick,
   ...props
 }: Props) {
-  return (
-    <SdkButton
-      className={`kpc-button ${className}`}
-      data-design={design}
-      data-compact={compact || undefined}
-      aria-label={accessibleName}
-      title={title ?? (children ? undefined : accessibleName)}
+  return useCommand(
+    { disabled, onPress: onClick },
+    accessibleName ?? (typeof children === 'string' ? children : undefined),
+    <UI5Button
+      className={
+        compact ? `ui5-content-density-compact ${className}` : className
+      }
+      design={design}
+      disabled={disabled}
+      accessibleName={accessibleName}
+      accessibilityAttributes={{
+        expanded: props['aria-expanded'],
+        // Keep the original ID. UI5 types ID references as lowercase strings.
+        controls: props['aria-controls'] as Lowercase<string> | undefined,
+      }}
+      tooltip={title ?? (children ? undefined : accessibleName)}
+      onClick={() => onClick()}
       {...props}
     >
-      {icon && <Icon name={icon} mode="Decorative" />}
       {children}
-    </SdkButton>
+    </UI5Button>,
   );
 }

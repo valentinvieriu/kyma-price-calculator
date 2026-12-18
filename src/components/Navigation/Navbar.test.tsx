@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { SelectDomRef } from '@ui5/webcomponents-react/Select';
 import { createAgent } from '@ui-sdk/react/agent';
+import type { SegmentedButtonItemDomRef } from '@ui5/webcomponents-react/SegmentedButtonItem';
 import { createStore, Provider } from 'jotai';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
@@ -39,9 +41,7 @@ test.each([false, true])(
       </Provider>,
     );
 
-    const control = screen.getByRole(phone ? 'combobox' : 'radiogroup', {
-      name: 'Calculator mode',
-    });
+    const control = screen.getByLabelText('Calculator mode');
     expect(control.closest('[slot="content"]')?.parentElement?.localName).toBe(
       'ui5-shellbar',
     );
@@ -62,11 +62,11 @@ test.each([false, true])(
     expect(store.get(modeAtom)).toBe('advanced');
 
     if (phone) {
-      control.focus();
-      await user.keyboard('{Enter}{Home}{Enter}');
+      await (control as SelectDomRef).focus();
+      await user.keyboard('{ArrowUp}');
     } else {
-      screen.getByRole('radio', { name: 'Advanced', checked: true }).focus();
-      await user.keyboard('{ArrowLeft}');
+      await screen.getByText<SegmentedButtonItemDomRef>('Advanced').focus();
+      await user.keyboard('{ArrowLeft}{Enter}');
     }
     expect(store.get(modeAtom)).toBe('simple');
     expect(store.get(timeConsumptionState)).toBe(168);

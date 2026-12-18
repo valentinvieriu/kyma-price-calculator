@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Textarea } from '@ui-sdk/react/textarea';
+import { TextArea } from '@ui5/webcomponents-react/TextArea';
 import { MessageStrip } from '@ui5/webcomponents-react';
 import Button from '../../ui/actions/Button';
 import Dialog from '../../ui/overlays/Dialog';
@@ -64,16 +64,17 @@ export default function ImportDialog({ open, onClose, onUse }: Props) {
       }
     >
       <div className="guided-import-body">
-        <Textarea
+        <TextArea
           id="guided-import-text"
-          className="kpc-input guided-import-text"
+          className="guided-import-text"
+          data-agent-hidden
           rows={9}
           value={text}
           placeholder={
             'applications:\n- name: web\n  instances: 2\n  memory: 1G'
           }
-          aria-label="Your manifest.yml, or the output of cf apps"
-          onValueChange={setText}
+          accessibleName="Your manifest.yml, or the output of cf apps"
+          onInput={(event) => setText(event.target.value)}
         />
         <p className="guided-help">
           Paste your manifest.yml, or the output of <code>cf apps</code>.

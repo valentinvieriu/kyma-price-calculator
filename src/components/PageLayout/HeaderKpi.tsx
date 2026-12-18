@@ -1,5 +1,6 @@
 import { ComponentProps, ReactNode } from 'react';
 import { ObjectStatus } from '@ui5/webcomponents-react';
+import { Label } from '@ui5/webcomponents-react/Label';
 import { EstimateOutput } from '../../ui/EstimateOutput';
 import './HeaderKpi.css';
 
@@ -37,7 +38,7 @@ export default function HeaderKpi({
   const className = hero ? 'header-kpi header-kpi--hero' : 'header-kpi';
   const content = (
     <>
-      <span className="header-kpi-caption">{label}</span>
+      <Label wrappingType="Normal">{label}</Label>
       <ObjectStatus
         id={id}
         className="header-kpi-value"
@@ -49,11 +50,11 @@ export default function HeaderKpi({
       </ObjectStatus>
       {caption && (
         <div className="header-kpi-caption-line">
-          <span className="header-kpi-caption">{caption}</span>
+          <Label wrappingType="Normal">{caption}</Label>
           {captionAction}
         </div>
       )}
-      {note && <span className="header-kpi-caption">{note}</span>}
+      {note && <Label wrappingType="Normal">{note}</Label>}
     </>
   );
 

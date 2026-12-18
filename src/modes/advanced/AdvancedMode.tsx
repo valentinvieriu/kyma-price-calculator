@@ -11,6 +11,8 @@ import FloorplanFrame from '../../components/PageLayout/FloorplanFrame';
 import { LinkProblemStrip } from '../../components/PageLayout/PageTitle';
 import Snackbar from '../../components/common/Snackbar';
 import Button from '../../ui/actions/Button';
+import AnchorTabs from '../../ui/fields/AnchorTabs';
+import Select from '../../ui/fields/Select';
 import Dialog from '../../ui/overlays/Dialog';
 import { EstimateOutput } from '../../ui/EstimateOutput';
 import {
@@ -58,9 +60,11 @@ function FooterTotal({ slot }: { slot?: string }) {
   );
 }
 
-// These jumps share one continuous document. Scrolling updates the current
-// location without moving focus or unmounting any form controls.
+const sectionOptions = TABS.map(({ id, text }) => ({ value: id, label: text }));
+
+// All sections stay mounted. Scrolling updates the selection without moving focus.
 function SectionNavigation({ phone }: { phone: boolean }) {
+  const Navigation = phone ? Select : AnchorTabs;
   const [activeSection, setActiveSection] = useActiveSection();
   const goToSection = (id: string) => {
     setActiveSection(id);
@@ -69,18 +73,12 @@ function SectionNavigation({ phone }: { phone: boolean }) {
 
   return (
     <nav className="advanced-tabs" aria-label="Configuration sections">
-      {TABS.map(({ id, text, phoneText }) => (
-        <Button
-          key={id}
-          design="Transparent"
-          aria-controls={id}
-          aria-current={activeSection === id ? 'location' : undefined}
-          accessibleName={`Go to ${text}`}
-          onClick={() => goToSection(id)}
-        >
-          {phone ? phoneText : text}
-        </Button>
-      ))}
+      <Navigation
+        accessibleName="Configuration section"
+        value={activeSection}
+        options={sectionOptions}
+        onChange={goToSection}
+      />
     </nav>
   );
 }

@@ -12,26 +12,46 @@ Cypress.on('window:before:load', (win) => {
   Object.defineProperty(win.navigator, 'language', { value: 'de-DE' });
 });
 
-Cypress.Commands.add('stepInputText', (id) => cy.get(`input#${id}`));
+// ui5-step-input renders its text field inside nested shadow roots.
+Cypress.Commands.add('stepInputText', (id) =>
+  cy
+    .get(`ui5-step-input#${id}`)
+    .shadow()
+    .find('ui5-number-input')
+    .shadow()
+    .find('ui5-input')
+    .shadow()
+    .find('input'),
+);
 
+// The +/− buttons are the first and last icons of the inner number input.
 Cypress.Commands.add('clickStepInputButton', (id, direction) =>
   cy
-    .stepInputText(id)
-    .closest('.number-input')
-    .find(
-      `[data-slot="number-input-${direction === 'increase' ? 'increment' : 'decrement'}"]`,
-    )
-    .click(),
+    .get(`ui5-step-input#${id}`)
+    .shadow()
+    .find('ui5-number-input')
+    .shadow()
+    .find('ui5-icon')
+    .eq(direction === 'increase' ? -1 : 0)
+    .click({ force: true }),
 );
 
 Cypress.Commands.add('typeIntoStepInput', (id, value) => {
-  cy.stepInputText(id).type(`{selectall}${value}{enter}`);
-  cy.stepInputText(id).blur();
+  cy.stepInputText(id)
+    // Cypress' visibility/disabled checks don't see through the nested
+    // shadow hosts, so force the interaction.
+    .type(`{selectall}${value}{enter}`, { force: true })
+    .blur({ force: true });
 });
 
 Cypress.Commands.add('selectOption', (selectId, content) => {
-  cy.get(`#${selectId}`).click();
-  cy.contains('[role="option"]', content).click();
+  cy.get(`ui5-select#${selectId}`).click();
+  cy.get(`ui5-select#${selectId}`)
+    .find('ui5-option')
+    .contains(content)
+    .shadow()
+    .find('li')
+    .click({ force: true });
 });
 
 Cypress.Commands.add('costShouldBe', (step) => {

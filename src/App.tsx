@@ -2,7 +2,6 @@ import { ComponentType, lazy, Suspense } from 'react';
 import { useAtomValue } from 'jotai';
 import { setTheme } from '@ui5/webcomponents-base/dist/config/Theme.js';
 import '@ui5/webcomponents-react/dist/Assets.js';
-import { Notifications } from './ui/overlays/Toast';
 import './App.css';
 import './components/PageLayout/Page.css';
 import Navbar from './components/Navigation/Navbar';
@@ -81,7 +80,6 @@ export default function App() {
           <View />
         </Suspense>
       </main>
-      <Notifications />
     </div>
   );
 }

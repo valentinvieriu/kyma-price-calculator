@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import type { MenuItemDomRef } from '@ui5/webcomponents-react/MenuItem';
+import type { SelectDomRef } from '@ui5/webcomponents-react/Select';
 import type { ReactNode } from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -13,7 +15,6 @@ import { modeAtom } from '../../state/modeState';
 import { additionalMachineSetupState } from '../../state/nodes/machineSetupState';
 import { syncConfigWithUrl } from '../../state/urlSync';
 import { allow, pageAgent } from '../../ui/agent/policy';
-import { Notifications } from '../../ui/overlays/Toast';
 import AdvancedMode from './AdvancedMode';
 
 vi.mock('@ui5/webcomponents-react', () => ({
@@ -58,6 +59,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function menuItem(text: string) {
+  return document.querySelector<MenuItemDomRef>(
+    `ui5-menu[open] ui5-menu-item[text="${text}"]`,
+  );
+}
+
 function openPage() {
   const store = createStore();
   history.replaceState(null, '', '/#mode=advanced');
@@ -65,7 +72,6 @@ function openPage() {
   render(
     <Provider store={store}>
       <AdvancedMode />
-      <Notifications />
     </Provider>,
   );
   return store;
@@ -76,10 +82,15 @@ test('adding a pool focuses its machine type and removing another keeps its edit
   const store = openPage();
   const press = { ref: 'Add Pool', action: 'press' };
   expect(await agent.act({ steps: [press] })).toMatchObject({ ok: true });
-  expect(document.activeElement).toBe(
-    screen.getByRole('radio', { name: 'General Purpose', checked: true }),
-  );
-  await user.click(screen.getByRole('button', { name: 'Add Pool' }));
+  await waitFor(() => {
+    expect(document.activeElement?.textContent).toBe('General Purpose');
+    expect(
+      document.activeElement
+        ?.closest('[aria-label]')
+        ?.getAttribute('aria-label'),
+    ).toBe('Additional Pool 1 Machine Type');
+  });
+  await user.click(screen.getByLabelText('Add Pool'));
   const result = await agent.act({
     steps: [
       {
@@ -100,28 +111,34 @@ test('adding a pool focuses its machine type and removing another keeps its edit
   );
   const retained = store.get(additionalMachineSetupState)[1];
   expect(retained.VMSize.value).toBe('4 CPU - 8GiB RAM');
-  await user.click(
-    screen.getByRole('button', { name: 'Delete Additional Pool 1' }),
-  );
+  await user.click(screen.getByLabelText('Delete Additional Pool 1'));
   expect(store.get(additionalMachineSetupState)).toEqual([retained]);
   expect(
     agent.snapshot().find((item) => item.label === 'Additional Pool 1 VM Size')
       ?.value,
   ).toBe(retained.VMSize.value);
   expect(
-    screen.getByRole('combobox', { name: 'Additional Pool 1 VM Size' })
-      .textContent,
+    screen.getByLabelText<SelectDomRef>('Additional Pool 1 VM Size')
+      .selectedOption?.textContent,
   ).toContain('4 vCPU');
 });
 
 test('section jumps keep controls mounted and price the same edits that enter the link', async () => {
   const store = openPage();
-  const pool = screen.getByRole('combobox', {
-    name: 'Base Pool Estimated Load',
-  });
+  const pool = screen.getByLabelText<SelectDomRef>('Base Pool Estimated Load');
+  // Both the already selected anchor and a new one should focus the destination.
+  for (const id of ['node-pools-section', 'billing-section']) {
+    expect(
+      await agent.act({
+        steps: [
+          { ref: 'Configuration section', action: 'setValue', args: [id] },
+        ],
+      }),
+    ).toMatchObject({ ok: true });
+    expect(document.activeElement?.id).toBe(id);
+  }
   const result = await agent.act({
     steps: [
-      { ref: 'Go to Billing', action: 'press' },
       { ref: 'Running time presets', action: 'setValue', args: ['168'] },
       { ref: 'Base Pool Estimated Load', action: 'setValue', args: ['12'] },
       {
@@ -137,9 +154,10 @@ test('section jumps keep controls mounted and price the same edits that enter th
     ],
   });
   expect(result).toMatchObject({ ok: true });
-  expect(document.activeElement?.id).toBe('billing-section');
   expect(pool.isConnected).toBe(true);
-  expect(pool.textContent).toContain('Daily peaks');
+  await waitFor(() =>
+    expect(pool.selectedOption?.textContent).toContain('Daily peaks'),
+  );
   expect(store.get(configSnapshotAtom)).toMatchObject({
     hoursPerMonth: 168,
     storage: { standardGib: 65 },
@@ -165,32 +183,36 @@ test('Custom load can match a preset until an external reset selects the default
     ],
   });
   expect(result).toMatchObject({ ok: true });
-  const select = screen.getByRole('combobox', {
-    name: 'Base Pool Estimated Load',
-  });
-  expect(select.textContent).toContain('Custom');
+  const select = screen.getByLabelText<SelectDomRef>(
+    'Base Pool Estimated Load',
+  );
+  await waitFor(() =>
+    expect(select.selectedOption?.textContent).toContain('Custom'),
+  );
   expect(store.get(configSnapshotAtom).pools[0].loadPercent).toBe(30);
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Reset' }));
-  expect(select.textContent).toContain('Steady');
+  await userEvent.setup().click(screen.getByLabelText('Reset'));
+  await waitFor(() =>
+    expect(select.selectedOption?.textContent).toContain('Steady'),
+  );
   expect(document.getElementById('base-pool-load-percent')).toBeNull();
 });
 
 test('Reset, Undo and browser Back preserve the configuration and exports stay manual', async () => {
   const user = userEvent.setup();
   const store = openPage();
-  await user.click(screen.getByRole('radio', { name: '1 Week' }));
+  await user.click(screen.getByText('1 Week'));
   const edited = store.get(configSnapshotAtom);
   expect(edited.hoursPerMonth).toBe(168);
-  await user.click(screen.getByRole('button', { name: 'Reset' }));
+  await user.click(screen.getByLabelText('Reset'));
   expect(store.get(configSnapshotAtom)).toEqual(DEFAULT_SNAPSHOT);
   history.back();
   await waitFor(() => expect(store.get(configSnapshotAtom)).toEqual(edited));
-  await user.click(screen.getByRole('button', { name: 'Reset' }));
-  await user.click(await screen.findByRole('button', { name: 'Undo' }));
+  await user.click(screen.getByLabelText('Reset'));
+  await user.click(await screen.findByText('Undo'));
   expect(store.get(configSnapshotAtom)).toEqual(edited);
-  await user.click(screen.getByRole('button', { name: 'Share' }));
+  await user.click(screen.getByText('Share'));
   for (const name of ['CSV', 'Excel (XLSX)']) {
-    expect(screen.getByRole('menuitem', { name })).toBeTruthy();
+    expect(menuItem(name)).toBeTruthy();
   }
   expect(
     agent
@@ -200,7 +222,8 @@ test('Reset, Undo and browser Back preserve the configuration and exports stay m
       ),
   ).toBe(false);
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
-  await user.click(screen.getByRole('menuitem', { name: 'Explain Examples' }));
+  const examples = menuItem('Explain Examples')!;
+  await user.click((await examples.getFocusDomRefAsync())!);
   expect(store.get(modeAtom)).toBe('explain-examples');
 });
 
@@ -218,14 +241,14 @@ test('compact layout advertises only the visible estimate before and during the 
   expect(
     await agent.act({ steps: [{ ref: 'Cost Breakdown', action: 'press' }] }),
   ).toMatchObject({ ok: true });
-  await screen.findByRole('dialog', { name: 'Cost Breakdown' });
+  await screen.findByLabelText('Cost Breakdown', { selector: 'ui5-dialog' });
   expect(estimates()).toMatchObject([{ value: initial }]);
   await user.keyboard('{Escape}');
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() =>
+    expect(document.querySelector('ui5-dialog[open]')).toBeNull(),
+  );
   expect(estimates()).toMatchObject([{ value: initial }]);
-  await user.click(screen.getByRole('button', { name: 'More Actions' }));
-  expect(screen.getByRole('menuitem', { name: 'Reset' })).toBeTruthy();
-  expect(
-    screen.getByRole('menuitem', { name: 'Explain Examples' }),
-  ).toBeTruthy();
+  await user.click(document.getElementById('export-menu-button')!);
+  expect(menuItem('Reset')).toBeTruthy();
+  expect(menuItem('Explain Examples')).toBeTruthy();
 });

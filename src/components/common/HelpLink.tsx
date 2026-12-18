@@ -1,5 +1,5 @@
+import { Link } from '@ui5/webcomponents-react/Link';
 import config from '../../config.json';
-import Link from '../../ui/actions/Link';
 
 export type DocumentationKey = keyof typeof config.documentationUrls;
 
@@ -9,5 +9,15 @@ interface Props {
 }
 
 export default function HelpLink({ docKey, children }: Props) {
-  return <Link href={config.documentationUrls[docKey]}>{children}</Link>;
+  return (
+    <Link
+      href={config.documentationUrls[docKey]}
+      target="_blank"
+      endIcon="action"
+      wrappingType="Normal"
+      data-agent-hidden
+    >
+      {children}
+    </Link>
+  );
 }

@@ -29,7 +29,7 @@
 }
 
 /* Documentation links inside explanatory text match its size. */
-.field-hint a,
-.storage-row-description a {
+.field-hint ui5-link,
+.storage-row-description ui5-link {
   font-size: var(--ds-size-small);
 }

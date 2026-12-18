@@ -12,8 +12,8 @@ let locale =
 // The character this locale writes between whole and fractional part.
 export const getLocale = () => locale;
 
-export const decimalSeparator = () =>
-  new Intl.NumberFormat(locale)
+export const decimalSeparator = (language = locale) =>
+  new Intl.NumberFormat(language)
     .formatToParts(1.1)
     .find(({ type }) => type === 'decimal')?.value ?? '.';
 

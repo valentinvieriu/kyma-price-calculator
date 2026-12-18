@@ -6,10 +6,6 @@
   min-width: 0;
 }
 
-.header-kpi-caption {
-  color: var(--ds-text-muted);
-}
-
 /* The caption with its action: the button is compact and its negative margin
    keeps it from making the line taller than the text. */
 .header-kpi-caption-line {

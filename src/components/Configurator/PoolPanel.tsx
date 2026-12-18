@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { Tag, Title } from '@ui5/webcomponents-react';
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@ui-sdk/react/segmented-control';
 import Button from '../../ui/actions/Button';
+import SegmentedChoice from '../../ui/fields/SegmentedChoice';
 import Select from '../../ui/fields/Select';
 import Disclosure from '../common/Disclosure';
 import config from '../../config.json';
@@ -30,13 +27,21 @@ import {
 import { vmSizeOptions } from '../../state/nodes/vmSizeOptions';
 import { formatCU, formatCurrency } from '../../utils/format';
 import Field from '../common/Field';
+import useMediaQuery from '../common/useMediaQuery';
 import Formula from '../common/Formula';
 import HelpLink from '../common/HelpLink';
 import NumberInput from '../common/NumberInput';
 import LoadProfileField from './LoadProfileField';
 import './PoolPanel.css';
 
-const machineTypes = config.nodeConfig.MachineTypes;
+const machineTypes = config.nodeConfig.MachineTypes.map(({ value }) => ({
+  value,
+  label: value,
+}));
+const scalingModes = [
+  { value: 'fixed', label: 'Fixed Size' },
+  { value: 'autoscaling', label: 'Autoscaling' },
+] as const;
 const { AutoScalerMin, AutoScalerMax, AdditionalNodeVolume } =
   config.nodeConfig;
 
@@ -60,6 +65,8 @@ export default function PoolPanel({
   showCost = true,
 }: Props) {
   const { machine, scenarios } = pool;
+  const phone = useMediaQuery('(max-width: 600px)');
+  const MachineType = phone ? Select : SegmentedChoice;
   const isBase = !onRemove;
   const hours = useAtomValue(timeConsumptionState);
   const conversionRate = useAtomValue(applyConversionRateState);
@@ -128,24 +135,16 @@ export default function PoolPanel({
           {/* The base pool's type is fixed; its header tag shows it. */}
           {!isBase && (
             <Field label="Machine Type" wide className="pool-field-type">
-              <SegmentedControl
+              <MachineType
                 id={`${id}-machine-type`}
-                className="kpc-segments pool-machine-type"
-                aria-label={`${title} Machine Type`}
+                className="pool-machine-type"
+                accessibleName={`${title} Machine Type`}
+                options={machineTypes}
                 value={machine.machineType.value}
-                onValueChange={(next, details) => {
-                  const changed = withMachineType(machine, next ?? undefined);
-                  if (changed === machine || next === machine.machineType.value)
-                    return details.cancel();
-                  updateMachine(changed);
-                }}
-              >
-                {machineTypes.map(({ value }) => (
-                  <SegmentedControlItem key={value} value={value}>
-                    {value}
-                  </SegmentedControlItem>
-                ))}
-              </SegmentedControl>
+                onChange={(next) =>
+                  updateMachine(withMachineType(machine, next))
+                }
+              />
             </Field>
           )}
 
@@ -165,27 +164,14 @@ export default function PoolPanel({
           </Field>
 
           <Field label="Scaling" wide className="pool-field-scaling">
-            <SegmentedControl
+            <SegmentedChoice
               id={`${id}-scaling-mode`}
-              className="kpc-segments pool-scaling-mode"
-              aria-label={`${title} Scaling Mode`}
+              className="pool-scaling-mode"
+              accessibleName={`${title} Scaling Mode`}
+              options={scalingModes}
               value={scalingMode}
-              onValueChange={(mode, details) => {
-                if (
-                  mode === scalingMode ||
-                  (mode !== 'fixed' && mode !== 'autoscaling')
-                )
-                  return details.cancel();
-                setScalingMode(mode);
-              }}
-            >
-              <SegmentedControlItem value="fixed">
-                Fixed Size
-              </SegmentedControlItem>
-              <SegmentedControlItem value="autoscaling">
-                Autoscaling
-              </SegmentedControlItem>
-            </SegmentedControl>
+              onChange={setScalingMode}
+            />
           </Field>
 
           <Field label={nodesLabel} htmlFor={`${id}-nodes`}>
@@ -262,6 +248,7 @@ export default function PoolPanel({
         </div>
         <Disclosure
           title="How This Pool Is Priced"
+          headerLevel="H5"
           accessibleName={`How ${title} Is Priced`}
         >
           <Formula lines={formula} />

@@ -4,11 +4,11 @@ See [PRD.md](PRD.md) for user journeys and [AGENTS.md](AGENTS.md) for the UI SDK
 
 ## 1. Design Direction
 
-Help a planner answer “What will this cost?” and an operator explain why. Keep the answer, its period and the next meaningful decision together. Use SAP Horizon for visual language and Fiori floorplans. Compose interactive controls with the React UI SDK. Keep one owner for each interaction and one pricing path for every reader.
+Help a planner answer “What will this cost?” and an operator explain why. Keep the answer, its period and the next meaningful decision together. Use SAP Horizon for visual language and Fiori floorplans. Build controls with SAP UI5 Web Components for React. Expose supported interactions through the UI SDK. Keep one owner for each interaction and one pricing path for every reader.
 
 ### Interaction principles
 
-- The feature owns the value. UI SDK owns focus, keys and transient selection. Pointer, keyboard and WebMCP changes enter through the same callback. Derive the selected choice and estimate from Jotai on every render.
+- The feature owns the value. The visible control owns focus, keys and transient selection. Pointer, keyboard and WebMCP changes enter through the same callback. Derive the selected choice and estimate from Jotai on every render.
 - Replace the hash for ordinary edits. Mode changes and explicit checkpoints push history. Reload, Back, Undo and an incoming link must update the visible inputs. Refuse unreadable links with the reason.
 - Returning to Guided keeps Advanced edits. Restoring answers uses `restoreGuidedAnswersAtom`. Applying new answers writes `guidedAnswersAtom`. Show the drift warning until the person explicitly reconciles them. Reset and Start Over offer Undo.
 - A jump focuses the destination through the page helpers. Scrolling alone leaves focus alone. Escape dismisses the innermost surface and returns focus to its opener.
@@ -22,13 +22,13 @@ Check the action with Tab and the keyboard, then with the published tools. Confi
 
 Run `npm run tokens -- focus` or `npm run tokens -- gap`. The output shows CSS aliases with their selector, media condition and source line. [tokens.css](src/components/common/tokens.css) is the catalogue. It keeps Horizon inputs and fallbacks private. `npm run check` checks missing and circular aliases.
 
-| Purpose             | Roles                                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Layout              | `--ds-space-1` through `--ds-space-6`, `--ds-gap-inline`, `--ds-gap-stack`, `.kpc-inline`, `.kpc-stack`            |
-| Canvas and type     | `--ds-canvas`, `--ds-surface`, `--ds-text`, `--ds-text-muted`, `--ds-font-bold`, `--ds-size-small`                 |
-| Boundaries          | `--ds-control-border` identifies an input, `--ds-rule` divides rows, `--kpc-focus-ring` marks keyboard focus       |
-| States              | `--ds-hover`, `--ds-selected`, `--ds-selected-border`, `--ds-pressed`, `--ds-disabled-opacity`, `--ds-motion-fast` |
-| Feedback and layers | `--ds-critical`, `--ds-positive`, `--ds-negative`, `--ds-radius-control`, `--ds-shadow-overlay`                    |
+| Purpose             | Roles                                                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| Layout              | `--ds-space-1` through `--ds-space-6`, `--ds-gap-inline`, `--ds-gap-stack`, `.kpc-inline`, `.kpc-stack`   |
+| Canvas and type     | `--ds-canvas`, `--ds-surface`, `--ds-text`, `--ds-text-muted`, `--ds-font-bold`, `--ds-size-small`        |
+| Boundaries          | `--ds-rule` divides rows, `--ds-rule-group` separates groups, UI5 supplies field borders and focus states |
+| States              | `--ds-hover`, `--ds-selected`, `--ds-selected-border`, `--kpc-focus-ring`, `--ds-motion-fast`             |
+| Feedback and layers | `--ds-critical`, `--ds-positive`, `--ds-negative`, `--ds-radius-control`, `--ds-shadow-card`              |
 
 Keep estimator conventions in `--kpc-*`. Leave geometry such as machine heights, marker positions and path coordinates with the drawing. Keep responsive overrides with their base roles.
 
@@ -37,7 +37,7 @@ Keep estimator conventions in `--kpc-*`. Leave geometry such as machine heights,
 | Aspect        | Choice                                                                                                                       |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Design system | SAP Fiori, **Horizon** theme (`setTheme('sap_horizon')` in `src/App.tsx`)                                                    |
-| Components    | `@ui-sdk/react` parts with Horizon styles. UI5 supplies specialised Fiori surfaces, assets and `ThemeProvider`               |
+| Components    | UI5 React controls and Fiori surfaces, UI SDK primitives for agent access, Horizon tokens for application styles             |
 | Icons         | SAP icon font (`@ui5/webcomponents-icons`, all icons loaded). Use icon names such as `chain-link`, `money-bills`, `database` |
 | Illustrations | Fiori illustrations (`@ui5/webcomponents-fiori`), for example `UnableToLoad`                                                 |
 | Fonts         | `--ds-font` (SAP 72) and `--ds-font-bold` at normal weight                                                                   |
@@ -52,7 +52,7 @@ A fixed **shell bar** sits above a **floorplan** that scrolls inside `FloorplanF
 flowchart TB
   subgraph Shell["ShellBar (fixed, --shell-height)"]
     direction LR
-    B["Branding: Kyma logo + 'Kyma Cost Estimator'"] --- S["Mode switch (SegmentedControl, Select on phones)"]
+    B["Branding: Kyma logo + 'Kyma Cost Estimator'"] --- S["Mode switch (SegmentedChoice, Select on phones)"]
   end
   subgraph Floor["Floorplan (DynamicPage or Wizard, scrolls inside FloorplanFrame)"]
     direction LR
@@ -77,11 +77,11 @@ flowchart TB
 | **Guided**           | `DynamicPage` hosting a **`Wizard`** (guided process), then a result page | Steps 1–4 as `WizardStep`s, answered in place                                       | Live estimate card         | `Bar design="FloatingFooter"`: Previous Step, Next Step, Review, Start Over |
 | **Advanced**         | `DynamicPage` with a sticky navigation strip and action group             | Pools, resources, storage, services, billing and provisioning in `Section`s         | Sticky cost breakdown card | Floating footer with the total and a dialog, on narrow screens              |
 | **Explain**          | `DynamicPage` (`hidePinButton`), read-only, object-page-like              | Detail cards: charges `Table`, what changes cost, runtime info                      | Answer card (`Card`)       | none                                                                        |
-| **Explain Examples** | `DynamicPage` with a scenario `Table` and a link builder form             | Scenario groups (`TableGroupRow`), link builder (`Input`, `DatePicker`, `Textarea`) | none                       | none                                                                        |
+| **Explain Examples** | `DynamicPage` with a scenario `Table` and a link builder form             | Scenario groups (`TableGroupRow`), link builder (`Input`, `DatePicker`, `TextArea`) | none                       | none                                                                        |
 
 ### Retained Fiori surfaces
 
-[Navbar](src/components/Navigation/Navbar.tsx) keeps UI5 ShellBar, ShellBarBranding and ShellBarSpacer. The brand is a home link. Place the SDK mode switch in the content slot. When wrapping a slotted control, forward `slot` to the rendered element. DynamicPage owns scrolling and Bar lays out footer content. The Guided Wizard retains its step headers and keyboard navigation. SDK step buttons reach the same steps.
+[Navbar](src/components/Navigation/Navbar.tsx) keeps UI5 ShellBar, ShellBarBranding and ShellBarSpacer. The brand is a home link. Place the mode switch in the content slot. When wrapping a slotted control, forward `slot` to the rendered element. DynamicPage owns scrolling and Bar lays out footer content. The Guided Wizard retains its step headers and keyboard navigation. Shared UI5 step buttons reach the same steps.
 
 Keep UI5 Table and its row, cell, group and header parts for responsive application and charge data. Use Card, Title, Text, Tag, Icon, ObjectStatus, MessageStrip and IllustratedMessage for presentation and feedback. Keep UI5 part overrides beside the owning view. Commands inside these surfaces use the shared controls below.
 
@@ -89,6 +89,26 @@ Keep UI5 Table and its row, cell, group and header parts for responsive applicat
 - **Loading mirrors the floorplan.** Modes are lazy-loaded; `PageSkeleton` in `App.tsx` draws the shape of the coming floorplan (wizard bar, columns, cards), so nothing jumps. Skeleton animation stops under `prefers-reduced-motion`.
 - **Scroll through the helpers.** Never scroll `window` directly: use `utils/pageScroller` and `utils/scrollTo` (they handle the floorplan's own scroller), and give jump targets `scroll-margin-top`.
 - **Browser tab title** is `"<page title> — Kyma Cost Estimator"` (`useDocumentTitle`).
+
+### UI5 controls and UI SDK adapters
+
+Use the shared compositions below. For a new control, start with the [UI5 React wrapper](https://github.com/UI5/webcomponents-react) and its typed events. Let UI5 handle rendering, focus, keyboard behaviour and transient edits. Keep semantic HTML for layout and text. Charts, formulas and the cluster diagram keep their own geometry and text equivalents.
+
+| UI5 rendering                                                | Shared composition                                                                       | Browser action                                          |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `SegmentedButton`, `SegmentedButtonItem`                     | [SegmentedChoice](src/ui/fields/SegmentedChoice.tsx)                                     | `setValue` with an enabled string                       |
+| `List`, `ListItemStandard`                                   | [ListChoice](src/ui/fields/ListChoice.tsx)                                               | `setValue` with a listed choice                         |
+| `RadioButton` with text or a linked `Label`                  | [RadioChoice](src/ui/fields/RadioChoice.tsx)                                             | One `setValue` for the group                            |
+| `Select`, `Option`                                           | [Select](src/ui/fields/Select.tsx)                                                       | `setValue`, `setOpen`                                   |
+| `StepInput`                                                  | [NumberInput](src/components/common/NumberInput.tsx)                                     | `setValue` with a finite number                         |
+| `Button`, `Link`                                             | [useCommand](src/ui/actions/useCommand.ts)                                               | `press` on approved commands                            |
+| `Panel`, `Dialog`                                            | [Disclosure](src/components/common/Disclosure.tsx), [Dialog](src/ui/overlays/Dialog.tsx) | `setOpen` for panels, `setOpen(false)` for open dialogs |
+| `Label`, `ObjectStatus` or compact footer text               | [EstimateOutput](src/ui/EstimateOutput.tsx)                                              | Read with `query` and `kind: "estimate"`                |
+| `Input`, `TextArea`, `DatePicker`, `Menu`, `Toast`, Undo bar | Private drafts, manual commands and feedback                                             | Omitted                                                 |
+
+Use [public SDK primitives](src/ui/fields/choicePrimitive.ts) through `usePrimitive` and `usePart` on the visible control or radio group. Expose one named entry with the current value and enabled options. Keep UI5’s own roles and Tab stops. Pass UI5 events and agent changes to the same validated callback. Keep agent permissions in the [policy](src/ui/agent/policy.ts) and verify new behaviour with [Chrome WebMCP](tests/webmcp.test.mjs).
+
+Use Horizon's native control styles. Apply [shared tokens](src/components/common/tokens.css) to layout, text and estimator-specific visuals. Keep styling on the host or documented CSS parts. Avoid private UI5 stylesheets and shadow DOM selectors in application code.
 
 ## 4. Layout and Spacing Tokens
 
@@ -121,25 +141,27 @@ Use `useMediaQuery('(max-width: 960px)')` and `useMediaQuery('(max-width: 600px)
 
 ### Short choices
 
-[HoursPresets](src/components/Configurator/BillingSection.tsx) composes `SegmentedControl` and `SegmentedControlItem` from `@ui-sdk/react/segmented-control`. Give the root a name and `.kpc-segments`. Style the item’s `data-checked` and `:focus-visible` in [patterns.css](src/ui/patterns.css). It is one Tab stop. Arrows select, disabled items are skipped and the row wraps within the field.
+[SegmentedChoice](src/ui/fields/SegmentedChoice.tsx) renders SAP's [SegmentedButton](https://ui5.github.io/webcomponents/components/SegmentedButton/) and `SegmentedButtonItem`. Pass an accessible name, string options, the current value and `onChange`. UI5 supplies Horizon styling, equal widths and a single Tab stop. Arrows move focus and Space or Enter selects. On phones the mode switch and long machine types use [Select](src/ui/fields/Select.tsx).
 
-The Running Hours field controls both the segments and number from `timeConsumptionState`. Pass the current preset as a string, or `null` for custom hours. Check the requested value against the options in `onValueChange`. Cancel invalid changes with `details.cancel()`. WebMCP `setValue` with the option for **1 Week** and the keyboard both write 168.
+The SDK exposes a single `segmented-control` with `setValue`. Its enabled options are the same ones the UI5 selection handler validates. UI5's event omits the original input event, so use the SDK's `sourceOf()` for user changes. The SDK identifies agent changes itself.
+
+[Running Hours](src/components/Configurator/BillingSection.tsx) controls both the segments and number from `timeConsumptionState`. Pass a string for a preset or `null` for custom hours. UI5's `Single` mode always selects an item. Use `Multiple` only for the empty state so custom hours leave every preset clear. The first choice restores `Single`. WebMCP, a click and keyboard activation of **1 Week** all write 168.
 
 ### Fields and longer choices
 
-[Field](src/components/common/Field.tsx) pairs FieldLabel and an input ID. Use FieldDescription for the persistent note and the optional hint. Name repeated fields with row context. An **About** button toggles its hint with Enter, Space or `press`. Keep hints below the field and let units wrap.
+[Field](src/components/common/Field.tsx) pairs a UI5 `Label` with its input ID. The [field context](src/ui/fields/fieldContext.ts) associates the note and any expanded hint with that input. Name repeated fields with row context. An **About** button toggles its hint with Enter, Space or `press`. Keep hints below the field and let units wrap.
 
-- [NumberInput](src/components/common/NumberInput.tsx) keeps unfinished text local. Commit with Enter or blur. It accepts both decimal separators, clamps and snaps. Arrows and the buttons step by the configured increment. Use `snapStep` for typed precision. A storage request of 33 GiB stays 33 when buttons step by 32. Publish `setValue` with a finite number.
-- [Select](src/ui/fields/Select.tsx) takes a controlled string and named options. Enter opens, arrows navigate, Enter selects and Escape closes. Use `setOpen` with a boolean or `setValue` with an enabled option. [ModeSwitch](src/components/PageLayout/ModeSwitch.tsx) shares `modeAtom` between desktop segments and the phone Select. Both list only `SWITCHABLE_MODES`.
-- For visible alternatives compose RadioGroup and Radio with `.kpc-radios`. Use `.kpc-input` for the SDK Input. The feature owns committed changes.
+- [NumberInput](src/components/common/NumberInput.tsx) lets UI5 `StepInput` keep unfinished text local. Commit with Enter or blur. It accepts both decimal separators, clamps and snaps. Arrows and the buttons step by the configured increment. Use `snapStep` for typed precision. A storage request of 33 GiB stays 33 when buttons step by 32. Publish `setValue` with a finite number.
+- [Select](src/ui/fields/Select.tsx) takes a controlled string and named options. UI5 `Option` lacks a disabled state, so omit unavailable items from both the picker and its agent options. Arrows change selection, F4 opens and Escape closes. The adapter toggles the public focus target and listens for UI5 open and close events. Use `setOpen` with a boolean or `setValue` with an enabled option. [ModeSwitch](src/components/PageLayout/ModeSwitch.tsx) shares `modeAtom` between desktop segments and the phone Select. Both list only `SWITCHABLE_MODES`.
+- For mutually exclusive form answers use [RadioChoice](src/ui/fields/RadioChoice.tsx). Give the UI5 radio buttons a common name within a labelled group. Use a linked `Label` for descriptions such as the load profiles.
 
 ### Commands and feedback
 
-[Button](src/ui/actions/Button.tsx) takes Default, Transparent or Emphasized. Use one primary action per area. On phones keep the accessible name and tooltip on icon-only commands. [Link](src/ui/actions/Link.tsx) is an inline command. [HelpLink](src/components/common/HelpLink.tsx) renders a real anchor for documentation. Allow `press` on named safe commands only. Keep clipboard actions, exports and removal manual. Put Reset or Start Over last.
+[Button](src/ui/actions/Button.tsx) takes Default, Transparent or Emphasized. Use one primary action per area. On phones keep the accessible name and tooltip on icon-only commands. [Link](src/ui/actions/Link.tsx) is an inline command. [HelpLink](src/components/common/HelpLink.tsx) renders a real anchor for documentation. Allow `press` on named safe commands only. The SDK’s built-in `press` looks for a DOM button inside the component. UI5 renders that button in a shadow root. The browser policy translates `press` to the adapter’s `activate` method, which calls the same command as `onClick`. Keep clipboard actions, exports and removal manual. Put Reset or Start Over last.
 
-[Disclosure](src/components/common/Disclosure.tsx) uses Collapsible with a heading and optional aside. Use local open state or pass the parent's open state for external jumps. Enter, Space or `setOpen` toggle the panel. Keep focus on the trigger. [AssumptionsPanel](src/components/PageLayout/AssumptionsPanel.tsx) has links that focus the editable billing fields in Advanced.
+[Disclosure](src/components/common/Disclosure.tsx) uses a collapsible UI5 `Panel` with `headerText` so the entire header toggles. Keep long supporting text outside the header to allow wrapping. Use local open state or pass the parent's open state for external jumps. Enter, Space or `setOpen` toggle the panel. Keep focus on the trigger. [AssumptionsPanel](src/components/PageLayout/AssumptionsPanel.tsx) has links that focus the editable billing fields in Advanced.
 
-[Dialog](src/ui/overlays/Dialog.tsx) accepts the feature's open state, title, initial focus ID and optional footer. Tab stays inside. Narrow screens use the available viewport. Close with Escape, Close or `setOpen(false)`. [Menu](src/ui/overlays/Menu.tsx) owns its trigger, list and keyboard movement. Both restore focus on dismissal. Use the shared [Toast](src/ui/overlays/Toast.tsx) for status or a copy fallback, [Snackbar](src/components/common/Snackbar.tsx) with a state-backed Undo for reversible resets. Keep the notification region mounted once in App.
+[Dialog](src/ui/overlays/Dialog.tsx) accepts the feature's open state, title, initial focus ID and optional footer. Tab stays inside. Narrow screens use the available viewport. Close with Escape, Close or `setOpen(false)`. [Menu](src/ui/overlays/Menu.tsx) owns its trigger, list and keyboard movement. Both restore focus on dismissal. Use the shared [Toast](src/ui/overlays/Toast.tsx) for status or a copy fallback, [Snackbar](src/components/common/Snackbar.tsx) with a state-backed Undo for reversible resets. Render text-only notifications with UI5 `Toast` and a temporary Undo command with `Bar` and `Button`.
 
 ### Answer
 
@@ -147,21 +169,25 @@ The Running Hours field controls both the segments and number from `timeConsumpt
 
 ### Guided questions and results
 
-Use [GuidedChoice](src/modes/simple/GuidedChoice.tsx) for `list` (descriptive starting points), `segments` (short options) and `radios` (longer choices). Arrow keys and `setValue` select an enabled item. Number the Instances and Memory controls by row. Application names and paste contents stay private. [ImportDialog](src/modes/simple/ImportDialog.tsx) is manual.
+**Starting point** uses [ListChoice](src/ui/fields/ListChoice.tsx) with [UI5 standard list items](https://ui5.github.io/webcomponents/components/ListItemStandard/). Show navigation chevrons while choosing a path advances the wizard. On return, mark the current answer with a check and allow edits in place. Arrows move focus. Space, Enter or WebMCP `setValue` chooses a row.
+
+Use [GuidedChoice](src/modes/simple/GuidedChoice.tsx) for `list` (load profiles with descriptions), `segments` (short options) and `radios` (longer choices). Arrows select radio choices directly. For segments, press Space or Enter after moving focus. WebMCP uses `setValue` for either. Number the Instances and Memory controls by row. Application names and paste contents stay private. [ImportDialog](src/modes/simple/ImportDialog.tsx) is manual.
 
 [SimpleMode](src/modes/simple/SimpleMode.tsx) owns step position. Keep the Wizard scroll guard so only an explicit step change moves focus. Use `press` on Next Step, Previous Step (Previous on phones), Review and Edit. Inactive narrow steps stay outside agent results. The compact **Your Estimate** action opens the answer. Review brings the cluster, cost and sizing explanation together. The mode switch opens the same estimate in Advanced. [Guided actions](src/modes/simple/guidedActions.ts) group the writes for starting, reviewing and undoing. Undo restores the previous configuration and answers independently so a drift warning survives.
 
 ### Advanced configuration and scenarios
 
-[AdvancedMode](src/modes/advanced/AdvancedMode.tsx) keeps all sections mounted. Use **Go to** buttons with `aria-current="location"` for the section in view. Enter or `press` focuses a destination below the strip. [Pool actions](src/state/nodes/poolActions.ts) preserve pool identity. Add Pool focuses the new pool. Give its controls distinct names and derive available VM sizes from its machine type. Re-query options after changing it.
+[AdvancedMode](src/modes/advanced/AdvancedMode.tsx) follows [Fiori anchor bar navigation](https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/object-page#anchor-bar-navigation). Keep all sections mounted. [AnchorTabs](src/ui/fields/AnchorTabs.tsx) uses a collapsed UI5 `TabContainer` with text-only `Tab` items. UI5 draws the selection indicator and handles overflow. Use [Select](src/ui/fields/Select.tsx) on phones. Scrolling updates the current section without moving focus. Activating an anchor scrolls to the destination and focuses it below the sticky bar, leaving the estimate hash intact. On both layouts, query **Configuration section** in WebMCP and use `setValue` with the returned section ID.
 
-[CostRange](src/components/Summary/CostRange.tsx) uses an **Autoscaling scenario** RadioGroup. Arrows or `setValue` update `selectedScenarioAtom`, the total, rows and flow together. This inspection ends on leaving Advanced. With multiple charge lines, **Cost Flow** opens a large chart on wide screens. On narrow screens **Cost Breakdown** opens the rows and scenario choices. Keep Share and Reset together, merged into **More Actions** on phones. [Reset and Undo](src/modes/advanced/advancedActions.ts) preserve browser history.
+[Pool actions](src/state/nodes/poolActions.ts) preserve pool identity. Add Pool focuses the new pool. Give its controls distinct names and derive available VM sizes from its machine type. Re-query options after changing it.
+
+[CostRange](src/components/Summary/CostRange.tsx) uses [SegmentedChoice](src/ui/fields/SegmentedChoice.tsx) for **Autoscaling scenario**. Keep the [UI5 segments](https://ui5.github.io/webcomponents/components/SegmentedButton/) short. Centre each price below its segment and include the amount in its accessible name and agent label. Activation or `setValue` updates `selectedScenarioAtom`, the total, rows and flow together. This inspection ends on leaving Advanced. With multiple charge lines, **Cost Flow** opens a large chart on wide screens. On narrow screens **Cost Breakdown** opens the rows and scenario choices. Keep Share and Reset together, merged into **More Actions** on phones. [Reset and Undo](src/modes/advanced/advancedActions.ts) preserve browser history.
 
 ### Explain and Examples
 
 [ExplainMode](src/modes/explain/ExplainMode.tsx) uses static range figures. State the period, CU, currency, charge comparison and invoice caveat where applicable. A refused link explains the problem and publishes no estimate. The read-only answer excludes bill labels, runtime details and link payloads.
 
-The prototype keeps **Explain Examples** under Advanced’s Share menu. [ExamplesPage](src/modes/explain/examples/ExamplesPage.tsx) owns its tab-scoped draft. Use SDK Input, Textarea, Select and NumberInput. [BillingDate](src/modes/explain/examples/BillingDate.tsx) composes DatePicker for each UTC boundary. Escape closes its calendar. Keep both dates independent so the link parser can refuse a reversed period. Only **Open example** plus a scenario title supports `press`. The builder, clipboard and embedded preview stay outside the tools.
+The prototype keeps **Explain Examples** under Advanced’s Share menu. [ExamplesPage](src/modes/explain/examples/ExamplesPage.tsx) owns its tab-scoped draft. Use UI5 `Input` and `TextArea` for private text, plus the shared Select and NumberInput. [BillingDate](src/modes/explain/examples/BillingDate.tsx) composes DatePicker for each UTC boundary. Escape closes its calendar. Keep both dates independent so the link parser can refuse a reversed period. Only **Open example** plus a scenario title supports `press`. The builder, clipboard and embedded preview stay outside the tools.
 
 ## 6. Colour and Data Visualisation
 
@@ -185,7 +211,7 @@ Keep a category’s colour across the Sankey flow, cost bar, range, share bars a
 | ------------- | ----------------------------------------------------------------- |
 | Page heading  | `Title` (one `h1` per page)                                       |
 | Section title | `Title level="H3" size="H4"`; group titles `level="H4" size="H6"` |
-| Labels        | SDK `FieldLabel`                                                  |
+| Labels        | UI5 `Label`                                                       |
 | Body          | `Text` or plain text at `--ds-size-body`                          |
 | Helper text   | `.helper` uses `--ds-size-body` and `--ds-text-muted`             |
 | Caption       | `.caption` uses `--ds-size-small`                                 |
@@ -228,14 +254,14 @@ Target: WCAG 2.2 AA, in line with SAP's accessibility standard.
 
 ## 11. Print and Export
 
-- `src/print.css` lets the browser paginate the floorplan. Keep a static masthead, the total, selected values, chart colours and legal text. Hide toolbars, stepper buttons and transient feedback.
+- `src/print.css` lets the browser paginate the floorplan. Keep a static masthead, the total, selected values, chart colours and legal text. Hide toolbars and transient feedback. Keep step input values visible.
 - Exports (`Summary/ExportButtons.tsx`, `xlsx`) reuse the on-screen wording, including the legal disclaimer.
 
 ## 12. Do and Don't
 
 | Do                                                                                        | Don't                                            |
 | ----------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Compose public UI SDK parts and style their slots                                         | Rebuild buttons, dialogs or tables in plain HTML |
+| Reuse UI5 controls and the shared SDK adapters                                            | Rebuild buttons, dialogs or tables in plain HTML |
 | Use `--ds-*` roles or `--kpc-*` patterns                                                  | Hard-code colours, fonts, radii or shadows       |
 | Reuse `Section`, `HeaderKpi`, `HelpLink`, `CopyLinkButton`, `Snackbar`, `LegalDisclaimer` | Create a second version of an existing pattern   |
 | Keep one `Emphasized` action per area                                                     | Put several primary buttons side by side         |

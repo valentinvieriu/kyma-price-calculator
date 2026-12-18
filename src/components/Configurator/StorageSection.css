@@ -17,7 +17,7 @@
   margin-bottom: var(--ds-space-1);
 }
 
-.storage-row-title label {
+.storage-row-title ui5-label {
   font-family: var(--ds-font-bold);
   color: var(--ds-text);
 }

@@ -18,7 +18,7 @@ context('Configure a cluster', () => {
     cy.costShouldBe(Step.BASE_ADDITIONAL_NODE_VOLUME_INCREASE);
 
     // Additional worker node pool
-    cy.contains('button', 'Add Pool').click();
+    cy.contains('ui5-button', 'Add Pool').click();
     cy.costShouldBe(Step.WORKER_ADD_NODE);
 
     cy.get('#machine-setup-0-machine-type')
@@ -49,19 +49,19 @@ context('Configure a cluster', () => {
     cy.get('#total-cost .value').contains('8.335,35');
 
     cy.get('#export-menu-button').click();
-    cy.contains('[role="menuitem"]', 'CSV').click();
+    cy.get('ui5-menu-item[text="CSV"]').click();
     cy.readFile('cypress/downloads/Kyma-Price-Calculations.csv').should(
       'exist',
     );
 
     cy.get('#export-menu-button').click();
-    cy.contains('[role="menuitem"]', 'Excel (XLSX)').click();
+    cy.get('ui5-menu-item[text="Excel (XLSX)"]').click();
     cy.readFile('cypress/downloads/Kyma-Price-Calculations.xlsx').should(
       'exist',
     );
 
     // Back to the default: 3 nodes at a steady load.
-    cy.contains('button', 'Reset').click();
+    cy.contains('ui5-button', 'Reset').click();
     cy.get('#total-cost .value').contains('777,60');
   });
 });
@@ -100,13 +100,27 @@ context('Reset', () => {
     cy.clickStepInputButton('nfs-gib-quantity-input', 'increase');
     cy.stepInputText('nfs-gib-quantity-input').should('have.value', '32');
 
-    cy.contains('button', 'Reset').click();
+    cy.contains('ui5-button', 'Reset').click();
     cy.stepInputText('nfs-gib-quantity-input').should('have.value', '0');
     cy.get('#storage-cost .value').contains('0,00 CU');
   });
 });
 
 context('Running hours', () => {
+  it('keeps every preset clear for custom hours, including after reload', () => {
+    cy.visit('/#mode=advanced');
+    cy.typeIntoStepInput('hours-input', 37);
+    cy.get('.hours-presets [selected]').should('not.exist');
+    cy.reload();
+    cy.stepInputText('hours-input').should('have.value', '37');
+    cy.get('.hours-presets [selected]').should('not.exist');
+    cy.get('.hours-presets').contains('1 Week').click();
+    cy.get('.hours-presets [selected]')
+      .should('have.length', 1)
+      .and('have.text', '1 Week');
+    cy.stepInputText('hours-input').should('have.value', '168');
+  });
+
   it('can be set from the total with a preset', () => {
     cy.visit('/#mode=advanced');
 
@@ -125,14 +139,17 @@ context('Resources', () => {
     cy.visit('/#mode=advanced');
 
     cy.typeIntoStepInput('base-pool-volume', 40);
-    cy.contains('#base-pool button', 'How This Pool Is Priced').click();
+    cy.get('#base-pool ui5-panel[header-text="How This Pool Is Priced"]')
+      .shadow()
+      .contains('How This Pool Is Priced')
+      .click();
     cy.get('#base-pool').contains(
       '2 vCPU · 8 GiB RAM · 120 GiB disk (80 GiB included + 40 GiB extra)',
     );
     // Charged for whole blocks: 40 GiB extra is billed as 64 GiB.
     cy.get('#base-pool').contains('3 nodes × 2 blocks (64 GiB)');
 
-    cy.contains('button', 'Add Pool').click();
+    cy.contains('ui5-button', 'Add Pool').click();
     cy.get('#cluster-resources').contains('4');
     cy.get('#cluster-resources').contains('440 GiB');
   });

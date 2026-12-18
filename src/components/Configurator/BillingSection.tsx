@@ -1,8 +1,4 @@
 import { useAtom } from 'jotai';
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@ui-sdk/react/segmented-control';
 import config from '../../config.json';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
@@ -10,12 +6,17 @@ import {
   HOUR_PRESETS,
   presetHours,
 } from '../../state/additionalConfig/billingText';
+import SegmentedChoice from '../../ui/fields/SegmentedChoice';
 import Field from '../common/Field';
 import NumberInput from '../common/NumberInput';
 import Section from '../common/Section';
 import './BillingSection.css';
 
 const { TimeConsumption, ConversionRate, CurrencyCode } = config;
+const presetOptions = HOUR_PRESETS.map(({ label, hours }) => ({
+  label,
+  value: String(hours),
+}));
 
 function HoursPresets({
   hours,
@@ -26,22 +27,13 @@ function HoursPresets({
 }) {
   const current = presetHours(String(hours));
   return (
-    <SegmentedControl
-      aria-label="Running time presets"
-      className="kpc-segments hours-presets"
+    <SegmentedChoice
+      accessibleName="Running time presets"
+      className="hours-presets"
+      options={presetOptions}
       value={current === null ? null : String(current)}
-      onValueChange={(value, details) => {
-        const preset = presetHours(value);
-        if (preset === null) return details.cancel();
-        onSelect(preset);
-      }}
-    >
-      {HOUR_PRESETS.map((item) => (
-        <SegmentedControlItem key={item.hours} value={String(item.hours)}>
-          {item.label}
-        </SegmentedControlItem>
-      ))}
-    </SegmentedControl>
+      onChange={(value) => onSelect(Number(value))}
+    />
   );
 }
 

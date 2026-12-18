@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Input } from '@ui-sdk/react/input';
+import { Input } from '@ui5/webcomponents-react/Input';
 import { DynamicPage, Title } from '@ui5/webcomponents-react';
 import Button from '../../../ui/actions/Button';
 import Toast from '../../../ui/overlays/Toast';
@@ -179,10 +179,10 @@ export default function ExamplesPage() {
           >
             <Input
               data-agent-hidden
-              className="kpc-input examples-link"
+              className="examples-link"
               value={url}
-              readOnly
-              aria-label="Link"
+              readonly
+              accessibleName="Link"
             />
             <LinkPreview url={url} />
           </Section>

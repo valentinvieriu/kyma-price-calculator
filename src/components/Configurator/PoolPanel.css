@@ -96,7 +96,7 @@
   }
 
   /* Leave room for the unit next to each input. */
-  .pool-fields .number-input [data-slot='number-input'] {
+  .pool-fields ui5-step-input {
     width: 8rem;
   }
 }
@@ -116,10 +116,4 @@
   font-family: var(--ds-font);
   font-size: var(--ds-size-small);
   color: var(--ds-text-muted);
-}
-
-@container section (max-width: 30rem) {
-  .pool-machine-type [data-slot='segmented-control-item'] {
-    flex-basis: 100%;
-  }
 }

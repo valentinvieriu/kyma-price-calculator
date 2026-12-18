@@ -1,12 +1,21 @@
 // @vitest-environment jsdom
 import type { ReactNode } from 'react';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/react/agent';
+import type { InputDomRef } from '@ui5/webcomponents-react/Input';
+import type { ListItemStandardDomRef } from '@ui5/webcomponents-react/ListItemStandard';
+import type { TextAreaDomRef } from '@ui5/webcomponents-react/TextArea';
 import { createStore, Provider } from 'jotai';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
-import { Notifications } from '../../ui/overlays/Toast';
 import { totalCostsAtom } from '../../state/costState';
 import { formatCU, formatCurrency } from '../../utils/format';
 import { allow, pageAgent } from '../../ui/agent/policy';
@@ -81,7 +90,6 @@ test('Guided choices update the same estimate through Review and Edit', async ()
   render(
     <Provider store={store}>
       <SimpleMode />
-      <Notifications />
     </Provider>,
   );
   expect(control('Starting point').items).toContainEqual({
@@ -89,9 +97,11 @@ test('Guided choices update the same estimate through Review and Edit', async ()
     label: 'I run applications on Cloud Foundry',
   });
   await change('Starting point', 'cloud-foundry');
-  const app = screen.getByRole('textbox', { name: 'Name of application 1' });
-  await user.clear(app);
-  await user.type(app, 'private');
+  const app = document.querySelector<InputDomRef>('#guided-app-0-name')!;
+  expect(app.accessibleName).toBe('Name of application 1');
+  fireEvent.input((await app.getFocusDomRefAsync())!, {
+    target: { value: 'private' },
+  });
   expect(JSON.stringify(agent.snapshot())).not.toMatch(
     /private|Paste from Cloud Foundry|Remove|Start Over/,
   );
@@ -121,9 +131,9 @@ test('Guided choices update the same estimate through Review and Edit', async ()
   act(() => store.set(timeConsumptionState, 168));
   const advanced = control('Current estimate').value;
   expect(advanced).toContain('week');
-  await user.click(screen.getByRole('button', { name: 'Start Over' }));
+  await user.click(screen.getByLabelText('Start Over'));
   expect(control('Current estimate')).toBeUndefined();
-  await user.click(await screen.findByRole('button', { name: 'Undo' }));
+  await user.click(await screen.findByText('Undo'));
   expect(control('Current estimate').value).toBe(advanced);
   expect(control('Continue in Advanced')).toBeDefined();
   await change('Use my answers again');
@@ -145,8 +155,15 @@ test('A phone exposes only the current step and one estimate', async () => {
       <SimpleMode />
     </Provider>,
   );
-  screen.getByRole('radio', { name: 'I am planning something new' }).focus();
-  await user.keyboard(' ');
+  const group = screen.getByLabelText('Starting point');
+  const row = group.querySelector<ListItemStandardDomRef>(
+    'ui5-li[data-value="new"]',
+  )!;
+  await row.focus();
+  expect(row.text).toBe('I am planning something new');
+  expect(row.type).toBe('Navigation');
+  fireEvent.keyDown(row.getFocusDomRef()!, { key: 'Enter' });
+  expect(store.get(guidedAnswersAtom)?.origin).toBe('new');
   expect(control('Starting point')).toBeUndefined();
   expect(control('Load')).toBeUndefined();
   await change('How to size the applications', 'total');
@@ -160,6 +177,7 @@ test('A phone exposes only the current step and one estimate', async () => {
   expect(estimates().map((item) => item.value)).toEqual([value]);
   expect(control('Next Step')).toBeUndefined();
   await user.keyboard('{Escape}');
+  await waitFor(() => expect(control('Next Step')).toBeDefined());
   await change('Next Step');
   expect(control('Load').value).toBe('steady');
   expect(control('How to size the applications')).toBeUndefined();
@@ -174,21 +192,19 @@ test('Cloud Foundry paste stays manual until the reviewed apps are accepted', as
     </Provider>,
   );
   await change('Starting point', 'cloud-foundry');
-  await user.click(
-    screen.getByRole('button', { name: 'Paste from Cloud Foundry' }),
+  await user.click(screen.getByLabelText('Paste from Cloud Foundry'));
+  const input = document.querySelector<TextAreaDomRef>('#guided-import-text')!;
+  expect(input.accessibleName).toBe(
+    'Your manifest.yml, or the output of cf apps',
   );
-  const input = await screen.findByRole('textbox', {
-    name: 'Your manifest.yml, or the output of cf apps',
+  fireEvent.input((await input.getFocusDomRefAsync())!, {
+    target: {
+      value: 'applications:\n- name: private\n  instances: 4\n  memory: 2G',
+    },
   });
-  await user.click(input);
-  await user.paste(
-    'applications:\n- name: private\n  instances: 4\n  memory: 2G',
-  );
   expect(agent.snapshot()).toEqual([]);
   expect(store.get(guidedAnswersAtom)?.apps[0].name).not.toBe('private');
-  await user.click(
-    screen.getByRole('button', { name: 'Use These Applications' }),
-  );
+  await user.click(screen.getByLabelText('Use These Applications'));
   expect(store.get(guidedAnswersAtom)?.apps).toEqual([
     { name: 'private', instances: 4, memoryMb: 2048 },
   ]);

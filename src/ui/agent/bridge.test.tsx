@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider, createStore } from 'jotai';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
 import type { AgentComponent } from '@ui-sdk/react/agent';
+import type { ButtonDomRef } from '@ui5/webcomponents-react/Button';
+import type { SegmentedButtonItemDomRef } from '@ui5/webcomponents-react/SegmentedButtonItem';
 import { BrowserTools } from './bridge';
 import BillingSection from '../../components/Configurator/BillingSection';
 import Summary from '../../components/Summary/Summary';
@@ -60,17 +62,17 @@ test('WebMCP and the keyboard edit the same live estimate and reloadable URL', a
   const week = (await find({ within: preset.ref })).items!.find(
     ({ label }) => label === '1 Week',
   )!;
-  screen.getByRole('radio', { name: '1 Month' }).focus();
+  const group = screen.getByLabelText('Running time presets');
+  await screen.getByText<SegmentedButtonItemDomRef>('1 Month').focus();
   await user.keyboard('{ArrowLeft}');
+  expect(store.get(timeConsumptionState)).toBe(720);
+  await user.keyboard('{Enter}');
   expect(store.get(timeConsumptionState)).toBe(168);
   const weekly = store.get(activeScenarioCategoriesAtom).totalCosts;
   const hash = location.hash;
   act(() => store.set(timeConsumptionState, 37));
-  expect(
-    within(
-      screen.getByRole('radiogroup', { name: 'Running time presets' }),
-    ).queryAllByRole('radio', { checked: true }),
-  ).toHaveLength(0);
+  await waitFor(() => expect(group.querySelector('[selected]')).toBeNull());
+  expect((await find({ within: preset.ref })).value).toBeNull();
   expect(
     await run('act', {
       steps: [{ ref: preset.ref, action: 'setValue', args: [week.value] }],
@@ -118,10 +120,10 @@ test('Cost Flow exposes only the foreground dialog until Escape', async () => {
   );
   const run = (name: string, input: object = {}) =>
     tools.get(name)!.execute(input);
-  const flow = screen.getByRole('button', { name: 'Cost Flow' });
-  flow.focus();
+  const flow = screen.getByLabelText<ButtonDomRef>('Cost Flow');
+  await flow.focus();
   await user.keyboard('{Enter}');
-  expect(await screen.findByRole('dialog')).toBeTruthy();
+  await screen.findByLabelText('Cost Flow', { selector: 'ui5-dialog' });
   const foreground = (await run('snapshot')) as AgentComponent[];
   expect(foreground.map(({ component }) => component)).toEqual(['dialog']);
   expect(await run('query', { kind: 'estimate' })).toEqual([]);
@@ -131,7 +133,7 @@ test('Cost Flow exposes only the foreground dialog until Escape', async () => {
   expect(result).toMatchObject({ ok: false, values: {} });
   expect(store.get(timeConsumptionState)).toBe(720);
   await user.keyboard('{Escape}');
-  expect(document.activeElement).toBe(flow);
+  await waitFor(() => expect(document.activeElement).toBe(flow));
   expect(await run('query', { kind: 'estimate' })).toHaveLength(1);
   view.unmount();
   expect(tools.size).toBe(0);
@@ -146,7 +148,7 @@ test('missing or refused WebMCP never blocks ordinary input', async () => {
       <BillingSection />
     </Provider>,
   );
-  await user.click(screen.getByRole('radio', { name: '1 Day' }));
+  await user.click(screen.getByText('1 Day'));
   expect(store.get(timeConsumptionState)).toBe(24);
   Object.assign(document, {
     modelContext: {
@@ -161,6 +163,6 @@ test('missing or refused WebMCP never blocks ordinary input', async () => {
       <BillingSection />
     </Provider>,
   );
-  await user.click(screen.getByRole('radio', { name: '1 Week' }));
+  await user.click(screen.getByText('1 Week'));
   expect(store.get(timeConsumptionState)).toBe(168);
 });

@@ -1,6 +1,6 @@
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from 'react';
 import { useAtomValue } from 'jotai';
-import { Input } from '@ui-sdk/react/input';
+import { Input } from '@ui5/webcomponents-react/Input';
 import Button from '../../ui/actions/Button';
 import Select from '../../ui/fields/Select';
 import Field from '../../components/common/Field';
@@ -229,11 +229,12 @@ export function AppsStep({ answers, answer }: StepProps) {
                         id={`guided-app-${index}-name`}
                         value={app.name}
                         placeholder={`App ${index + 1}`}
-                        className="kpc-input"
                         data-agent-hidden
-                        maxLength={GUIDED_LIMITS.nameLength}
-                        aria-label={`Name of application ${index + 1}`}
-                        onValueChange={(name) => setApp(index, { name })}
+                        maxlength={GUIDED_LIMITS.nameLength}
+                        accessibleName={`Name of application ${index + 1}`}
+                        onInput={(event) =>
+                          setApp(index, { name: event.target.value })
+                        }
                       />
                     </div>
                   </TableCell>

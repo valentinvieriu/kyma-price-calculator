@@ -16,6 +16,7 @@
    its own. */
 .summary-body > .summary-help {
   border-top: 0;
+  padding-top: var(--ds-space-2);
   padding-bottom: 0.75rem;
   font-size: var(--ds-size-small);
   display: flex;
@@ -106,27 +107,11 @@
   background: var(--dot-color);
 }
 
-/* The billing line belongs tightly to the total above it. */
+/* Keep the period and rate readable when the panel header is narrow. */
 .summary-body > .summary-calculation {
-  padding: 0;
-}
-
-.summary-calc-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.125rem 0.75rem;
-  flex: 1;
-  min-width: 0;
-}
-
-.summary-calc-settings {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.375rem;
-  font-size: var(--ds-size-small);
-  color: var(--ds-text-muted);
+  display: grid;
+  gap: var(--ds-space-1);
+  padding-top: var(--ds-space-3);
 }
 
 .summary-calc-lead {
@@ -231,13 +216,13 @@
   background: var(--ds-text);
 }
 
+.cost-range-scenarios {
+  width: 100%;
+}
+
 .cost-range-labels {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.375rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
   min-width: 0;
 }
 
@@ -246,43 +231,23 @@
   flex-direction: column;
   gap: 0.125rem;
   min-width: 0;
-  padding: 0.375rem var(--ds-space-2);
-  border: 1px solid transparent;
-  border-radius: var(--ds-radius-small);
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  text-align: start;
+  padding-inline: var(--ds-space-1);
+  text-align: center;
   overflow-wrap: anywhere;
 }
 
-.cost-range-card:nth-of-type(2) {
-  text-align: center;
+/* Static ranges label the endpoints of the track. Interactive figures
+   are centred under the three equal-width segments. */
+.cost-range-card[aria-current] {
+  padding: 0.375rem 0;
 }
 
-.cost-range-card:last-of-type {
+.cost-range-card[aria-current]:first-child {
+  text-align: start;
+}
+
+.cost-range-card[aria-current]:last-child {
   text-align: end;
-}
-
-.cost-range-card[data-slot='radio'] {
-  cursor: pointer;
-  transition:
-    background-color var(--ds-motion-fast),
-    border-color var(--ds-motion-fast);
-}
-
-.cost-range-card[data-slot='radio']:hover {
-  background: var(--ds-hover);
-}
-
-.cost-range-card:focus-visible {
-  outline: var(--kpc-focus-ring);
-  outline-offset: 1px;
-}
-
-.cost-range-card[data-slot='radio'][data-checked] {
-  background: var(--ds-selected);
-  border-color: var(--ds-selected-border);
 }
 
 .cost-range-label,
@@ -291,12 +256,7 @@
   color: var(--ds-text-muted);
 }
 
-.cost-range-card[aria-current] {
-  padding-inline: 0;
-}
-
-.cost-range-card[aria-current='true'] .cost-range-label,
-.cost-range-card[data-checked] .cost-range-label {
+.cost-range-card[aria-current='true'] .cost-range-label {
   color: var(--ds-text-accent);
   font-family: var(--ds-font-bold);
 }
@@ -306,13 +266,7 @@
   color: var(--ds-text);
 }
 
-/* Three boxes in a phone-wide card: the code makes the figure longer, so the
-   box gives up some padding and the figure a step of size. */
 @media (max-width: 600px) {
-  .cost-range-card {
-    padding-inline: 0.25rem;
-  }
-
   .cost-range-value {
     font-size: var(--ds-size-small);
   }

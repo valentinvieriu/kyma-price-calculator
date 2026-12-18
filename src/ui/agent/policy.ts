@@ -8,13 +8,16 @@ import { modeAtom } from '../../state/modeState';
 
 type Agent = ReturnType<typeof createAgent>;
 
-// Restrict press to the resolved button. A press on a parent can also find
-// destructive menu items and submit buttons inside a dialog.
+// SDK 'press' searches for a DOM button, which lives inside UI5's shadow root.
+// Keep the browser contract and route it to the adapter's own command. Only
+// allow 'activate' on the resolved button, never on a parent or menu.
+const sdkActions = new Map([
+  ['press', 'activate'],
+  ['setValue', 'setValue'],
+  ['setOpen', 'setOpen'],
+]);
+
 const buttons = new Set([
-  'Go to Node Pools',
-  'Go to Storage and Services',
-  'Go to Billing',
-  'Go to Provisioning',
   'Go to Running Hours',
   'Go to Conversion Rate',
   'Assumptions and Notes',
@@ -45,18 +48,21 @@ function supported(component: string, label: string, action: string) {
   if (mode === 'explain-examples') {
     return (
       component === 'button' &&
-      action === 'press' &&
+      action === 'activate' &&
       label.startsWith('Open example ')
     );
   }
   switch (component) {
     case 'button':
       return (
-        action === 'press' && (buttons.has(label) || label.startsWith('About '))
+        action === 'activate' &&
+        (buttons.has(label) || label.startsWith('About '))
       );
     case 'select':
       return action === 'setValue' || action === 'setOpen';
     case 'radio':
+    case 'listbox':
+    case 'tabs':
     case 'segmented-control':
     case 'number-input':
       return action === 'setValue';
@@ -77,7 +83,7 @@ export function allow({
 }: AgentAction) {
   if (confirm !== undefined || !label || !supported(component, label, action))
     return false;
-  if (action === 'press') return args.length === 0;
+  if (action === 'activate') return args.length === 0;
   if (args.length !== 1) return false;
   const [value] = args;
   if (action === 'setOpen')
@@ -122,7 +128,9 @@ function visible(entries: AgentComponent[]): AgentComponent[] {
         ref,
         component,
         label,
-        actions: permitted,
+        actions: permitted.map((action) =>
+          action === 'activate' ? 'press' : action,
+        ),
         items,
         value,
         open,
@@ -148,7 +156,12 @@ export function pageAgent(agent: Agent): Agent {
         : { error: 'Query a visible control by ref.' };
     },
     async act(input, options) {
-      const result = await agent.act(input, options);
+      // Let the SDK reject unknown actions in sequence, preserving earlier edits.
+      const steps = input.steps.map((step) => ({
+        ...step,
+        action: sdkActions.get(step.action) ?? '',
+      }));
+      const result = await agent.act({ steps }, options);
       const current = snapshot();
       const appeared = new Set(result.appeared.map(({ ref }) => ref));
       return {

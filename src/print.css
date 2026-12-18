@@ -68,14 +68,12 @@
   .copy-cu,
   .advanced-strip,
   .snackbar,
-  .kpc-notifications,
-  .kpc-dialog,
-  .kpc-menu,
+  ui5-toast,
+  ui5-dialog,
+  ui5-menu,
   .section-toolbar,
   .cost-flow-action,
   .hint-toggle,
-  [data-slot='number-input-increment'],
-  [data-slot='number-input-decrement'],
   .guided-footer-actions,
   .advanced-breakdown-button {
     display: none !important;

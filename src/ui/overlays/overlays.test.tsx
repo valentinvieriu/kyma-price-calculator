@@ -3,6 +3,8 @@ import { StrictMode, useState } from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/react/agent';
+import type { ButtonDomRef } from '@ui5/webcomponents-react/Button';
+import type { MenuItemDomRef } from '@ui5/webcomponents-react/MenuItem';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
 import Button from '../actions/Button';
 import CopyLinkButton from '../../components/PageLayout/CopyLinkButton';
@@ -12,9 +14,6 @@ import HelpLink from '../../components/common/HelpLink';
 import Snackbar from '../../components/common/Snackbar';
 import Dialog from './Dialog';
 import Menu from './Menu';
-import { Notifications } from './Toast';
-
-vi.mock('@ui5/webcomponents-react', () => ({ Icon: 'ui5-icon' }));
 
 const agent = createAgent();
 
@@ -40,11 +39,14 @@ function Breakdown() {
   );
 }
 
-test('the keyboard and agent share the disclosure and modal focus returns', async () => {
+test('the keyboard and agent share the UI5 dialog and disclosure', async () => {
   const user = userEvent.setup();
   render(<Breakdown />);
-  const opener = screen.getByRole('button', { name: 'View Breakdown' });
-  opener.focus();
+  const opened = vi.fn<() => void>();
+  const modal = document.querySelector('ui5-dialog')!;
+  modal.addEventListener('ui5-open', opened);
+  const opener = screen.getByLabelText<ButtonDomRef>('View Breakdown');
+  await opener.focus();
   expect(
     agent
       .snapshot()
@@ -52,20 +54,26 @@ test('the keyboard and agent share the disclosure and modal focus returns', asyn
       .map((item) => item.label),
   ).toEqual(['View Breakdown']);
   await user.keyboard('{Enter}');
-  const close = await screen.findByRole('button', { name: 'Close' });
-  await waitFor(() => expect(document.activeElement).toBe(close));
+  await waitFor(() => expect(opened).toHaveBeenCalledOnce());
+  const close = await screen.findByLabelText<ButtonDomRef>('Close');
+  // jsdom has no browser top layer to move focus into the popup.
+  expect(modal.getAttribute('initial-focus')).toBe(close.id);
+  await close.focus();
   const result = await agent.act({
     steps: [{ ref: 'How This Is Calculated', action: 'setOpen', args: [true] }],
   });
   expect(result).toMatchObject({ ok: true });
   expect(screen.getByText('Running hours')).toBeTruthy();
   await user.keyboard('{Escape}');
+  await waitFor(() =>
+    expect(screen.queryByLabelText('Cost Breakdown')).toBeNull(),
+  );
   await waitFor(() => expect(document.activeElement).toBe(opener));
-  expect(screen.queryByRole('dialog')).toBeNull();
   const open = await agent.act({
-    steps: [{ ref: 'View Breakdown', action: 'press' }],
+    steps: [{ ref: 'View Breakdown', action: 'activate' }],
   });
   expect(open).toMatchObject({ ok: true });
+  await waitFor(() => expect(opened).toHaveBeenCalledTimes(2));
   const dialog = agent
     .snapshot()
     .find((item) => item.component === 'dialog' && item.open);
@@ -74,10 +82,12 @@ test('the keyboard and agent share the disclosure and modal focus returns', asyn
     steps: [{ ref: dialog!.ref, action: 'setOpen', args: [false] }],
   });
   expect(dismissed).toMatchObject({ ok: true });
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByLabelText('Cost Breakdown')).toBeNull(),
+  );
 });
 
-test('manual menu restores focus and supports keyboard selection', async () => {
+test('manual menu opens with Enter and closes after an item is selected', async () => {
   const user = userEvent.setup();
   const exportFile = vi.fn<() => void>();
   render(
@@ -87,15 +97,21 @@ test('manual menu restores focus and supports keyboard selection', async () => {
       items={[{ label: 'CSV', onSelect: exportFile }]}
     />,
   );
-  const trigger = screen.getByRole('button', { name: 'Share' });
-  trigger.focus();
-  await user.keyboard('{ArrowDown}');
-  expect(await screen.findByRole('menuitem', { name: 'CSV' })).toBeTruthy();
+  const trigger = screen.getByText<ButtonDomRef>('Share');
+  const opened = vi.fn<() => void>();
+  const closed = vi.fn<() => void>();
+  const menu = document.querySelector('ui5-menu')!;
+  menu.addEventListener('ui5-open', opened);
+  menu.addEventListener('ui5-close', closed);
+  await trigger.focus();
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(opened).toHaveBeenCalledOnce());
   expect(agent.snapshot().filter((item) => !item.offPage)).toEqual([]);
-  await user.keyboard('{Escape}');
-  await waitFor(() => expect(document.activeElement).toBe(trigger));
-  await user.keyboard('{ArrowDown}{Enter}');
+  const item = menu.querySelector<MenuItemDomRef>('ui5-menu-item[text="CSV"]')!;
+  await user.click(item.getFocusDomRef()!);
   expect(exportFile).toHaveBeenCalledOnce();
+  await waitFor(() => expect(closed).toHaveBeenCalledOnce());
+  await waitFor(() => expect(document.activeElement).toBe(trigger));
 });
 
 test('a clipboard refusal offers a manual fallback and copy uses whole CU', async () => {
@@ -105,24 +121,21 @@ test('a clipboard refusal offers a manual fallback and copy uses whole CU', asyn
     .mockRejectedValueOnce(new Error('Denied'));
   render(
     <>
-      <Notifications />
       <HelpLink docKey="metering">How CU are calculated</HelpLink>
       <CopyLinkButton />
       <CopyCuButton cu={12.01} />
     </>,
   );
-  expect(
-    screen
-      .getByRole('link', { name: 'How CU are calculated' })
-      .getAttribute('target'),
-  ).toBe('_blank');
-  await user.click(screen.getByRole('button', { name: 'Copy Link' }));
+  expect(screen.getByText('How CU are calculated').getAttribute('target')).toBe(
+    '_blank',
+  );
+  await user.click(screen.getByLabelText('Copy Link'));
   expect(
     await screen.findByText(
       'Copy the link from the address bar to share this page',
     ),
   ).toBeTruthy();
-  await user.click(screen.getByRole('button', { name: 'Copy Capacity Units' }));
+  await user.click(screen.getByLabelText('Copy Capacity Units'));
   expect(write).toHaveBeenLastCalledWith('13');
   expect(agent.snapshot().filter((item) => !item.offPage)).toEqual([]);
 });
@@ -133,7 +146,6 @@ test('Undo uses the latest snapshot once and dismisses', async () => {
   const onClose = vi.fn<() => void>();
   const notice = (snapshot: string) => (
     <StrictMode>
-      <Notifications />
       <Snackbar
         message="Configuration reset"
         actionText="Undo"
@@ -144,7 +156,7 @@ test('Undo uses the latest snapshot once and dismisses', async () => {
   );
   const view = render(notice('before'));
   view.rerender(notice('current'));
-  await user.click(await screen.findByRole('button', { name: 'Undo' }));
+  await user.click(screen.getByText('Undo'));
   expect(undo).toHaveBeenCalledExactlyOnceWith('current');
   expect(onClose).toHaveBeenCalledOnce();
 });

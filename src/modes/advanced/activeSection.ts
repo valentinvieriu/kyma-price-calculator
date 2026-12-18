@@ -1,30 +1,25 @@
 // Four tabs for the six sections, to jump to them: the page is long. A tab
 // also stays marked while a section it covers is being read: the Cluster
 // picture shows the pools, and Storage and Services are read together.
-// `phoneText` is the short text for phones, where all four tabs must fit.
 export const TABS = [
   {
     id: 'node-pools-section',
     text: 'Node Pools',
-    phoneText: 'Pools',
     covers: ['node-pools-section', 'cluster-section'],
   },
   {
     id: 'storage-section',
     text: 'Storage and Services',
-    phoneText: 'Storage',
     covers: ['storage-section', 'services-section'],
   },
   {
     id: 'billing-section',
     text: 'Billing',
-    phoneText: 'Billing',
     covers: ['billing-section'],
   },
   {
     id: 'provision-section',
     text: 'Provisioning',
-    phoneText: 'Provision',
     covers: ['provision-section'],
   },
 ];

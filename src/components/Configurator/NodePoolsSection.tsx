@@ -44,12 +44,7 @@ export default function NodePoolsSection() {
     if (index < 0) return;
     const machineType = `machine-setup-${index}-machine-type`;
     scrollToElement(machineType);
-    document
-      .getElementById(machineType)
-      ?.querySelector<HTMLElement>(
-        '[data-slot="segmented-control-item"][data-checked]',
-      )
-      ?.focus({ preventScroll: true });
+    document.getElementById(machineType)?.focus({ preventScroll: true });
   }, [additional]);
 
   const add = () => {

@@ -1,15 +1,32 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { sourceOf } from '@ui-sdk/core';
+import { usePart, usePrimitive } from '@ui-sdk/react/primitive';
+import { getLanguage } from '@ui5/webcomponents-base/dist/config/Language.js';
+import { renderFinished } from '@ui5/webcomponents-base/dist/Render.js';
 import {
-  NumberInput as NumberRoot,
-  NumberInputGroup,
-  NumberInputControl,
-  NumberInputIncrement,
-  NumberInputDecrement,
-} from '@ui-sdk/react/number-input';
-import { decimalSeparator, getLocale } from '../../utils/format';
+  StepInput,
+  type StepInputDomRef,
+} from '@ui5/webcomponents-react/StepInput';
+import { useField } from '../../ui/fields/fieldContext';
+import { numberInput } from '../../ui/fields/numberPrimitive';
+import { decimalSeparator } from '../../utils/format';
 import snapToStep from '../../utils/snapToStep';
-import '../../ui/fields/fields.css';
 import './NumberInput.css';
+
+// Convert the other keyboard separator before UI5 interprets it as grouping.
+function localizeDecimal(event: FormEvent) {
+  const input = event.nativeEvent.composedPath()[0];
+  if (!(input instanceof HTMLInputElement)) return;
+  // StepInput falls back to the first preferred language, which can differ
+  // from navigator.language used for the surrounding estimate.
+  const language =
+    getLanguage() || navigator.languages[0] || navigator.language;
+  const text = input.value.replace(/[.,]/, decimalSeparator(language));
+  if (text === input.value || !/^[^.,]*[.,]?[^.,]*$/.test(input.value)) return;
+  const { selectionStart, selectionEnd } = input;
+  input.value = text;
+  input.setSelectionRange(selectionStart, selectionEnd);
+}
 
 interface Props {
   id: string;
@@ -34,100 +51,91 @@ export default function NumberInput({
   setValue,
   min,
   max = Number.MAX_SAFE_INTEGER,
-  disabled,
+  disabled = false,
   step,
   snapStep = step,
   decimals = 0,
   unit,
   accessibleName,
 }: Props) {
-  // Editing a minimum can also raise the maximum. Only commit the finished
-  // number to the estimate, and drop drafts on external changes.
-  const [draft, setDraft] = useState<{
-    from: number;
-    current: number | null;
-  } | null>(null);
-  if (draft && draft.from !== value) setDraft(null);
-  const current = draft ? draft.current : value;
-  const subject = accessibleName ? ` ${accessibleName}` : '';
+  const field = useField(id);
+  const name = accessibleName ?? field?.label;
 
-  const commit = (next: number | null) => {
-    setDraft(null);
-    const snapped =
-      snapToStep(next ?? min, { min, max, step: snapStep }) ?? min;
-    if (snapped !== value) setValue(snapped);
-  };
+  // UI5 retains its last stepped text after a button press. Reset that draft
+  // when a preset, shared link or agent changes the controlled quantity.
+  const [editor, setEditor] = useState({ value, key: 0 });
+  if (editor.value !== value) setEditor({ value, key: editor.key + 1 });
+  const control = useRef<StepInputDomRef>(null);
+  const focused = useRef(false);
+  useLayoutEffect(() => {
+    if (editor.key > 0 && focused.current) {
+      void renderFinished().then(() => {
+        if (document.activeElement === document.body)
+          void control.current?.focus();
+      });
+    }
+  }, [editor.key]);
+
+  const range = { min, max, step: snapStep };
+  const handle = usePrimitive(numberInput, {
+    ...range,
+    value,
+    disabled,
+    onValueChange(next, details) {
+      const snapped = snapToStep(next, range);
+      if (disabled || snapped === null) return details.cancel();
+      // Keep a valid UI5 edit in place. Reset corrected text even if it
+      // snaps back to the current quantity and the parent won't rerender.
+      if (control.current?.value === next) {
+        setEditor({
+          value: snapped,
+          key: next === snapped ? editor.key : editor.key + 1,
+        });
+      }
+      if (snapped !== value) setValue(snapped);
+    },
+  });
+  const stepInput = (
+    <StepInput
+      ref={control}
+      key={editor.key}
+      id={id}
+      value={value}
+      disabled={disabled}
+      min={min}
+      max={max}
+      step={step}
+      valuePrecision={decimals}
+      accessibleName={name}
+      // Range and precision are corrected at commit rather than flagged as errors.
+      onValueStateChange={(event) => event.preventDefault()}
+      onChange={(event) => handle.api.setValue(event.target.value, sourceOf())}
+    />
+  );
+  const input = usePart(
+    handle,
+    'root',
+    {},
+    {
+      'aria-label': name,
+      'aria-describedby': field?.description,
+      render: stepInput,
+    },
+    'div',
+  );
 
   return (
-    <div className="number-input kpc-inline">
-      <NumberRoot
-        disabled={disabled}
-        value={current}
-        min={min}
-        max={max}
-        step={snapStep}
-        smallStep={snapStep}
-        largeStep={step * 10}
-        locale={getLocale()}
-        format={{
-          useGrouping: false,
-          minimumFractionDigits: decimals,
-          maximumFractionDigits: decimals,
-        }}
-        onValueChange={(next, details) => {
-          if (details.reason === 'input-change') {
-            setDraft({ from: value, current: next });
-            return;
-          }
-          // The SDK uses a single step for typing and buttons. A requested
-          // capacity can be any whole GiB, even when stepping a full block.
-          const stepping =
-            details.reason === 'increment-press' ||
-            details.reason === 'decrement-press' ||
-            details.reason === 'step-key';
-          const start = current ?? min;
-          if (
-            stepping &&
-            step !== snapStep &&
-            next !== null &&
-            Math.abs(next - start) === snapStep
-          ) {
-            commit(start + Math.sign(next - start) * step);
-            return;
-          }
-          commit(next);
-        }}
-        onValueCommit={(next, details) => {
-          if (details.reason === 'input-change') commit(next);
-        }}
-      >
-        <NumberInputGroup>
-          <NumberInputDecrement aria-label={`Decrease${subject}`}>
-            −
-          </NumberInputDecrement>
-          <NumberInputControl
-            id={id}
-            aria-label={accessibleName}
-            // Accept the other keyboard separator before the SDK parses input.
-            onInputCapture={(event) => {
-              if (!decimals) return;
-              const input = event.currentTarget;
-              const text = input.value.replace(/[.,]/, decimalSeparator());
-              if (
-                text === input.value ||
-                !/^[^.,]*[.,]?[^.,]*$/.test(input.value)
-              )
-                return;
-              const { selectionStart, selectionEnd } = input;
-              input.value = text;
-              input.setSelectionRange(selectionStart, selectionEnd);
-            }}
-          />
-          <NumberInputIncrement aria-label={`Increase${subject}`}>
-            +
-          </NumberInputIncrement>
-        </NumberInputGroup>
-      </NumberRoot>
+    <div
+      className="number-input kpc-inline"
+      onInputCapture={decimals ? localizeDecimal : undefined}
+      onFocus={() => {
+        focused.current = true;
+      }}
+      onBlur={() => {
+        focused.current = false;
+      }}
+    >
+      {input}
       {unit && <span className="number-input-unit">{unit}</span>}
     </div>
   );

@@ -1,7 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/react/agent';
+import type { DatePickerDomRef } from '@ui5/webcomponents-react/DatePicker';
+import type { InputDomRef } from '@ui5/webcomponents-react/Input';
+import type { TextAreaDomRef } from '@ui5/webcomponents-react/TextArea';
 import { getDefaultStore } from 'jotai';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
 import { modeAtom } from '../../state/modeState';
@@ -34,6 +43,17 @@ vi.mock('@ui5/webcomponents-react', () => ({
 
 const agent = pageAgent(createAgent({ allow }));
 const store = getDefaultStore();
+const payload = (name: 'usage' | 'config') =>
+  document.querySelector<TextAreaDomRef>(
+    `ui5-textarea[accessible-name-ref="examples-${name}-title"]`,
+  )!.value;
+
+function commit(input: HTMLElement, value: string) {
+  input.focus();
+  fireEvent.input(input, { target: { value }, composed: true });
+  fireEvent.change(input);
+  input.blur();
+}
 
 afterEach(() => {
   cleanup();
@@ -89,26 +109,29 @@ test('a refused link publishes no substitute estimate', () => {
 });
 
 test('Examples keeps the draft private when an agent opens a scenario and the user returns', async () => {
-  const user = userEvent.setup();
   store.set(modeAtom, 'explain-examples');
   const examplesHash = '#mode=explain-examples';
   window.history.replaceState(null, '', examplesHash);
   const app = render(<ExamplesPage />);
-  await user.click(screen.getByLabelText('Choose billing period start'));
-  expect(await screen.findByRole('grid')).toBeDefined();
-  await user.keyboard('{Escape}');
-  const period = screen.getByLabelText('Billing period start');
-  await user.clear(period);
-  await user.type(period, '2026-11-02{Enter}');
-  const usage = () =>
-    screen.getByLabelText<HTMLTextAreaElement>('Usage Statement').value;
-  expect(JSON.parse(usage()).period).toEqual({
-    start: '2026-11-02',
-    end: '2026-10-31',
-  });
+  const period = document.querySelector<DatePickerDomRef>('#examples-start')!;
+  const control = (await period.getFocusDomRefAsync()) as InputDomRef;
+  const input = (await control.getFocusDomRefAsync())!;
+  expect(period.accessibleName).toBe('Billing period start');
+  input.focus();
+  fireEvent.keyDown(input, { key: 'F4', composed: true });
+  await waitFor(() => expect(period.open).toBe(true));
+  fireEvent.keyDown(input, { key: 'Escape', composed: true });
+  await waitFor(() => expect(period.open).toBe(false));
+  commit(input, '2026-11-02');
+  await waitFor(() =>
+    expect(JSON.parse(payload('usage')).period).toEqual({
+      start: '2026-11-02',
+      end: '2026-10-31',
+    }),
+  );
   expect(screen.getByText(/Explain refuses this statement/)).toBeDefined();
 
-  const draft = usage();
+  const draft = payload('usage');
   const scenarios = agent.snapshot();
   expect(scenarios.map(({ label }) => label)).toEqual(
     EXAMPLES.map(({ title }) => `Open example ${title}`),
@@ -122,7 +145,7 @@ test('Examples keeps the draft private when an agent opens a scenario and the us
   window.history.back();
   await waitFor(() => expect(window.location.hash).toBe(examplesHash));
   render(<ExamplesPage />);
-  expect(usage()).toBe(draft);
+  expect(payload('usage')).toBe(draft);
 });
 
 test('builder rate changes reach both payloads while Reset restores the scenario link', async () => {
@@ -131,15 +154,13 @@ test('builder rate changes reach both payloads while Reset restores the scenario
   render(<ExamplesPage />);
   const example = exampleById('pair-near-maximum')!;
   await user.click(screen.getByLabelText(`Edit ${example.title}`));
-  const rate = screen.getByLabelText('Conversion Rate');
-  await user.clear(rate);
-  await user.type(rate, '0,87{Enter}');
-  const payload = (label: string) =>
-    JSON.parse(screen.getByLabelText<HTMLTextAreaElement>(label).value);
-  expect(payload('Usage Statement').rate).toBe(0.87);
-  expect(payload('Configuration').conversionRate).toBe(0.87);
+  const rate = document.querySelector<InputDomRef>('#examples-rate')!;
+  const input = (await rate.getFocusDomRefAsync())!;
+  commit(input, '0,87');
+  await waitFor(() => expect(JSON.parse(payload('usage')).rate).toBe(0.87));
+  expect(JSON.parse(payload('config')).conversionRate).toBe(0.87);
   await user.click(screen.getByLabelText('Reset Link Builder'));
-  expect(screen.getByLabelText<HTMLInputElement>('Link').value).toContain(
-    exampleHash(example),
-  );
+  expect(
+    document.querySelector<InputDomRef>('.examples-link')!.value,
+  ).toContain(exampleHash(example));
 });

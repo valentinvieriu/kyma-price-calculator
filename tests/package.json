@@ -6,9 +6,11 @@
   "scripts": {
     "start": "cypress open",
     "start:local": "CYPRESS_LOCAL_DEV=true cypress open",
-    "test": " cypress run --browser chrome"
+    "test": " cypress run --browser chrome",
+    "test:webmcp": "node --test webmcp.test.mjs"
   },
   "devDependencies": {
-    "cypress": "^16.2.0"
+    "cypress": "^16.2.0",
+    "playwright-core": "1.65.1"
   }
 }
