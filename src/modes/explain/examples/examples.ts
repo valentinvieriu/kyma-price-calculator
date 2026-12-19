@@ -657,6 +657,59 @@ export const EXAMPLES: ExplainExample[] = [
     },
   },
   {
+    id: 'edit-local-disks',
+    group: 'edit',
+    title: 'Six Volumes on Three Fixed Nodes',
+    exercises:
+      'Open Architecture to see two volumes per node. Remove three volumes and each node keeps one. The local disks stay the same size.',
+    config: {
+      ...DEFAULT_SNAPSHOT,
+      pools: [
+        {
+          ...DEFAULT_SNAPSHOT.pools[0],
+          autoscaling: false,
+          nodes: 3,
+          maxNodes: 3,
+          extraVolumeGib: 32,
+        },
+      ],
+      storage: { volumes: [32, 32, 32, 64, 64, 64], shares: [], snapshots: [] },
+    },
+  },
+  {
+    id: 'edit-shared-resources',
+    group: 'edit',
+    title: 'Mixed Pools with Shared Storage',
+    exercises:
+      'Open Architecture to see a fixed base pool and larger nodes that scale from two to six. Both pools can use the same NFS share and Redis cache. Try Availability Zones in Services.',
+    config: {
+      ...DEFAULT_SNAPSHOT,
+      pools: [
+        {
+          ...DEFAULT_SNAPSHOT.pools[0],
+          autoscaling: false,
+          nodes: 3,
+          maxNodes: 3,
+        },
+        {
+          machineType: 'Memory Intensive',
+          vmSize: '16 CPU - 128GiB RAM',
+          autoscaling: true,
+          nodes: 2,
+          maxNodes: 6,
+          extraVolumeGib: 64,
+          loadPercent: 20,
+        },
+      ],
+      storage: {
+        volumes: [64, 128, 64, 128, 64],
+        shares: [256],
+        snapshots: [128],
+      },
+      redis: ['Standard1'],
+    },
+  },
+  {
     id: 'edit-shop',
     group: 'edit',
     title: 'Online Shop with a Volume per Service',

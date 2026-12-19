@@ -4,6 +4,7 @@ import type { MenuItemDomRef } from '@ui5/webcomponents-react/MenuItem';
 import type { SelectDomRef } from '@ui5/webcomponents-react/Select';
 import type { ReactNode } from 'react';
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -95,6 +96,77 @@ function openPage() {
   );
   return store;
 }
+
+test('Architecture updates attachments and shared paths after external edits', async () => {
+  const store = openPage();
+  const original = location.hash;
+  const choose = (ref: string, value: string) =>
+    agent.act({ steps: [{ ref, action: 'setValue', args: [value] }] });
+  expect((await choose('Estimate view', 'architecture')).ok).toBe(true);
+  const figure = screen.getByRole('figure', { name: 'Cluster architecture' });
+  const graph = within(figure);
+  expect(graph.getByText('3–20 nodes')).toBeTruthy();
+  expect(graph.queryByText(/Shared Across/)).toBeNull();
+  expect(agent.snapshot().some((c) => c.label === 'Autoscaling scenario')).toBe(
+    false,
+  );
+  expect((await choose('Availability Zones', 'on')).ok).toBe(true);
+  expect(location.hash).toBe(original);
+
+  const base = DEFAULT_SNAPSHOT.pools[0];
+  act(() =>
+    store.set(configSnapshotAtom, {
+      ...DEFAULT_SNAPSHOT,
+      pools: [
+        { ...base, maxNodes: 3, autoscaling: false },
+        {
+          ...base,
+          nodes: 1,
+          maxNodes: 6,
+          vmSize: '8 CPU - 32GiB RAM',
+          extraVolumeGib: 32,
+        },
+      ],
+      storage: { volumes: [64, 128], shares: [32, 96], snapshots: [64] },
+      redis: ['Standard1'],
+    }),
+  );
+  const fixed = graph.getByRole('group', { name: 'Base Pool' });
+  const scaling = graph.getByRole('group', { name: 'Additional Pool 1' });
+  expect(fixed.textContent).toContain('3 fixed nodes');
+  expect(fixed.textContent).toContain('80 GiB local disk');
+  expect(scaling.textContent).toContain('1–6 nodes');
+  expect(scaling.textContent).toContain('112 GiB local disk');
+  expect(scaling.textContent).toContain('Zone C, 0–2 nodes');
+  expect(scaling.textContent).not.toContain('-0');
+  expect(scaling.querySelectorAll('.node-mark.scale-out')).toHaveLength(5);
+  expect(fixed.querySelectorAll('.node-mark.scale-out')).toHaveLength(0);
+  expect(scaling.style.getPropertyValue('--node-height')).not.toBe(
+    fixed.style.getPropertyValue('--node-height'),
+  );
+  expect(graph.getByText('Shared Across Pools')).toBeTruthy();
+  expect(graph.getByText('2 NFS shares')).toBeTruthy();
+  expect(graph.getByText('1 Redis cache')).toBeTruthy();
+  expect(graph.getByText('2 persistent volumes · 192 GiB')).toBeTruthy();
+  expect(graph.getByText('1 snapshot · 64 GiB')).toBeTruthy();
+  for (const pool of [fixed, scaling]) {
+    expect(
+      within(pool).getByRole('img', { name: /Example for node 1 with Volume/ }),
+    ).toBeTruthy();
+    expect(pool.textContent).not.toMatch(
+      /NFS|Redis|persistent volume|snapshot/,
+    );
+  }
+  act(() => store.set(configSnapshotAtom, DEFAULT_SNAPSHOT));
+  expect(
+    graph.queryByText(/NFS|Redis|Shared Across|Additional Pool/),
+  ).toBeNull();
+  expect((await choose('Estimate view', 'pricing')).ok).toBe(true);
+  expect(figure.isConnected).toBe(false);
+  expect(agent.snapshot().some((c) => c.label === 'Autoscaling scenario')).toBe(
+    true,
+  );
+});
 
 test('the third charge replaces the category rows with a flow even within one category', async () => {
   const user = userEvent.setup();

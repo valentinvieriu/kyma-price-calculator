@@ -1,5 +1,11 @@
 import { atom } from 'jotai';
 import {
+  hasNetworkPreviewAtom,
+  networkPreviewAtom,
+  NO_NETWORK_PREVIEW,
+  type NetworkPreview,
+} from './architecture';
+import {
   ConfigSnapshot,
   DEFAULT_SNAPSHOT,
   configSnapshotAtom,
@@ -11,6 +17,7 @@ import { selectedScenarioAtom } from './scenarioState';
 interface ResetBackup {
   snapshot: ConfigSnapshot;
   scenario: CostScenario;
+  preview: NetworkPreview;
 }
 
 // What the last reset threw away, kept so it can be undone.
@@ -24,7 +31,8 @@ export const canUndoResetAtom = atom((get) => {
   if (get(resetBackupAtom) === null) return false;
   return (
     isDefaultSnapshot(get(configSnapshotAtom)) &&
-    get(selectedScenarioAtom) === 'estimated'
+    get(selectedScenarioAtom) === 'estimated' &&
+    !get(hasNetworkPreviewAtom)
   );
 });
 canUndoResetAtom.debugLabel = 'canUndoResetAtom';
@@ -34,10 +42,15 @@ canUndoResetAtom.debugLabel = 'canUndoResetAtom';
 export const resetEstimateAtom = atom(null, (get, set) => {
   const snapshot = get(configSnapshotAtom);
   const scenario = get(selectedScenarioAtom);
-  const changed = !isDefaultSnapshot(snapshot) || scenario !== 'estimated';
-  set(resetBackupAtom, changed ? { snapshot, scenario } : null);
+  const preview = get(networkPreviewAtom);
+  const changed =
+    !isDefaultSnapshot(snapshot) ||
+    scenario !== 'estimated' ||
+    get(hasNetworkPreviewAtom);
+  set(resetBackupAtom, changed ? { snapshot, scenario, preview } : null);
   set(configSnapshotAtom, DEFAULT_SNAPSHOT);
   set(selectedScenarioAtom, 'estimated');
+  set(networkPreviewAtom, NO_NETWORK_PREVIEW);
 });
 resetEstimateAtom.debugLabel = 'resetEstimateAtom';
 
@@ -46,6 +59,7 @@ export const undoResetEstimateAtom = atom(null, (get, set) => {
   if (backup === null) return;
   set(configSnapshotAtom, backup.snapshot);
   set(selectedScenarioAtom, backup.scenario);
+  set(networkPreviewAtom, backup.preview);
   set(resetBackupAtom, null);
 });
 undoResetEstimateAtom.debugLabel = 'undoResetEstimateAtom';

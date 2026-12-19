@@ -1,6 +1,12 @@
 import { ANCHORS } from '../anchors';
 import { useEffect, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
+import { Title } from '@ui5/webcomponents-react/Title';
+import SegmentedChoice from '../../ui/fields/SegmentedChoice';
+import {
+  networkPreviewAtom,
+  previewNetworkAtom,
+} from '../../state/architecture';
 import Select from '../../ui/fields/Select';
 import {
   addRedisAtom,
@@ -24,11 +30,71 @@ import { formatCurrency } from '../../utils/format';
 import scrollToElement from '../../utils/scrollTo';
 import HelpLink from '../common/HelpLink';
 import { ItemGroup, ItemList, ItemRow } from '../common/ItemGroup';
-import { REDIS_IDENTITY } from '../../state/breakdown/kindIdentity';
+import {
+  NETWORK_IDENTITY,
+  REDIS_IDENTITY,
+} from '../../state/breakdown/kindIdentity';
+import KindBadge from '../common/KindBadge';
 import Section from '../common/Section';
+import './ServicesSection.css';
 
 const ADD_ID = 'redis-add';
 const selectId = (index: number) => `redis-${index}-tier`;
+
+const previews = [
+  {
+    key: 'waf',
+    name: 'Web Application Firewall (WAF)',
+    detail: 'Route incoming web requests through a firewall.',
+  },
+  {
+    key: 'peering',
+    name: 'VPC Peering',
+    detail: 'Connect the runtime network to another virtual private cloud.',
+  },
+  {
+    key: 'zones',
+    name: 'Availability Zones',
+    detail: 'Show one possible spread of nodes across three zones.',
+  },
+] as const;
+const choices = [
+  { value: 'off', label: 'Off' },
+  { value: 'on', label: 'On' },
+];
+
+function NetworkPreview() {
+  const preview = useAtomValue(networkPreviewAtom);
+  const update = useSetAtom(previewNetworkAtom);
+  return (
+    <section className="network-preview" aria-label="Network preview">
+      <div className="network-preview-head">
+        <Title level="H4" size="H6">
+          Architecture Preview
+        </Title>
+        <p className="caption">
+          These examples change only the diagram. Prices and shared links stay
+          unchanged.
+        </p>
+      </div>
+      {previews.map(({ key, name, detail }) => (
+        <div className="network-preview-row" key={key}>
+          <KindBadge {...NETWORK_IDENTITY[key]} />
+          <div>
+            <span className="network-preview-name">{name}</span>
+            <p className="caption">{detail}</p>
+          </div>
+          <SegmentedChoice
+            accessibleName={name}
+            options={choices}
+            value={preview[key] ? 'on' : 'off'}
+            onChange={(value) => update(key, value === 'on')}
+          />
+        </div>
+      ))}
+    </section>
+  );
+}
 
 export default function ServicesSection() {
   const instances = useAtomValue(redisInstancesState);
@@ -69,16 +135,15 @@ export default function ServicesSection() {
     <Section
       id={ANCHORS.services}
       title="Additional Services"
-      description={
-        <>
-          Only for clusters that already use Kyma&apos;s own Redis cache, a
-          temporary offering. For anything new, use the Redis service on SAP
-          BTP, which is billed separately.
-        </>
-      }
       subtotal={subtotal}
       optional
     >
+      <NetworkPreview />
+      <p className="section-description">
+        Only existing clusters with Kyma&apos;s legacy Redis cache need the
+        estimate below. For new clusters, use the separately billed Redis
+        service on SAP BTP.
+      </p>
       <ItemGroup
         id="redis-caches"
         title="Redis Cache Provisioned by Kyma (Legacy)"

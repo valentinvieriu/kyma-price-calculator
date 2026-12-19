@@ -11,6 +11,11 @@ import {
   undoResetEstimateAtom,
 } from './resetEstimateState';
 import { selectedScenarioAtom } from './scenarioState';
+import {
+  hasNetworkPreviewAtom,
+  networkPreviewAtom,
+  previewNetworkAtom,
+} from './architecture';
 
 describe('resetEstimateAtom', () => {
   test('restores the default configuration and the estimated scenario', () => {
@@ -33,6 +38,27 @@ describe('resetEstimateAtom', () => {
 });
 
 describe('undoing a reset', () => {
+  test('reset and undo work for an architecture preview alone', () => {
+    const store = createStore();
+    store.set(previewNetworkAtom, 'waf', true);
+    store.set(previewNetworkAtom, 'zones', true);
+    expect(store.get(configSnapshotAtom)).toEqual(DEFAULT_SNAPSHOT);
+
+    store.set(resetEstimateAtom);
+    expect(store.get(hasNetworkPreviewAtom)).toBe(false);
+    expect(store.get(canUndoResetAtom)).toBe(true);
+    store.set(undoResetEstimateAtom);
+    expect(store.get(networkPreviewAtom)).toEqual({
+      waf: true,
+      zones: true,
+      peering: false,
+    });
+
+    store.set(resetEstimateAtom);
+    store.set(previewNetworkAtom, 'peering', true);
+    expect(store.get(canUndoResetAtom)).toBe(false);
+  });
+
   const customise = () => {
     const store = createStore();
     store.set(storageItemsState, storageOf({ persistent: [256] }));

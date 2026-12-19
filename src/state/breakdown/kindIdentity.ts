@@ -39,3 +39,9 @@ export const REDIS_IDENTITY: KindIdentity = {
   icon: 'cloud',
   color: categoryShade('services', BASE_STEP),
 };
+
+export const NETWORK_IDENTITY = {
+  waf: { icon: 'shield', color: categoryShade('services', 0) },
+  peering: { icon: 'connected', color: categoryShade('services', 1) },
+  zones: { icon: 'map-2', color: categoryShade('nodes', 0) },
+} as const satisfies Record<string, KindIdentity>;

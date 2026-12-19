@@ -11,10 +11,16 @@ import FloorplanFrame from '../../components/PageLayout/FloorplanFrame';
 import { LinkProblemStrip } from '../../components/PageLayout/PageTitle';
 import Snackbar from '../../components/common/Snackbar';
 import Button from '../../ui/actions/Button';
-import AnchorTabs from '../../ui/fields/AnchorTabs';
+import Tabs from '../../ui/fields/Tabs';
 import Select from '../../ui/fields/Select';
 import Dialog from '../../ui/overlays/Dialog';
 import { EstimateOutput } from '../../ui/EstimateOutput';
+import {
+  estimateViewAtom,
+  hasNetworkPreviewAtom,
+  networkPreviewAtom,
+  NO_NETWORK_PREVIEW,
+} from '../../state/architecture';
 import {
   configSnapshotAtom,
   isDefaultSnapshot,
@@ -76,7 +82,7 @@ const sectionOptions = TABS.map(({ id, text }) => ({ value: id, label: text }));
 
 // All sections stay mounted. Scrolling updates the selection without moving focus.
 function SectionNavigation({ phone }: { phone: boolean }) {
-  const Navigation = phone ? Select : AnchorTabs;
+  const Navigation = phone ? Select : Tabs;
   const [activeSection, setActiveSection] = useActiveSection();
   const goToSection = (id: string) => {
     setActiveSection(id);
@@ -101,8 +107,18 @@ export default function AdvancedMode() {
   const reset = useSetAtom(resetWithHistoryAtom);
   const dismissUndo = useSetAtom(dismissResetUndoAtom);
   const canUndo = useAtomValue(canUndoResetAtom);
-  // Scenario inspection belongs to Advanced only.
-  useEffect(() => () => setScenario('estimated'), [setScenario]);
+  const hasPreview = useAtomValue(hasNetworkPreviewAtom);
+  const setPreview = useSetAtom(networkPreviewAtom);
+  const setView = useSetAtom(estimateViewAtom);
+  // Scenario inspection and the diagram preview belong to Advanced only.
+  useEffect(
+    () => () => {
+      setScenario('estimated');
+      setPreview(NO_NETWORK_PREVIEW);
+      setView('pricing');
+    },
+    [setScenario, setPreview, setView],
+  );
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
   const compact = useMediaQuery('(max-width: 960px)');
   const phone = useMediaQuery('(max-width: 600px)');
@@ -154,7 +170,9 @@ export default function AdvancedMode() {
           <ExportButtons
             compact={phone}
             resetDisabled={
-              isDefaultSnapshot(snapshot) && scenario === 'estimated'
+              isDefaultSnapshot(snapshot) &&
+              scenario === 'estimated' &&
+              !hasPreview
             }
             onReset={() => reset('reset')}
           />

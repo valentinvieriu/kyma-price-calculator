@@ -549,6 +549,63 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await calculation.waitFor();
   });
 
+  await test('Architecture shares the estimate and keeps previews local', async (t) => {
+    const { page, discover, set, find, snapshot, press, total, setOpen } =
+      await calculator(t);
+    const url = page.url();
+    const figure = page.getByRole('figure', { name: 'Cluster architecture' });
+    await set('Estimate view', 'Architecture');
+    await figure.getByText('3–20 nodes').waitFor();
+    await page.getByRole('tab', { name: 'Architecture' }).press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    await figure.waitFor({ state: 'hidden' });
+    assert.equal((await find('Estimate view')).value, 'pricing');
+    await set('Web Application Firewall (WAF)', 'On');
+    await set('VPC Peering', 'On');
+    await set('Availability Zones', 'On');
+    await figure.getByText('WAF', { exact: true }).waitFor();
+    await figure.getByText('VPC Peering', { exact: true }).waitFor();
+    await figure.getByText('3 zones · Preview').waitFor();
+    assert.equal(page.url(), url);
+    await total('778');
+    for (const count of [1, 2]) {
+      for (let i = 0; i < 3; i++) await press('Add Persistent Volume');
+      const mounts = figure.getByRole('img', { name: /^Example for node/ });
+      assert.deepEqual(
+        await mounts.allTextContents(),
+        Array(3).fill(`×${count}`),
+      );
+    }
+    await press('Add Pool');
+    await press('Add Shared File Storage');
+    await press('Add Redis Cache');
+    await figure.getByText('Shared Across Pools').waitFor();
+    const estimate = page.url();
+    await press('View Architecture Full Screen');
+    // The figure is slotted into the UI5 host alongside its internal dialog.
+    const dialog = page.locator(
+      'ui5-dialog[header-text="Cluster Architecture"]',
+    );
+    await page.getByRole('dialog', { name: 'Cluster Architecture' }).waitFor();
+    await dialog.getByText('1 NFS share').waitFor();
+    await dialog.getByText('1 Redis cache').waitFor();
+    assert.deepEqual(
+      (await snapshot()).map((c) => c.component),
+      ['dialog'],
+    );
+    await setOpen('Cluster Architecture', false);
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal((await find('Estimate view')).value, 'architecture');
+    assert.equal(page.url(), estimate);
+    await page.reload();
+    await discover();
+    assert.equal((await find('Estimate view')).value, 'pricing');
+    assert.equal((await find('Availability Zones')).value, 'off');
+    await set('Estimate view', 'Architecture');
+    await figure.getByText('1 NFS share').waitFor();
+    assert.equal(await figure.getByText('WAF', { exact: true }).count(), 0);
+  });
+
   await test('Load and storage change the cost flow on desktop and phone', async (t) => {
     const { page, discover, snapshot, set, setOpen, press, total } =
       await calculator(t);

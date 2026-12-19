@@ -28,6 +28,7 @@ const buttons = new Set([
   'Use my answers again',
   'Your Estimate',
   'Cost Breakdown',
+  'View Architecture Full Screen',
   'How This Is Calculated',
   'Add Pool',
   // Adding is undone by setting a size or removing the row by hand; Remove

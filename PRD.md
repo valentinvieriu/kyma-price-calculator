@@ -117,7 +117,8 @@ One scrolling configuration page has four section jumps for **Node Pools**, **St
 
 - Multiple worker pools with machine type, VM size, minimum and maximum nodes, expected load and extra disk. Equal node counts give a fixed size. A higher maximum enables autoscaling and reveals the load estimate.
 - Storage (volumes, NFS shares, snapshots) and Services (legacy Redis caches) each have a section. Each lists any number of items with Add and Remove, priced one by one, like node pools.
-- Answer card with minimum, estimated and maximum cost, breakdown and cost flow.
+- The answer card keeps the total above **Pricing** and **Architecture**. Pricing shows minimum, estimated and maximum cost, breakdown and cost flow. Architecture shows the pools, how far they scale, local disk per node, shared NFS and Redis access, volumes and snapshots. The same read-only view expands to full screen.
+- **Services → Architecture Preview** illustrates a web application firewall, VPC peering and a possible three-zone placement. These examples affect only the diagram and stay out of prices, links and exports.
 - Share and Reset; legacy `#config=` links open here.
 
 ### 3.3 Explain (read-only, link-only)

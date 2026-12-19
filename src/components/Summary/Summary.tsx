@@ -1,5 +1,7 @@
-import { useAtomValue } from 'jotai';
-import { Card } from '@ui5/webcomponents-react';
+import { useAtom, useAtomValue } from 'jotai';
+import { Card } from '@ui5/webcomponents-react/Card';
+import Tabs from '../../ui/fields/Tabs';
+import { estimateViewAtom } from '../../state/architecture';
 import { canScaleAtom } from '../../state/costState';
 import { costPrecisionAtom } from '../../state/displaySettings';
 import {
@@ -14,7 +16,13 @@ import { HERO_LABELS } from './heroLabels';
 import CostBar from './CostBar';
 import CalculationPanel from './CalculationPanel';
 import CostRange from './CostRange';
+import Architecture from './Architecture';
 import './Summary.css';
+
+const views = [
+  { value: 'pricing', label: 'Pricing' },
+  { value: 'architecture', label: 'Architecture' },
+];
 
 interface Props {
   // Opens the assumptions behind the estimate, wherever the page keeps them.
@@ -23,11 +31,10 @@ interface Props {
   embedded?: boolean;
 }
 
-// The answer, beside the inputs: the total of the inspected scenario as the
-// hero with how it is calculated one icon away, the range with autoscaling,
-// then where the cost goes. The card sticks beside the inputs; narrow screens
-// show the total in the footer, which carries the currency total's id there.
+// The total and pricing assumptions stay visible in both views. The footer
+// carries the currency total's id when the summary is in a dialog.
 export default function Summary({ onShowAssumptions, embedded }: Props) {
+  const [view, setView] = useAtom(estimateViewAtom);
   const canScale = useAtomValue(canScaleAtom);
   const precision = useAtomValue(costPrecisionAtom);
   const scenario = useAtomValue(effectiveScenarioAtom);
@@ -68,15 +75,27 @@ export default function Summary({ onShowAssumptions, embedded }: Props) {
           <PricingAssumptions />
         </HeaderKpi>
       </section>
-      {!canScale && (
-        <section aria-label="Fixed size">
-          <span className="caption">
-            Fixed-size pools: the cost does not change with load.
-          </span>
-        </section>
-      )}
-      <CostRange />
-      <CostBar />
+      <Tabs
+        accessibleName="Estimate view"
+        options={views}
+        value={view}
+        onChange={setView}
+      >
+        {view === 'architecture' ? (
+          <Architecture />
+        ) : (
+          <div className="summary-pricing">
+            {canScale ? (
+              <CostRange />
+            ) : (
+              <section aria-label="Fixed size" className="caption">
+                Fixed-size pools: the cost does not change with load.
+              </section>
+            )}
+            <CostBar />
+          </div>
+        )}
+      </Tabs>
     </div>
   );
 

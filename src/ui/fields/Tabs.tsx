@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { sourceOf } from '@ui-sdk/core';
 import { usePart, usePrimitive } from '@ui-sdk/react/primitive';
 import { Tab } from '@ui5/webcomponents-react/Tab';
@@ -9,20 +10,23 @@ interface Props {
   options: { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
+  children?: ReactNode;
 }
 
-// UI5's ObjectPage uses a collapsed TabContainer for anchors. The visible
-// strip belongs to the container, so expose its choices as one agent control.
-export default function AnchorTabs({
+// Without a panel, the tabs jump to sections like UI5's ObjectPage anchors.
+// Only mount the selected panel so hidden controls stay out of agent queries.
+export default function Tabs({
   accessibleName,
   options,
   value,
   onChange,
+  children,
 }: Props) {
+  const anchors = children === undefined;
   const handle = usePrimitive(tabChoice, {
     value,
     items: options,
-    onReselect: onChange,
+    onReselect: anchors ? onChange : undefined,
     onValueChange(next, details) {
       if (!options.some((item) => item.value === next)) return details.cancel();
       onChange(next);
@@ -31,10 +35,11 @@ export default function AnchorTabs({
 
   const tabs = (
     <TabContainer
-      collapsed
+      collapsed={anchors}
+      contentBackgroundDesign="Transparent"
       overflowMode="StartAndEnd"
       onTabSelect={({ detail }) => {
-        const next = detail.tab.dataset.sectionId;
+        const next = detail.tab.dataset.value;
         if (next !== undefined) handle.api.setValue(next, sourceOf());
       }}
     >
@@ -42,9 +47,11 @@ export default function AnchorTabs({
         <Tab
           key={item.value}
           text={item.label}
-          data-section-id={item.value}
+          data-value={item.value}
           selected={item.value === value}
-        />
+        >
+          {item.value === value && children}
+        </Tab>
       ))}
     </TabContainer>
   );

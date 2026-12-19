@@ -18,6 +18,7 @@ interface Props {
   headerText: string;
   className?: string;
   initialFocus?: string;
+  stretch?: boolean;
   footer?: ReactNode;
   children: ReactNode;
   manual?: boolean;
@@ -29,6 +30,7 @@ export default function Dialog({
   headerText,
   className = '',
   initialFocus,
+  stretch = false,
   footer,
   children,
   manual,
@@ -52,7 +54,7 @@ export default function Dialog({
       className={`kpc-dialog ${className}`}
       headerText={headerText}
       open={open}
-      stretch={phone}
+      stretch={phone || stretch}
       initialFocus={initialFocus}
       onOpen={({ target }) => {
         // The slotted footer mounts with the dialog. Let UI5 retry its
