@@ -1,1 +1,0 @@
-function e(e,{focus:t=!1,block:n=`center`,behavior:r=window.matchMedia(`(prefers-reduced-motion: reduce)`).matches?`auto`:`smooth`}={}){let i=document.getElementById(e);i&&(i.scrollIntoView({behavior:r,block:n}),t&&i.focus({preventScroll:!0}))}export{e as t};
