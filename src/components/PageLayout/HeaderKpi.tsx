@@ -23,7 +23,8 @@ export default function HeaderKpi({
 }: {
   // On the element that holds the value, for tests and links.
   id?: string;
-  label: string;
+  // The selected tab can already name the figure.
+  label?: string;
   value: ReactNode;
   caption?: ReactNode;
   // Right after the caption, on its line: e.g. a button that copies the figure.
@@ -54,7 +55,7 @@ export default function HeaderKpi({
   );
   const content = (
     <>
-      <Label wrappingType="Normal">{label}</Label>
+      {label && <Label wrappingType="Normal">{label}</Label>}
       {valueAction ? (
         <div className="header-kpi-value-line">
           {status}

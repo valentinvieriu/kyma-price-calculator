@@ -26,13 +26,11 @@ export const previewNetworkAtom = atom(
   (get, set, feature: keyof NetworkPreview, value: boolean | number) => {
     const preview = get(networkPreviewAtom);
     const service = preview[feature];
-    // Keep Pricing in view when comparing different quantities.
     if (typeof value === 'boolean') {
       set(networkPreviewAtom, {
         ...preview,
         [feature]: { ...service, enabled: value },
       });
-      set(estimateViewAtom, 'architecture');
       return;
     }
 

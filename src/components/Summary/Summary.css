@@ -15,18 +15,42 @@
 .summary-body > ui5-tabcontainer {
   border-top: 0;
   min-width: 0;
+  /* Let the tab strip use the side padding so both labels fit on phones. */
+  width: auto;
+  margin-inline: calc(-1 * var(--ds-space-4));
 }
 
 .summary-body > ui5-tabcontainer::part(tabstrip) {
   padding-inline: 0;
 }
 
+/* Keep the expand action beside the tabs, clear of UI5's overflow control. */
+.summary-body:has(> .architecture-expand) {
+  position: relative;
+}
+
+.summary-body:has(> .architecture-expand) > ui5-tabcontainer::part(tabstrip) {
+  padding-inline-end: 1.875rem;
+}
+
+.summary-body > .architecture-expand {
+  position: absolute;
+  inset-block-start: var(--ds-space-2);
+  inset-inline-end: var(--ds-space-4);
+  border-top: 0;
+}
+
+.summary--embedded .architecture-expand {
+  inset-inline-end: calc(-1 * var(--ds-space-4));
+}
+
 .summary-body > ui5-tabcontainer::part(content) {
-  padding: 0;
+  padding: 0 var(--ds-space-4);
   border: 0;
 }
 
 .summary-pricing {
+  padding-top: var(--ds-gap-stack);
   font-family: var(--ds-font);
   font-weight: normal;
 }
@@ -42,10 +66,6 @@
 /* The hero and the range read as one answer: no rule between them. */
 .summary-body > .summary-hero {
   padding: 1rem 0 1rem;
-}
-
-.summary-body > .summary-hero:has(+ ui5-tabcontainer) {
-  padding-bottom: var(--ds-space-1);
 }
 
 .summary-body > .summary-hero + .cost-range,

@@ -1,6 +1,5 @@
 import { atom } from 'jotai';
 import config from '../../config.json';
-import { estimateViewAtom } from '../architecture';
 import { withAvailabilityZones } from './poolTransitions';
 import { zoneSupport } from './provisioningPlans';
 import { provisioningTargetAtom } from './provisioningState';
@@ -40,7 +39,6 @@ export const setPoolZonesAtom = atom(
     const support = zoneSupport(machine, get(provisioningTargetAtom));
     if (haZones && (support === 'single' || support === 'no-match')) return;
     set(updatePoolAtom, withAvailabilityZones(machine, haZones));
-    set(estimateViewAtom, 'architecture');
   },
 );
 setPoolZonesAtom.debugLabel = 'setPoolZonesAtom';

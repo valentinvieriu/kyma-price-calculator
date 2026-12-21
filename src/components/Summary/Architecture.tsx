@@ -113,7 +113,11 @@ function Connections({
   );
 }
 
-function Diagram({ expand }: { expand?: () => void }) {
+export default function Architecture({
+  fullScreen = false,
+}: {
+  fullScreen?: boolean;
+}) {
   const pools = useAtomValue(machineSetupsAtom);
   const target = useAtomValue(provisioningTargetAtom);
   const canScale = useAtomValue(canScaleAtom);
@@ -123,25 +127,18 @@ function Diagram({ expand }: { expand?: () => void }) {
   const shared = nfs.length > 0 || caches.length > 0;
   const placement = examplePlacement(pools, persistent);
   const desktop = useMediaQuery('(min-width: 961px)');
-  const wrap = pools.length > (!expand && desktop ? 4 : 2);
+  const wrap = pools.length > (fullScreen && desktop ? 4 : 2);
   const columns = wrap ? 2 : pools.length;
   return (
     <figure className="architecture" aria-label="Cluster architecture">
       <NetworkPaths {...preview} />
       <div className="architecture-runtime">
-        <div className="architecture-root">
-          <img src="./kyma-logo.png" alt="" width="24" height="24" />
-          <strong>Kyma Runtime</strong>
-          {expand && (
-            <Button
-              compact
-              design="Transparent"
-              icon="full-screen"
-              accessibleName="View Architecture Full Screen"
-              onClick={expand}
-            />
-          )}
-        </div>
+        {fullScreen && (
+          <div className="architecture-root">
+            <img src="./kyma-logo.png" alt="" width="24" height="24" />
+            <strong>Kyma Runtime</strong>
+          </div>
+        )}
         <div
           className={
             wrap && shared
@@ -254,11 +251,18 @@ function Diagram({ expand }: { expand?: () => void }) {
   );
 }
 
-export default function Architecture() {
+export function ExpandArchitecture() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Diagram expand={() => setOpen(true)} />
+      <Button
+        compact
+        className="architecture-expand"
+        design="Transparent"
+        icon="full-screen"
+        accessibleName="View Architecture Full Screen"
+        onClick={() => setOpen(true)}
+      />
       {createPortal(
         <Dialog
           open={open}
@@ -268,7 +272,7 @@ export default function Architecture() {
           initialFocus="architecture-close"
           onClose={() => setOpen(false)}
         >
-          <Diagram />
+          <Architecture fullScreen />
         </Dialog>,
         document.body,
       )}

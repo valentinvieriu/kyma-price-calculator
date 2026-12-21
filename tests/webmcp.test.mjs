@@ -970,6 +970,8 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     assert.equal(page.url(), url);
     await total('778');
     await press('Cost Breakdown');
+    assert.equal((await find('Estimate view')).value, 'pricing');
+    await set('Estimate view', 'Architecture');
     const figure = page.getByRole('figure', { name: 'Cluster architecture' });
     await figure.getByText('10 policies').waitFor();
     await figure.getByText('10 peer VPCs').waitFor();
@@ -980,7 +982,18 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     for (const area of [services, figure]) {
       assert.ok(await area.evaluate((el) => el.scrollWidth <= el.clientWidth));
     }
-    await set('Estimate view', 'Pricing');
+    await page.setViewportSize({ width: 320, height: 680 });
+    await page.getByRole('tab', { name: 'Estimated Cost' }).waitFor();
+    const fullScreen = page.getByRole('dialog', {
+      name: 'Cluster Architecture',
+    });
+    await page
+      .getByRole('button', { name: 'View Architecture Full Screen' })
+      .press('Enter');
+    await fullScreen.waitFor();
+    await page.keyboard.press('Escape');
+    await fullScreen.waitFor({ state: 'hidden' });
+    await set('Estimate view', 'Estimated Cost');
     const free = page.getByRole('list', { name: 'Free network services' });
     await free.getByText('WAF · 10 policies').waitFor();
     await free.getByText('10 VPC peerings').waitFor();
@@ -996,8 +1009,15 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
       await calculator(t);
     const url = page.url();
     const figure = page.getByRole('figure', { name: 'Cluster architecture' });
+    await page
+      .getByRole('tab', { name: 'Estimated Cost', selected: true })
+      .waitFor();
     await set('Estimate view', 'Architecture');
     await figure.getByText('3–20 nodes').waitFor();
+    assert.equal(
+      await page.getByRole('group', { name: 'Current estimate' }).count(),
+      0,
+    );
     await page.getByRole('tab', { name: 'Architecture' }).press('ArrowLeft');
     await page.keyboard.press('Enter');
     await figure.waitFor({ state: 'hidden' });
@@ -1006,6 +1026,9 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     );
     await set('Web Application Firewall (WAF)', 'On');
     await set('VPC Peering', 'On');
+    assert.equal((await find('Estimate view')).value, 'pricing');
+    await total('778');
+    await set('Estimate view', 'Architecture');
     await figure.getByText('WAF', { exact: true }).waitFor();
     await figure.getByText('VPC Peering', { exact: true }).waitFor();
     await figure.getByText('1 policy', { exact: true }).waitFor();
@@ -1015,7 +1038,6 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await figure.getByText('3 zones (HA)').waitFor();
     await figure.getByText(/^Zone C, 1–6 nodes/).waitFor();
     assert.equal(page.url(), url);
-    await total('778');
     for (const count of [1, 2]) {
       for (let i = 0; i < 3; i++) await press('Add Persistent Volume');
       const mounts = figure.getByRole('img', { name: /^Example for node/ });
@@ -1035,6 +1057,7 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
       'ui5-dialog[header-text="Cluster Architecture"]',
     );
     await page.getByRole('dialog', { name: 'Cluster Architecture' }).waitFor();
+    await dialog.getByText('Kyma Runtime', { exact: true }).waitFor();
     await dialog.getByText('1 NFS share').waitFor();
     await dialog.getByText('1 Redis cache').waitFor();
     await dialog.getByText('4 policies').waitFor();
@@ -1094,13 +1117,17 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     assert.equal(await page.getByRole('dialog').count(), 0);
     assert.notEqual(page.url(), original);
     await total('1,555');
-    assert.match(
-      await choice.getAttribute('aria-description'),
-      /Run copies of your app/,
+    await t.waitFor(async () =>
+      assert.match(
+        await choice.getAttribute('aria-description'),
+        /Run copies of your app/,
+      ),
     );
     assert.equal((await find(min)).value, 3);
     assert.equal((await find(max)).value, 6);
     assert.equal((await find(min)).min, 3);
+    assert.equal((await find('Estimate view')).value, 'pricing');
+    await set('Estimate view', 'Architecture');
     await worker.getByText('3 zones (HA)').waitFor();
     assert.equal(await worker.locator('.pool-zones > div').count(), 3);
     await page.reload();
@@ -1110,12 +1137,15 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await set(zones, '1 Zone');
     await single.waitFor();
     await total('1,555');
+    assert.equal((await find('Estimate view')).value, 'pricing');
+    await set('Estimate view', 'Architecture');
     await worker.getByText('1 zone', { exact: true }).waitFor();
     assert.equal(await worker.locator('.pool-zones').count(), 0);
     await set(min, 0);
-    await total('778');
     assert.equal((await find(max)).min, 1);
     await page.setViewportSize({ width: 375, height: 812 });
+    await page.getByRole('button', { name: 'Cost Breakdown' }).waitFor();
+    await total('778');
     await press('Cost Breakdown');
     await worker.getByText('0–6 nodes').waitFor();
     await figure.getByText('3 zones (HA)').waitFor();

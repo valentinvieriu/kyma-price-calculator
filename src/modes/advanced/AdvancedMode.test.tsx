@@ -119,6 +119,36 @@ async function chooseRegion(region: string, area = 'Central Europe') {
   }
 }
 
+test('Estimated Cost labels the tab once and keeps the selected scenario across views', async () => {
+  openPage();
+  const control = (name: string) =>
+    agent.snapshot().find(({ label }) => label === name);
+  const choose = (ref: string, value: string) =>
+    agent.act({ steps: [{ ref, action: 'setValue', args: [value] }] });
+  expect(control('Estimate view')?.items).toEqual([
+    { value: 'pricing', label: 'Estimated Cost' },
+    { value: 'architecture', label: 'Architecture' },
+  ]);
+  const total = screen.getByRole('group', { name: 'Current estimate' });
+  expect(total.textContent).not.toContain('Estimated Cost');
+  expect((await choose('Autoscaling scenario', 'max')).ok).toBe(true);
+  const maximum = control('Current estimate')?.value;
+  expect(maximum).toContain('Maximum Cost');
+
+  expect((await choose('Estimate view', 'architecture')).ok).toBe(true);
+  expect(screen.queryByRole('group', { name: 'Current estimate' })).toBeNull();
+  expect(screen.queryByText('Kyma Runtime')).toBeNull();
+  expect(control('View Architecture Full Screen')).toBeDefined();
+  expect(control('Current estimate')).toBeUndefined();
+  expect(control('Edit Pricing')).toBeUndefined();
+  expect(control('How This Is Calculated')).toBeUndefined();
+
+  expect((await choose('Estimate view', 'pricing')).ok).toBe(true);
+  expect(control('View Architecture Full Screen')).toBeUndefined();
+  expect(control('Current estimate')?.value).toBe(maximum);
+  expect(control('Autoscaling scenario')?.value).toBe('max');
+});
+
 test('Architecture updates attachments and shared paths after external edits', async () => {
   const store = openPage();
   const original = location.hash;
@@ -221,6 +251,7 @@ test('free services expose bounded counts and never change Redis or the estimate
     const on = control(service)?.items?.find(({ label }) => label === 'On');
     expect(on).toBeDefined();
     expect((await set(service, on!.value)).ok).toBe(true);
+    expect(control('Estimate view')?.value).toBe('pricing');
     expect(control(quantity)).toMatchObject({
       component: 'number-input',
       value: 1,
@@ -234,6 +265,7 @@ test('free services expose bounded counts and never change Redis or the estimate
     expect(control(quantity)?.value).toBe(10);
   }
   expect(services.getAllByText('10 of 10 · Limit reached')).toHaveLength(2);
+  expect((await set('Estimate view', 'architecture')).ok).toBe(true);
   const graph = within(
     screen.getByRole('figure', { name: 'Cluster architecture' }),
   );
@@ -257,6 +289,11 @@ test('free services expose bounded counts and never change Redis or the estimate
   expect(free.getAllByText('Free')).toHaveLength(2);
   expect(store.get(scenarioCategoriesAtom)).toEqual(before);
   expect(location.hash).toBe(original);
+
+  for (const service of [waf, vpc]) {
+    expect((await set(service, 'off')).ok).toBe(true);
+    expect(control('Estimate view')?.value).toBe('pricing');
+  }
 });
 
 test('zone choices explain resilience and update the range and estimate immediately', async () => {
@@ -295,6 +332,10 @@ test('zone choices explain resilience and update the range and estimate immediat
     loadPercent: 30,
   });
   expect(location.hash).not.toBe(original);
+  expect(
+    screen.queryByRole('figure', { name: 'Cluster architecture' }),
+  ).toBeNull();
+  expect((await set('Estimate view', 'architecture')).ok).toBe(true);
   const diagram = screen.getByRole('group', { name: 'Additional Pool 1' });
   expect(diagram.textContent).toContain('Zone C, 1–2 nodes');
   expect(diagram.querySelectorAll('.node-mark.scale-out')).toHaveLength(3);

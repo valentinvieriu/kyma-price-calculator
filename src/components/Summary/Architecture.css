@@ -127,6 +127,9 @@
 
 .architecture-runtime {
   container: architecture / inline-size;
+}
+
+.architecture-dialog .architecture-runtime {
   border-radius: var(--kpc-inner-radius);
   border: 1px solid var(--ds-rule-group);
   background: var(--ds-canvas);
