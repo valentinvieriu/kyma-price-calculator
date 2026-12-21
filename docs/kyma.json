@@ -1,0 +1,22 @@
+{
+  "name": "kyma-cluster",
+  "region": "eu-central-1",
+  "machineType": "mi.large",
+  "autoScalerMin": 3,
+  "autoScalerMax": 20,
+  "oidc": {
+    "list": [
+      {
+        "clientID": "12b13a26-d993-4d0c-aa08-5f5852bbdff6",
+        "groupsClaim": "groups",
+        "issuerURL": "https://kyma.accounts.ondemand.com",
+        "groupsPrefix": "-",
+        "signingAlgs": ["RS256"],
+        "usernameClaim": "sub",
+        "usernamePrefix": "-",
+        "requiredClaims": [],
+        "encodedJwksArray": ""
+      }
+    ]
+  }
+}

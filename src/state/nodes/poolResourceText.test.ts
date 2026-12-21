@@ -48,7 +48,7 @@ describe('pool resource text', () => {
     );
     expect(nodeDiskText({ ...machine, additionalVolumeGib: 33 })).toMatchObject(
       {
-        note: 'Billed as 64 GiB (2 blocks)',
+        note: '+ 80 GiB included',
         total: '113 GiB per node',
       },
     );

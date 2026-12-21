@@ -2,6 +2,7 @@
 import type { ButtonDomRef } from '@ui5/webcomponents-react/Button';
 import type { MenuItemDomRef } from '@ui5/webcomponents-react/MenuItem';
 import type { SelectDomRef } from '@ui5/webcomponents-react/Select';
+import type { TextAreaDomRef } from '@ui5/webcomponents-react/TextArea';
 import type { ReactNode } from 'react';
 import {
   act,
@@ -95,6 +96,16 @@ function openPage() {
     </Provider>,
   );
   return store;
+}
+
+async function setProvisioning(open: boolean) {
+  expect(
+    await agent.act({
+      steps: [
+        { ref: 'Provision This Cluster', action: 'setOpen', args: [open] },
+      ],
+    }),
+  ).toMatchObject({ ok: true });
 }
 
 test('Architecture updates attachments and shared paths after external edits', async () => {
@@ -362,7 +373,138 @@ test('a pool clones after itself and collapses without losing its fields', async
   expect(content.hidden).toBe(false);
 });
 
-test('section jumps keep controls mounted and price the same edits that enter the link', async () => {
+test('both pool editors limit the request to 100 GiB and keep whole GiB below the limit', async () => {
+  const store = openPage();
+  const set = (ref: string, value: number) =>
+    agent.act({ steps: [{ ref, action: 'setValue', args: [value] }] });
+  const base = 'Base Pool Extra Disk per Node';
+  const worker = 'Additional Pool 1 Extra Disk per Node';
+  expect(
+    (await agent.act({ steps: [{ ref: 'Add Pool', action: 'press' }] })).ok,
+  ).toBe(true);
+  for (const label of [base, worker]) {
+    expect(agent.snapshot().find((item) => item.label === label)).toMatchObject(
+      {
+        min: 0,
+        max: 100,
+        step: 1,
+      },
+    );
+    expect((await set(label, 128)).ok).toBe(false);
+    expect(agent.snapshot().find((item) => item.label === label)?.value).toBe(
+      0,
+    );
+    expect((await set(label, 100)).ok).toBe(true);
+  }
+  const pools = () =>
+    store.get(configSnapshotAtom).pools.map((pool) => pool.extraVolumeGib);
+  expect(pools()).toEqual([100, 100]);
+  expect((await set(worker, 97)).ok).toBe(true);
+  expect(pools()).toEqual([100, 97]);
+  await setProvisioning(true);
+  const preview = document.querySelector<TextAreaDomRef>('.provisioning-json')!;
+  expect(JSON.parse(preview.value)).toMatchObject({
+    additionalVolumeSizeGi: 100,
+    additionalWorkerNodePools: [{ additionalVolumeSizeGi: 97 }],
+  });
+});
+
+test('cluster and pool copies match the live preview, and invalid edits clear it', async () => {
+  const user = userEvent.setup();
+  const write = vi
+    .spyOn(navigator.clipboard, 'writeText')
+    .mockResolvedValue(undefined);
+  const store = openPage();
+  const preview = () =>
+    document.querySelector<TextAreaDomRef>('.provisioning-json');
+  expect(preview()).toBeNull();
+  expect(screen.queryByText('Copy JSON')).toBeNull();
+  expect(agent.snapshot().some((item) => item.label === 'Kyma Plan')).toBe(
+    false,
+  );
+  await setProvisioning(true);
+  const copy = screen.getByText<ButtonDomRef>('Copy JSON');
+  expect(preview()?.readonly).toBe(true);
+  expect(JSON.stringify(agent.snapshot())).not.toMatch(
+    /Copy JSON|Cluster Name|kyma-cluster/,
+  );
+
+  const hash = location.hash;
+  const plan = agent.snapshot().find((item) => item.label === 'Kyma Plan')!;
+  const azure = plan.items!.find((item) =>
+    item.label.startsWith('Microsoft Azure'),
+  )!;
+  expect(
+    await agent.act({
+      steps: [{ ref: plan.ref, action: 'setValue', args: [azure.value] }],
+    }),
+  ).toMatchObject({ ok: true });
+  expect(location.hash).toBe(hash);
+  expect(preview()?.value).toContain('Standard_D2s');
+
+  const pool = DEFAULT_SNAPSHOT.pools[0];
+  act(() =>
+    store.set(configSnapshotAtom, {
+      ...DEFAULT_SNAPSHOT,
+      pools: [pool, { ...pool, nodes: 1, maxNodes: 4, extraVolumeGib: 33 }],
+      redis: ['Standard1'],
+      storage: { volumes: [64], shares: [32], snapshots: [32] },
+    }),
+  );
+  const json = preview()!.value;
+  const worker = {
+    name: 'worker-1',
+    machineType: 'Standard_D2s',
+    haZones: false,
+    autoScalerMin: 1,
+    autoScalerMax: 4,
+    additionalVolumeSizeGi: 33,
+  };
+  expect(JSON.parse(json)).toEqual({
+    name: 'kyma-cluster',
+    region: 'westeurope',
+    machineType: 'Standard_D2s',
+    autoScalerMin: 3,
+    autoScalerMax: 20,
+    additionalWorkerNodePools: [worker],
+    oidc: {
+      list: [
+        expect.objectContaining({
+          issuerURL: 'https://kyma.accounts.ondemand.com',
+        }),
+      ],
+    },
+  });
+  await user.click(copy);
+  expect(write).toHaveBeenLastCalledWith(json);
+  await user.click(poolMenu('Additional Pool 1'));
+  await user.click((await menuItem('Copy Pool JSON')!.getFocusDomRefAsync())!);
+  expect(JSON.parse(write.mock.calls[1][0])).toEqual(worker);
+
+  expect(
+    await agent.act({
+      steps: [
+        { ref: 'Cluster Region', action: 'setValue', args: ['chinanorth3'] },
+      ],
+    }),
+  ).toMatchObject({ ok: true });
+  expect(preview()).toBeNull();
+  expect(copy.disabled).toBe(true);
+  expect(
+    screen.getByText(/Additional Pool 1.*unavailable in chinanorth3/),
+  ).toBeTruthy();
+  await user.click(copy);
+  expect(write).toHaveBeenCalledTimes(2);
+  act(() => store.set(configSnapshotAtom, DEFAULT_SNAPSHOT));
+  write.mockRejectedValueOnce(new Error('Clipboard denied'));
+  await user.click(copy);
+  expect(
+    await screen.findByText(/Select the JSON in the preview/),
+  ).toBeTruthy();
+  expect(write).toHaveBeenLastCalledWith(preview()!.value);
+});
+
+test('section jumps open provisioning on request and preserve pool edits', async () => {
   const store = openPage();
   const pool = screen.getByLabelText<SelectDomRef>('Base Pool Estimated Load');
   // Both the already selected anchor and a new one should focus the destination.
@@ -379,8 +521,14 @@ test('section jumps keep controls mounted and price the same edits that enter th
         ],
       }),
     ).toMatchObject({ ok: true });
-    expect(document.activeElement?.id).toBe(id);
+    await waitFor(() => expect(document.activeElement?.id).toBe(id));
+    expect(screen.queryByText('Copy JSON') !== null).toBe(
+      id === 'provision-section',
+    );
   }
+  await setProvisioning(false);
+  expect(screen.queryByText('Copy JSON')).toBeNull();
+  expect(location.hash).toBe('#mode=advanced');
   const result = await agent.act({
     steps: [
       { ref: 'Edit Pricing', action: 'press' },

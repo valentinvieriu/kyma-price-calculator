@@ -179,8 +179,8 @@
     "AdditionalNodeVolume": {
       "Default": 0,
       "Min": 0,
-      "Max": 128,
-      "Step": 32,
+      "Max": 100,
+      "Step": 1,
       "PricePerUnit": 0.000625
     }
   },
@@ -242,6 +242,7 @@
     ]
   },
   "documentationUrls": {
+    "provisioning": "https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment",
     "redis": "https://help.sap.com/docs/btp/sap-business-technology-platform/redis",
     "nfs": "https://help.sap.com/docs/btp/sap-business-technology-platform/nfs",
     "worker-node-pools": "https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#additional-worker-node-pools",

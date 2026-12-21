@@ -3,7 +3,6 @@ import {
   PoolInput,
   Resources,
 } from '../../calculatorFunctions/resources/calculateResources';
-import billedSizeNote from '../../calculatorFunctions/storageCosts/billedSizeNote';
 import { formatNumber, plural } from '../../utils/format';
 import { FormulaLine } from './formulaLine';
 
@@ -33,15 +32,13 @@ export function nodeResourcesLine(pool: PoolInput): FormulaLine {
   };
 }
 
-// Billing rounds the extra disk to blocks. The total is the actual capacity.
+// The editor shows capacity. Rounded blocks belong in the cost breakdown.
 export function nodeDiskText(pool: PoolInput) {
   const { includedDiskGib, extraDiskGib, diskGib } = nodeResources(pool);
   const included = gib(includedDiskGib);
   return {
     included,
-    note:
-      billedSizeNote(extraDiskGib) ??
-      (extraDiskGib ? `+ ${included} included` : 'No extra charge'),
+    note: extraDiskGib ? `+ ${included} included` : 'No extra charge',
     total: `${gib(diskGib)} per node`,
   };
 }

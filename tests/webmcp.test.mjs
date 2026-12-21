@@ -341,6 +341,124 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await total('778', 'month', '622');
   });
 
+  await test('Provisioning opens on demand and keeps the name and JSON private', async (t) => {
+    const { page, find, set, setOpen, snapshot, total } = await calculator(t);
+    await total('778');
+    await page.setViewportSize({ width: 375, height: 812 });
+    const url = page.url();
+    const panel = 'Provision This Cluster';
+    const header = page.getByRole('button', { name: panel });
+    const json = page.getByRole('textbox', { name: 'Provisioning JSON' });
+    const name = page.getByRole('textbox', { name: 'Cluster Name' });
+    const copy = page.getByRole('button', { name: 'Copy JSON' });
+    const plan = page.getByRole('combobox', { name: 'Kyma Plan' });
+    await header.scrollIntoViewIfNeeded();
+    assert.equal((await find(panel)).open, false);
+    assert.equal(await plan.count(), 0);
+    assert.equal(await json.count(), 0);
+    await set('Configuration section', 'Provisioning');
+    await page.locator('#provision-section:focus').waitFor();
+    assert.equal((await find(panel)).open, true);
+    // Jumping before the panel expands leaves the header at the bottom.
+    const strip = await page.locator('.advanced-strip').boundingBox();
+    const heading = await header.boundingBox();
+    assert.ok(
+      heading.y >= strip.y + strip.height &&
+        heading.y < strip.y + 2 * strip.height,
+    );
+    await plan.press('ArrowDown');
+    await t.waitFor(async () =>
+      assert.equal((await find('Kyma Plan')).value, 'azure'),
+    );
+    await set('Cluster Region', 'eastus');
+    await name.fill('private cluster');
+    await t.waitFor(async () => assert.ok(await copy.isDisabled()));
+    assert.equal(await json.count(), 0);
+    await name.fill('private-cluster');
+    await t.waitFor(async () => {
+      const { oidc, ...cluster } = JSON.parse(await json.inputValue());
+      assert.deepEqual(cluster, {
+        name: 'private-cluster',
+        region: 'eastus',
+        machineType: 'Standard_D2s',
+        autoScalerMin: 3,
+        autoScalerMax: 20,
+      });
+      assert.equal(oidc.list.length, 1);
+      assert.equal(
+        oidc.list[0].issuerURL,
+        'https://kyma.accounts.ondemand.com',
+      );
+    });
+    await t.waitFor(async () => assert.ok(await copy.isEnabled()));
+    assert.ok(!(await json.isEditable()));
+    assert.doesNotMatch(
+      JSON.stringify(await snapshot()),
+      /private-cluster|Cluster Name|Copy JSON|Provisioning JSON|kyma\.accounts\.ondemand\.com/,
+    );
+    assert.equal(page.url(), url);
+    for (const control of [name, plan, json, copy]) {
+      const bounds = await control.boundingBox();
+      assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 375);
+    }
+    const beforeCollapse = await json.inputValue();
+    await header.press('Space');
+    await json.waitFor({ state: 'detached' });
+    assert.equal((await find(panel)).open, false);
+    assert.ok(!(await snapshot()).some((item) => item.label === 'Kyma Plan'));
+    await setOpen(panel, true);
+    assert.equal(await name.inputValue(), 'private-cluster');
+    assert.equal(await json.inputValue(), beforeCollapse);
+    assert.equal(page.url(), url);
+    await set('Kyma Plan', 'Google Cloud');
+    await t.waitFor(async () =>
+      assert.equal(
+        JSON.parse(await json.inputValue()).machineType,
+        'n2-standard-2',
+      ),
+    );
+    assert.equal((await find('Cluster Region')).value, 'europe-west3');
+    const disk = 'Base Pool Extra Disk per Node';
+    const input = page.getByRole('textbox', { name: disk });
+    const range = await find(disk);
+    assert.equal(range.max, 100);
+    assert.equal(range.step, 1);
+    await set(disk, 96);
+    await t.waitFor(async () => assert.equal(await input.inputValue(), '96'));
+    await input.press('ArrowUp');
+    await t.waitFor(async () => assert.equal(await input.inputValue(), '100'));
+    await input.press('Enter');
+    await t.waitFor(async () => {
+      assert.equal(await input.inputValue(), '100');
+      assert.equal(
+        JSON.parse(await json.inputValue()).additionalVolumeSizeGi,
+        100,
+      );
+    });
+    await page.getByText('180 GiB per node', { exact: true }).waitFor();
+    await total('950');
+    await input.press('ArrowDown');
+    await t.waitFor(async () => assert.equal(await input.inputValue(), '96'));
+    await input.press('Enter');
+    await t.waitFor(async () => assert.equal((await find(disk)).value, 96));
+    await set(disk, 99);
+    assert.equal(
+      JSON.parse(await json.inputValue()).additionalVolumeSizeGi,
+      99,
+    );
+    await set('Kyma Plan', 'Alibaba Cloud');
+    await page.getByText(/Base Pool.*unavailable in cn-shanghai/).waitFor();
+    await t.waitFor(async () => assert.ok(await copy.isDisabled()));
+    assert.equal(await input.inputValue(), '99');
+    await set(disk, 0);
+    await t.waitFor(async () => assert.ok(await copy.isEnabled()));
+    assert.ok(await input.isDisabled());
+    assert.ok(
+      !('additionalVolumeSizeGi' in JSON.parse(await json.inputValue())),
+    );
+    await total('778');
+  });
+
   await test('A phone keeps machine size and load in sync with the pool', async (t) => {
     const { page, discover, set, find, press, snapshot, total } =
       await calculator(t);

@@ -1,5 +1,6 @@
 import { atom } from 'jotai';
 import config from '../../config.json';
+import { formatNumber } from '../../utils/format';
 
 export interface MachineType {
   value: string;
@@ -39,6 +40,12 @@ export const canScaleOut = ({
 
 export const vmSizeLabel = ({ VMSize }: Pick<MachineSetup, 'VMSize'>) =>
   `${VMSize.vcpus} vCPU · ${VMSize.memoryGib} GiB RAM`;
+
+export function extraDiskError(gib: number) {
+  const { Min, Max } = config.nodeConfig.AdditionalNodeVolume;
+  if (!Number.isInteger(gib) || gib < Min || gib > Max)
+    return `Extra disk per node must be a whole number from ${formatNumber(Min)} to ${formatNumber(Max)} GiB.`;
+}
 
 export function createMachineSetup(
   id: string,

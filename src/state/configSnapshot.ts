@@ -6,6 +6,7 @@ import { REQUESTED_SIZE_STEP_GIB } from '../calculatorFunctions/storageCosts/sto
 import {
   additionalMachineSetupState,
   baseMachineSetupState,
+  extraDiskError,
   MachineSetup,
   MachineType,
 } from './nodes/machineSetupState';
@@ -22,6 +23,7 @@ import {
   redisInstancesState,
 } from './additionalConfig/redisState';
 import { isRedisTier } from './additionalConfig/redisTiers';
+import { CONFIG_UNREADABLE } from './modeState';
 
 // Every user input as plain, serializable values. Used to reset the page and to
 // share a configuration via URL.
@@ -283,10 +285,7 @@ function sanitizeSnapshot(
       nodes,
       // A fixed-size pool has no room to scale, whatever the link said.
       maxNodes: autoscaling ? maxNodes : nodes,
-      extraVolumeGib: clamp(
-        pool.extraVolumeGib,
-        gibBounds(AdditionalNodeVolume),
-      ),
+      extraVolumeGib: clamp(pool.extraVolumeGib, AdditionalNodeVolume),
       // Links from before load profiles assumed no scaling; keep their total.
       loadPercent: clamp(pool.loadPercent, {
         ...config.TimeAtMax,
@@ -319,6 +318,22 @@ export function decodeSnapshot(encoded: string): ConfigSnapshot | null {
   if (!decoded || typeof decoded !== 'object') return null;
   if (decoded.v !== undefined && decoded.v !== CONFIG_VERSION) return null;
   return decoded as ConfigSnapshot;
+}
+
+// Reject an unprovisionable disk request before the editor can clamp it and
+// show a different cluster. The Examples builder uses the same check.
+export function readConfigLink(encoded: string) {
+  const snapshot = decodeSnapshot(encoded);
+  if (!snapshot) return { snapshot: null, error: CONFIG_UNREADABLE };
+  if (Array.isArray(snapshot.pools)) {
+    for (const pool of snapshot.pools) {
+      if (!pool) return { snapshot: null, error: CONFIG_UNREADABLE };
+      if (pool.extraVolumeGib === undefined) continue;
+      const error = extraDiskError(pool.extraVolumeGib);
+      if (error) return { snapshot: null, error };
+    }
+  }
+  return { snapshot, error: null };
 }
 
 export function isDefaultSnapshot(snapshot: ConfigSnapshot): boolean {

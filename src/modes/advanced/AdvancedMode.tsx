@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { renderFinished } from '@ui5/webcomponents-base/dist/Render.js';
 import { Bar, DynamicPage } from '@ui5/webcomponents-react';
+import { ANCHORS } from '../../components/anchors';
 import Configurator from '../../components/Configurator/Configurator';
+import ProvisionSection from '../../components/Configurator/ProvisionSection';
 import ExportButtons from '../../components/Summary/ExportButtons';
 import Summary from '../../components/Summary/Summary';
 import { HERO_LABELS } from '../../components/Summary/heroLabels';
@@ -80,12 +83,35 @@ function FooterTotal({ slot }: { slot?: string }) {
 
 const sectionOptions = TABS.map(({ id, text }) => ({ value: id, label: text }));
 
-// All sections stay mounted. Scrolling updates the selection without moving focus.
-function SectionNavigation({ phone }: { phone: boolean }) {
+// The last section can't scroll to the sticky strip until UI5 has rendered
+// the expanded panel. Any open dialog also needs to restore focus first.
+function focusExpandedSection(id: string) {
+  requestAnimationFrame(() => {
+    void renderFinished().then(() => {
+      requestAnimationFrame(() =>
+        scrollToElement(id, { block: 'start', focus: true }),
+      );
+    });
+  });
+}
+
+// Scrolling updates the selection without opening a panel or moving focus.
+function SectionNavigation({
+  phone,
+  onShowProvisioning,
+}: {
+  phone: boolean;
+  onShowProvisioning: () => void;
+}) {
   const Navigation = phone ? Select : Tabs;
   const [activeSection, setActiveSection] = useActiveSection();
   const goToSection = (id: string) => {
     setActiveSection(id);
+    if (id === ANCHORS.provision) {
+      onShowProvisioning();
+      focusExpandedSection(id);
+      return;
+    }
     scrollToElement(id, { block: 'start', focus: true });
   };
 
@@ -119,6 +145,7 @@ export default function AdvancedMode() {
     },
     [setScenario, setPreview, setView],
   );
+  const [provisionOpen, setProvisionOpen] = useState(false);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
   const compact = useMediaQuery('(max-width: 960px)');
   const phone = useMediaQuery('(max-width: 600px)');
@@ -128,13 +155,7 @@ export default function AdvancedMode() {
   const showAssumptions = () => {
     setBreakdownOpen(false);
     setAssumptionsOpen(true);
-    // Let the dialog restore focus and the expanded content take up space
-    // before focusing the destination.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() =>
-        scrollToElement('assumptions', { block: 'start', focus: true }),
-      ),
-    );
+    focusExpandedSection(ANCHORS.assumptions);
   };
 
   useDocumentTitle('Cluster Configuration');
@@ -166,7 +187,10 @@ export default function AdvancedMode() {
       >
         <h1 className="visually-hidden">Cluster Configuration</h1>
         <div className="advanced-strip">
-          <SectionNavigation phone={phone} />
+          <SectionNavigation
+            phone={phone}
+            onShowProvisioning={() => setProvisionOpen(true)}
+          />
           <ExportButtons
             compact={phone}
             resetDisabled={
@@ -182,6 +206,10 @@ export default function AdvancedMode() {
           <div className="page-grid">
             <div className="page-config">
               <Configurator />
+              <ProvisionSection
+                open={provisionOpen}
+                onOpenChange={setProvisionOpen}
+              />
               <AssumptionsPanel
                 open={assumptionsOpen}
                 onOpenChange={setAssumptionsOpen}

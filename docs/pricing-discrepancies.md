@@ -4,7 +4,7 @@ Last validated: **2026-10-21** (Europe/Berlin).
 
 Purpose: consolidate the six reported pricing discrepancies and the additional storage questions found during review. This is an investigation record, not an approved billing specification or an instruction to change prices.
 
-**Application behavior has not been changed.** The calculations below were reproduced by executing the existing calculation functions in memory. No tests, configuration, or application source files were edited.
+The original review reproduced the calculations in memory. Individual entries record subsequent changes to the estimator.
 
 ## Validation baseline
 
@@ -22,7 +22,7 @@ Purpose: consolidate the six reported pricing discrepancies and the additional s
 - **Needs clarification:** input meaning, units, or aggregation scope must be settled before declaring the calculation wrong.
 - **Explanation issue:** wording can mislead even without a proven billing error.
 
-All entries are **open**. Owner and resolution fields are deliberately unassigned.
+D03 is resolved against SAP's published provisioning range. The remaining entries are open.
 
 ## Investigation index
 
@@ -30,7 +30,7 @@ All entries are **open**. Owner and resolution fields are deliberately unassigne
 | --- | -------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------- |
 | D01 | Extra node disk rounding                                       | Confirmed mismatch                                                   | High                             |
 | D02 | Snapshot billing and block rounding                            | Confirmed mismatch; precise replacement formula still open           | High                             |
-| D03 | Extra node disk request limit                                  | Confirmed mismatch                                                   | High                             |
+| D03 | Extra node disk request limit                                  | Resolved in the editor and provisioning JSON                         | Closed                           |
 | D04 | Compute Optimized 2-vCPU pricing                               | Confirmed mismatch with the published calculation                    | High                             |
 | D05 | Memory Intensive pricing and availability                      | Evidence gap                                                         | High                             |
 | D06 | Redis rates and the meaning of tier size                       | Confirmed numeric mismatch; likely unit/meaning issue to investigate | High                             |
@@ -97,17 +97,11 @@ Accepting arbitrary whole-GiB input exposed this difference; it did not introduc
 
 ## D03 — Extra node disk request limit
 
-**Status:** Open · **Evidence:** Confirmed mismatch.
+**Resolved against the published provisioning range.** The reviewed estimator allowed 128 GiB extra per node. SAP's [Additional Volume Size](https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#additional-volume-size) accepts whole GiB from 0 to 100 for both the base pool and additional pools.
 
-**Calculator:** [config.json](../src/config.json), `nodeConfig.AdditionalNodeVolume.Max`, is `128`. [PoolPanel.tsx](../src/components/Configurator/PoolPanel.tsx) applies that maximum to the requested extra disk. Typed input supports whole GiB, with buttons incrementing by 32.
+The [editor](../src/components/Configurator/PoolPanel.tsx), WebMCP, configuration links and [creation parameters](../src/state/nodes/poolParameters.ts) now use the same [request bounds](../src/config.json). The last step moves between 96 and 100 GiB. See [the provisioning guide](./provisioning.md#how-much-extra-disk-to-request) for machine defaults and target restrictions.
 
-**Documentation:** [P, Additional Volume Size](https://github.com/SAP-docs/btp-cloud-platform/blob/920e76fb4c59fd82c0e6757040c38f89a02f0374/docs/50-administration-and-ops/provisioning-and-updating-parameters-in-the-kyma-environment-e2e13bf.md#L155-L209) allows integer requests from 0 to 100. The additional-pool parameter repeats this limit at lines 532–553.
-
-**Impact:** Requests from 101 through 128 are accepted by the calculator but exceed the published provisioning range. A **100-unit request rounding to 128 billed units** is a different matter and must not be confused with permission to request 128.
-
-**Investigate:** Verify the live provisioning schema, any plan/provider exceptions, and whether the documented limit is current. Reconcile UI bounds, imported configurations, and billing-size labels together if a change is later approved.
-
-**Owner:** Unassigned · **Resolution / evidence:** Pending.
+The current cost estimate can still round 100 GiB to 128 GiB per node. The JSON sends 100. The [rounding order](#d01--extra-node-disk-rounding) remains an independent pricing question.
 
 ## D04 — Compute Optimized 2-vCPU pricing
 
@@ -259,7 +253,7 @@ These matches are limited to the stated scope; they are not a blanket validation
 
 - [ ] Assign an owner and authority for each entry: meter, provisioning service, documentation, or commercial pricing.
 - [ ] Obtain production-meter examples for D01, D02, D07, and D08, including resource identifiers, time interval, size units, and rounding stage.
-- [ ] Verify the live extra-disk provisioning schema for D03.
+- [x] Align D03 with the published provisioning range and test both pool types. Live subaccount validation remains outside this review.
 - [ ] Obtain family-specific approved node tariffs and availability evidence for D04 and D05.
 - [ ] Reconcile all 14 Redis tiers, quantity meanings, and usable-capacity labels for D06.
 - [ ] Resolve byte units and precision for D09.

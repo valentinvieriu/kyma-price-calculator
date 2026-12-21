@@ -165,6 +165,23 @@ describe('opening a link', () => {
     expect(store.get(linkProblemAtom)).toBe('missing');
   });
 
+  test.each(['advanced', 'explain'])(
+    '%s refuses oversized extra disk instead of pricing a smaller cluster',
+    (mode) => {
+      const pool = customSnapshot.pools[0];
+      const config = encodeSnapshot({
+        ...customSnapshot,
+        pools: [pool, { ...pool, extraVolumeGib: 101 }],
+      });
+      const store = visit(`#mode=${mode}&config=${config}`);
+      expect(store.get(linkProblemAtom)).toBe('invalid');
+      expect(store.get(linkProblemDetailsAtom)).toEqual([
+        expect.stringMatching(/Extra disk per node.*0 to 100 GiB/),
+      ]);
+      expect(store.get(configSnapshotAtom)).toEqual(DEFAULT_SNAPSHOT);
+    },
+  );
+
   test('a configuration that cannot be read opens the calculator, says so, and is dropped from the address', () => {
     const store = visit('#config=garbage');
     expect(store.get(modeAtom)).toBe('advanced');

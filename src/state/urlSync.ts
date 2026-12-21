@@ -1,13 +1,12 @@
 import { createStore } from 'jotai';
 import {
   configSnapshotAtom,
-  decodeSnapshot,
   DEFAULT_SNAPSHOT,
   encodeSnapshot,
   isDefaultSnapshot,
+  readConfigLink,
 } from './configSnapshot';
 import {
-  CONFIG_UNREADABLE,
   explainBillHasConfigAtom,
   explainUsageAtom,
   historyPushRequestsAtom,
@@ -73,7 +72,8 @@ export function syncConfigWithUrl(store: Store) {
   // default one.
   const read = () => {
     const { mode, usage, config, guide } = parseHash(window.location.hash);
-    const decoded = config ? decodeSnapshot(config) : null;
+    const link = config ? readConfigLink(config) : null;
+    const decoded = link?.snapshot;
     const answers = mode === 'simple' && guide ? decodeAnswers(guide) : null;
 
     // Whatever cannot be read is said, never silently replaced by defaults:
@@ -83,19 +83,19 @@ export function syncConfigWithUrl(store: Store) {
     let statement: UsageStatementV1 | null = null;
     if (mode === 'explain' && usage) {
       const parsed = parseUsage(usage);
-      if (parsed.ok && config && !decoded) {
+      if (parsed.ok && link?.error) {
         // A bill with a configuration that cannot be read is refused like
         // any other unreadable configuration, not shown without it.
         problem = 'invalid';
-        details = [CONFIG_UNREADABLE];
+        details = [link.error];
       } else if (parsed.ok) statement = parsed.statement;
       else {
         problem = parsed.problem;
         details = parsed.details;
       }
-    } else if (config && !decoded) {
+    } else if (link?.error) {
       problem = 'invalid';
-      details = [CONFIG_UNREADABLE];
+      details = [link.error];
     } else if (guide && mode === 'simple' && !answers) {
       problem = 'invalid';
       details = ['The answers in the link could not be read.'];

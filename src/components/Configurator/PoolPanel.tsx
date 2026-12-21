@@ -8,12 +8,17 @@ import Menu from '../../ui/overlays/Menu';
 import Toast from '../../ui/overlays/Toast';
 import { disclosure } from '../../ui/overlays/openPrimitive';
 import { copyText } from '../../utils/clipboard';
-import { poolParameterText } from '../../state/nodes/poolParameters';
+import {
+  baseParameters,
+  workerParameters,
+} from '../../state/nodes/poolParameters';
+import { provisioningTargetAtom } from '../../state/nodes/provisioningState';
+import { supportsExtraDisk } from '../../state/nodes/provisioningPlans';
 import Select from '../../ui/fields/Select';
 import HowCalculated from '../common/HowCalculated';
 import { CostRangeBlock } from '../Summary/CostRange';
 import CostSankey from '../Summary/CostSankey';
-import { poolCostLineGroups } from '../../state/breakdown/costLines';
+import { poolCostLineGroups, poolName } from '../../state/breakdown/costLines';
 import { CostFlowInput } from '../../state/breakdown/costFlow';
 import config from '../../config.json';
 import {
@@ -24,10 +29,7 @@ import { CostScenario, PoolCosts } from '../../state/costState';
 import { effectiveScenarioAtom } from '../../state/scenarioState';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
-import {
-  REQUESTED_SIZE_STEP_GIB,
-  STORAGE_BLOCK_SIZE_GIB,
-} from '../../calculatorFunctions/storageCosts/storageBlocks';
+import { STORAGE_BLOCK_SIZE_GIB } from '../../calculatorFunctions/storageCosts/storageBlocks';
 import { poolEquation } from '../../state/nodes/poolEquation';
 import { poolHeaderView } from '../../state/nodes/poolHeaderView';
 import { SCENARIO_NAMES } from '../../state/nodes/scenarioNames';
@@ -56,10 +58,13 @@ const machineTypes = config.nodeConfig.MachineTypes.map(({ value }) => ({
 }));
 const { AutoScalerMin, AutoScalerMax, AdditionalNodeVolume } =
   config.nodeConfig;
+// At the provisioning limit, one decrement returns to the last full block.
+const lastDiskStep =
+  AdditionalNodeVolume.Max % STORAGE_BLOCK_SIZE_GIB || STORAGE_BLOCK_SIZE_GIB;
 
 interface Props {
   id: string;
-  title: string;
+  index: number;
   pool: PoolCosts;
   updateMachine: (machine: MachineSetup) => void;
   onClone: () => void;
@@ -73,7 +78,7 @@ interface Props {
 
 export default function PoolPanel({
   id,
-  title,
+  index,
   pool,
   updateMachine,
   onClone,
@@ -85,7 +90,9 @@ export default function PoolPanel({
   const [open, setOpen] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const { machine, scenarios } = pool;
-  const isBase = !onRemove;
+  const isBase = index === 0;
+  const title = poolName(index);
+  const target = useAtomValue(provisioningTargetAtom);
   const hours = useAtomValue(timeConsumptionState);
   const conversionRate = useAtomValue(applyConversionRateState);
   const precision = useAtomValue(costPrecisionAtom);
@@ -95,6 +102,8 @@ export default function PoolPanel({
   const canScale = canScaleOut(machine);
   const header = poolHeaderView(pool, scenario, precision);
   const disk = nodeDiskText(machine);
+  const extraDisk = machine.additionalVolumeGib;
+  const diskAvailable = supportsExtraDisk(target);
   const equation = poolEquation(
     pool,
     hours,
@@ -106,10 +115,17 @@ export default function PoolPanel({
 
   const contentId = `${id}-content`;
   const copy = async () => {
+    const result = isBase
+      ? baseParameters(machine, target)
+      : workerParameters(machine, index, target);
+    if (!result.ok) {
+      setToast(result.error);
+      return;
+    }
     setToast(
-      (await copyText(poolParameterText(title, machine)))
-        ? 'Parameters copied'
-        : 'Copy the parameters from Provision This Cluster',
+      (await copyText(JSON.stringify(result.parameters, null, 2)))
+        ? `${title} JSON copied for ${target.plan} in ${target.region}`
+        : 'Select the pool parameters in Provision This Cluster and copy them manually',
     );
   };
 
@@ -169,7 +185,7 @@ export default function PoolPanel({
             manual
             items={[
               { label: 'Clone Pool', icon: 'duplicate', onSelect: onClone },
-              { label: 'Copy Parameters', icon: 'copy', onSelect: copy },
+              { label: 'Copy Pool JSON', icon: 'copy', onSelect: copy },
               ...(onRemove
                 ? [
                     {
@@ -258,11 +274,19 @@ export default function PoolPanel({
           hint={
             <>
               Each node includes {disk.included} for container images and logs.
-              Enter {formatNumber(AdditionalNodeVolume.Min)}–
-              {formatNumber(AdditionalNodeVolume.Max)} GiB of extra disk per
-              node. Billing rounds extra disk up to whole{' '}
-              {formatNumber(STORAGE_BLOCK_SIZE_GIB)} GiB blocks. Use Storage for
-              application data.{' '}
+              {diskAvailable ? (
+                <>
+                  {' '}
+                  Enter {formatNumber(AdditionalNodeVolume.Min)}–
+                  {formatNumber(AdditionalNodeVolume.Max)} GiB extra per node in
+                  whole GiB. The JSON uses this amount. The cost estimate rounds
+                  it up to {formatNumber(STORAGE_BLOCK_SIZE_GIB)} GiB blocks per
+                  node.
+                </>
+              ) : (
+                <> Choose a different plan or region to add extra disk.</>
+              )}{' '}
+              Use Storage for application data.{' '}
               <HelpLink docKey="additional-volume">
                 About additional node disk
               </HelpLink>
@@ -270,7 +294,13 @@ export default function PoolPanel({
           }
           note={
             <>
-              <span>{disk.note}</span>
+              <span>
+                {diskAvailable
+                  ? disk.note
+                  : extraDisk
+                    ? `Set to 0 GiB for ${target.region}`
+                    : `Unavailable in ${target.region}`}
+              </span>
               <span>{disk.total}</span>
             </>
           }
@@ -279,12 +309,17 @@ export default function PoolPanel({
             id={`${id}-volume`}
             centered
             accessibleName={`${title} Extra Disk per Node`}
-            value={machine.additionalVolumeGib}
+            value={extraDisk}
             setValue={(additionalVolumeGib) => update({ additionalVolumeGib })}
             min={AdditionalNodeVolume.Min}
-            max={AdditionalNodeVolume.Max}
-            step={AdditionalNodeVolume.Step}
-            snapStep={REQUESTED_SIZE_STEP_GIB}
+            max={diskAvailable ? AdditionalNodeVolume.Max : 0}
+            disabled={!diskAvailable && extraDisk === 0}
+            step={
+              extraDisk === AdditionalNodeVolume.Max
+                ? lastDiskStep
+                : STORAGE_BLOCK_SIZE_GIB
+            }
+            snapStep={AdditionalNodeVolume.Step}
             unit="GiB"
           />
         </Field>

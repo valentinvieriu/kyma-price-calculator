@@ -63,12 +63,20 @@ test('time at maximum is a percentage', () => {
   expect(config.TimeAtMax.Default).toBe(0);
 });
 
+test('extra disk requests use the Kyma provisioning range in whole GiB', () => {
+  expect(config.nodeConfig.AdditionalNodeVolume).toMatchObject({
+    Default: 0,
+    Min: 0,
+    Max: 100,
+    Step: 1,
+  });
+});
+
 test('storage UI steps match the billing block size', () => {
   // Billing uses Storage.Step as the block size for every disk type.
   const blockSize = config.Storage.Step;
   expect(config.NFSStorage.Step).toBe(blockSize);
   expect(config.SnapshotStorage.Step).toBe(blockSize);
-  expect(config.nodeConfig.AdditionalNodeVolume.Step).toBe(blockSize);
 });
 
 describe('machine types', () => {

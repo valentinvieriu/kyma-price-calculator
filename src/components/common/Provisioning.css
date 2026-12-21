@@ -1,0 +1,30 @@
+.provisioning p {
+  margin: 0;
+}
+
+.provisioning-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--ds-gap-stack);
+}
+
+.provisioning-fields ui5-input,
+.provisioning-fields .kpc-select,
+.provisioning-json {
+  width: 100%;
+}
+
+.provisioning-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ds-gap-inline);
+}
+
+.provisioning-actions {
+  justify-content: space-between;
+}
+
+.provisioning-json::part(textarea) {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-size-body);
+}

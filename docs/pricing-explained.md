@@ -147,15 +147,9 @@ flowchart TD
 
 ### Extra node disk: why it's different
 
-You set it inside a worker pool (up to 128 GiB per machine), but it's **billed under Storage**. Since it is built into each machine, the rounding happens **per machine**:
+Enter the amount **above the disk included with each machine** in the worker pool. The estimator and [Kyma provisioning](./provisioning.md#how-much-extra-disk-to-request) accept 0–100 GiB extra per node in whole GiB on supported targets. The cluster's own 32 GiB volume stays separate.
 
-```text
-3 machines, each needs 10 GiB extra
-  →  each machine rents 1 locker  →  3 lockers billed (96 GiB)
-     even though you only asked for 30 GiB in total
-```
-
-Don't double count it: the summary shows it once under Storage.
+The estimator counts the extra disk once under **Storage**. It currently rounds each node's extra disk to 32 GiB blocks before adding up the pool. For four nodes with 10 GiB extra each, that gives 128 GiB in the estimate. [SAP's metering example](https://help.sap.com/docs/btp/sap-business-technology-platform/service-plans-and-metering-for-kyma-runtime) adds the four requests first and rounds 40 GB to 64 GB. This [rounding discrepancy](./pricing-discrepancies.md#d01--extra-node-disk-rounding) can increase the estimate. Both calculations leave the requested capacity unchanged.
 
 ### Per-locker price cheat-sheet
 

@@ -158,6 +158,33 @@ test('Guided edits update one live estimate and transfer it directly to Advanced
     dataGib: 250,
     modules: 'minimal',
   });
+  const provision = control('Provision This Cluster');
+  expect(provision.open).toBe(false);
+  expect(document.querySelector('.provisioning-json')).toBeNull();
+  expect(
+    await agent.act({
+      steps: [{ ref: provision.ref, action: 'setOpen', args: [true] }],
+    }),
+  ).toMatchObject({ ok: true });
+  const preview = document.querySelector<TextAreaDomRef>('.provisioning-json')!;
+  const [base] = store.get(configSnapshotAtom).pools;
+  expect(JSON.parse(preview.value)).toEqual({
+    name: 'kyma-cluster',
+    region: 'eu-central-1',
+    machineType: 'mi.xlarge',
+    autoScalerMin: base.nodes,
+    autoScalerMax: base.maxNodes,
+    modules: { list: [{ name: 'btp-operator' }] },
+    oidc: {
+      list: [
+        expect.objectContaining({
+          issuerURL: 'https://kyma.accounts.ondemand.com',
+        }),
+      ],
+    },
+  });
+  await user.click(screen.getByText('Copy JSON'));
+  expect(await navigator.clipboard.readText()).toBe(preview.value);
   await change('Edit Pricing');
   await change('Running Hours', 168);
   await change('Price per CU', 0.8);
@@ -171,6 +198,7 @@ test('Guided edits update one live estimate and transfer it directly to Advanced
   const advanced = control('Current estimate').value;
   expect(advanced).toContain('week');
   expect(control('Provision This Cluster')).toBeUndefined();
+  expect(preview.isConnected).toBe(false);
   await change('Use my answers again');
   expect(store.get(totalCostsAtom)).toEqual(total);
   expect(control('Instances of application 1').value).toBe(6);

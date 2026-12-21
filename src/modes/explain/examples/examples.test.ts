@@ -246,6 +246,13 @@ describe('the link builder', () => {
     expect(check?.ok).toBe(false);
   });
 
+  test('rejects a node disk request outside the provisioning range', () => {
+    expect(checkConfig('{"pools":[{"extraVolumeGib":101}]}')).toMatchObject({
+      ok: false,
+      details: [expect.stringContaining('0 to 100 GiB')],
+    });
+  });
+
   test('sets, raises and removes the charged total', () => {
     const total = checkUsage(JSON.stringify(usage()));
     if (!total?.ok) throw new Error('refused');

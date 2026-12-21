@@ -9,7 +9,7 @@ import { LinkProblemStrip } from '../../components/PageLayout/PageTitle';
 import useMediaQuery from '../../components/common/useMediaQuery';
 import { useDocumentTitle } from '../../utils/documentTitle';
 import GuidedEstimate, { CompactEstimate } from './GuidedEstimate';
-import GuidedProvision from './GuidedProvision';
+import Provisioning from '../../components/common/Provisioning';
 import { ExamplePreview, GuidedStart } from './GuidedStart';
 import GuidedForm from './GuidedForm';
 import {
@@ -59,7 +59,7 @@ export default function SimpleMode() {
                 <AnswerFeedback answers={answers} />
                 {compact && <CompactEstimate answers={answers} />}
                 <GuidedForm answers={answers} />
-                <GuidedProvision answers={answers} />
+                <Provisioning guided />
               </>
             ) : (
               <GuidedStart />

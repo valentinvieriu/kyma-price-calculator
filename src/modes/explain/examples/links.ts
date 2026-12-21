@@ -2,7 +2,7 @@ import { createStore } from 'jotai';
 import {
   ConfigSnapshot,
   configSnapshotAtom,
-  decodeSnapshot,
+  readConfigLink,
 } from '../../../state/configSnapshot';
 import { costRangeAtom, totalCostsAtom } from '../../../state/costState';
 import type { CostRange } from '../../../state/costState';
@@ -11,7 +11,7 @@ import { encodeJson } from '../../../utils/base64url';
 import { billPools, billRange } from '../billRange';
 import { usageToStatement } from '../statement';
 import { parseUsage, UsageStatementV1 } from '../usageStatement';
-import { CONFIG_UNREADABLE, ExplainExample } from './examples';
+import { ExplainExample } from './examples';
 
 // The two payloads of an Explain link as text, the way the link builder
 // edits them. Empty text leaves the payload out.
@@ -145,11 +145,11 @@ function differences(sent: unknown, used: unknown, path = ''): string[] {
 export function checkConfig(text: string): ConfigCheck | null {
   const encoded = encodePayload(text);
   if (encoded === null) return null;
-  const decoded = decodeSnapshot(encoded);
-  if (!decoded) return { ok: false, details: [CONFIG_UNREADABLE] };
+  const link = readConfigLink(encoded);
+  if (!link.snapshot) return { ok: false, details: [link.error] };
   const store = createStore();
   try {
-    store.set(configSnapshotAtom, decoded);
+    store.set(configSnapshotAtom, link.snapshot);
   } catch (error) {
     // Decodes, but the calculator cannot take it: the page would fail too.
     return {
@@ -163,7 +163,7 @@ export function checkConfig(text: string): ConfigCheck | null {
   return {
     ok: true,
     snapshot,
-    adjusted: differences(decoded, snapshot),
+    adjusted: differences(link.snapshot, snapshot),
     totalCU: store.get(totalCostsAtom).CU,
     range: store.get(costRangeAtom),
   };

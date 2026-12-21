@@ -33,7 +33,8 @@ interface ConfigSnapshot {
 }
 ```
 
-- Each entry is rounded up to 32 GiB blocks on its own, then the entries are added. The cluster's own free 32 GiB volume is never listed.
+- Each pool's `extraVolumeGib` is the requested disk above the machine default per node. Use a whole number from 0 to 100. The page refuses out-of-range values and fractions with a reason.
+- Each storage entry is rounded up to 32 GiB blocks on its own, then the entries are added. The cluster's own free 32 GiB volume is never listed.
 - A configuration is kept in range rather than refused: sizes are clamped, entries that are not numbers or not a tier (including `"None"`) are left out, and each list keeps at most `MaxItems` (20) storage entries or `MaxInstances` (10) caches from [config.json](../src/config.json).
 - **Version 1** (no `v`) is still read: `storage: { standardGib, nfsGib, snapshotGib }` and `redisTier`. Each total becomes one entry; `standardGib` included the free 32 GiB, so it becomes one volume of `standardGib − 32` (none at 32 or less). Prices stay the same. The page writes version 2 back.
 - Any other `v` cannot be read, so the link is refused with "The configuration in the link could not be read."

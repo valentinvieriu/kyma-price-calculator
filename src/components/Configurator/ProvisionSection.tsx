@@ -1,74 +1,20 @@
-import { useState } from 'react';
 import { ANCHORS } from '../anchors';
-import { useAtomValue } from 'jotai';
-import { copyText } from '../../utils/clipboard';
-import Button from '../../ui/actions/Button';
-import Toast from '../../ui/overlays/Toast';
-import { poolCostsAtom } from '../../state/costState';
-import {
-  poolParameterRows,
-  poolParameterText,
-} from '../../state/nodes/poolParameters';
-import ProvisionRows from '../common/ProvisionRows';
-import Section from '../common/Section';
-import './ProvisionSection.css';
+import Provisioning from '../common/Provisioning';
 
-// What someone enters when creating the Kyma runtime, under the names its
-// provisioning parameters use, for every pool.
-export default function ProvisionSection() {
-  const pools = useAtomValue(poolCostsAtom);
-  const [toast, setToast] = useState<string | null>(null);
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
 
-  const parameters = pools.map(({ machine }, index) => ({
-    id: machine.id,
-    title: index === 0 ? 'Base Pool' : `Additional Pool ${index}`,
-    machine,
-    rows: poolParameterRows(machine),
-  }));
-  const text = parameters
-    .map(({ title, machine }) => poolParameterText(title, machine))
-    .join('\n\n');
-
-  const copy = async () => {
-    setToast(
-      (await copyText(text))
-        ? 'Parameters copied'
-        : 'Select the parameters and copy them from the page',
-    );
-  };
-
+export default function ProvisionSection({ open, onOpenChange }: Props) {
   return (
-    <Section
+    <section
       id={ANCHORS.provision}
-      title="Provision This Cluster"
-      description="Enter these when you create the Kyma runtime, in the order of your pools."
-      actions={
-        <Button
-          data-agent-hidden
-          icon="copy"
-          design="Transparent"
-          accessibleName="Copy Provisioning Parameters"
-          onClick={copy}
-        >
-          Copy
-        </Button>
-      }
+      className="section"
+      tabIndex={-1}
+      aria-label="Provisioning"
     >
-      <div className="provision-pools">
-        {parameters.map(({ id, title, rows }) => (
-          <div className="provision-pool" key={id}>
-            <h4 className="section-subheading">{title}</h4>
-            <ProvisionRows
-              rows={rows.map(([key, label, value]) => ({
-                label,
-                value,
-                note: key,
-              }))}
-            />
-          </div>
-        ))}
-      </div>
-      <Toast message={toast} onClose={() => setToast(null)} />
-    </Section>
+      <Provisioning open={open} onOpenChange={onOpenChange} />
+    </section>
   );
 }

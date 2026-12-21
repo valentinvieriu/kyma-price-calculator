@@ -68,7 +68,7 @@
   .section-toolbar,
   .how-calculated,
   .hint-toggle,
-  .guided-copy,
+  .provisioning-actions ui5-button,
   .advanced-breakdown-button {
     display: none !important;
   }

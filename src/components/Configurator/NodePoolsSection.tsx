@@ -80,7 +80,7 @@ export default function NodePoolsSection() {
     >
       <PoolPanel
         id="base-pool"
-        title="Base Pool"
+        index={0}
         pool={basePool}
         color={poolColor(0, additional.length + 1)}
         showCost={additional.length > 0}
@@ -91,7 +91,7 @@ export default function NodePoolsSection() {
         <PoolPanel
           key={machine.id}
           id={`machine-setup-${index}`}
-          title={`Additional Pool ${index + 1}`}
+          index={index + 1}
           pool={additionalPools[index]}
           color={poolColor(index + 1, additional.length + 1)}
           updateMachine={update}

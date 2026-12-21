@@ -5,8 +5,13 @@ import {
   DEFAULT_SNAPSHOT,
   isDefaultSnapshot,
 } from '../../state/configSnapshot';
-import { costRangeAtom, totalCostsAtom } from '../../state/costState';
-import { provisionParameters, provisionText } from './provision';
+import {
+  costRangeAtom,
+  machineSetupsAtom,
+  totalCostsAtom,
+} from '../../state/costState';
+import { provisionParameters } from '../../state/nodes/poolParameters';
+import { guidedModulesAtom } from '../../state/nodes/provisioningState';
 import {
   backingServicesNote,
   decodeAnswers,
@@ -250,18 +255,23 @@ describe('Kyma modules', () => {
   });
 
   test('are only provisioned as a custom list when they are not the default', () => {
-    const plan = guidedPlan(answers);
-
-    expect(provisionParameters(answers, plan)).not.toHaveProperty('modules');
-    const minimal: GuidedAnswers = { ...answers, modules: 'minimal' };
-    const parameters = provisionParameters(minimal, guidedPlan(minimal));
-    expect(parameters).toMatchObject({
+    const preview = (modules: GuidedAnswers['modules']) => {
+      store.set(guidedAnswersAtom, { ...answers, modules });
+      const result = provisionParameters(store.get(machineSetupsAtom), {
+        plan: 'aws',
+        region: 'us-east-1',
+        name: 'guided',
+        modules: store.get(guidedModulesAtom),
+      });
+      if (!result.ok) throw new Error(result.error);
+      return result.parameters;
+    };
+    expect(preview('default')).not.toHaveProperty('modules');
+    expect(preview('minimal')).toMatchObject({
       modules: { list: [{ name: 'btp-operator' }] },
     });
-    expect(provisionText(minimal, parameters)).toContain('btp-operator');
-    expect(
-      provisionText(answers, provisionParameters(answers, plan)),
-    ).not.toContain('btp-operator');
+    store.set(configSnapshotAtom, DEFAULT_SNAPSHOT);
+    expect(store.get(guidedModulesAtom)).toBeUndefined();
   });
 });
 

@@ -30,7 +30,8 @@ test('rejects invalid arguments and manual actions on the resolved target', () =
     'Copy Link',
     'Delete',
     'Start Over',
-    'Copy Parameters',
+    'Copy JSON',
+    'Copy Pool JSON',
   ]) {
     expect(allow({ ...target, label })).toBe(false);
   }

@@ -1,0 +1,70 @@
+# Create a Kyma cluster from an estimate
+
+**Provision This Cluster** starts collapsed in Guided and Advanced. Expand the heading when you need the JSON for a new Kyma runtime instance. In Advanced, choosing **Provisioning** in the navigation opens it directly. You can close the panel, edit the estimate and reopen it to see updated JSON with the same plan, region and cluster name. Changing the export fields leaves the estimate, price and shared link alone. Copying sends no request to SAP.
+
+[Open the example JSON](./kyma.json) for the default AWS estimate in `eu-central-1`. It uses three to twenty `mi.large` nodes and Kyma's default OpenID Connect (OIDC) settings. Match the plan, region and name to your subaccount before creating a cluster.
+
+## SAP BTP cockpit
+
+1. In your subaccount, choose **Enable Kyma** or **Create**. In **Basic Info**, choose a plan and region available to the subaccount. Set the cluster name.
+2. In the estimator, match **Kyma Plan**, **Cluster Region** and **Cluster Name** to those choices. The starting values are examples. Switching plans selects the first listed region for the new plan.
+3. Review the preview and choose **Copy JSON**. Paste it in **Additional Parameters → JSON** and review the wizard summary before creating the cluster. See SAP's [Creating Kyma Instances](https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/50-administration-and-ops/creating-kyma-instances-09dd313.md#procedure).
+
+The pool menu's **Copy Pool JSON** copies only that pool's object for the selected target. Use **Copy JSON** in the provisioning section for the whole cluster.
+
+## Sign-in
+
+The full JSON includes [SAP's default OIDC configuration](https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#openid-connect-oidc) once at the cluster root. The `oidc.list` entry contains the public client ID, the issuer `https://kyma.accounts.ondemand.com` and the default claim and signing settings. It requires no client secret. If your organization uses a [custom identity provider](https://help.sap.com/docs/btp/sap-business-technology-platform/custom-openid-connect-configuration), replace the list with your approved settings before creation.
+
+## SAP BTP CLI
+
+Save the preview as `kyma.json`. Pass its path as [`--parameters` to the environment creation command](https://help.sap.com/docs/BTP/btp-cli_command-documentation_btp-cli/btp-create-accounts-environment-instance?locale=en-US&state=PRODUCTION&version=Cloud). The subaccount, instance display name and plan are separate CLI arguments. The JSON `name` is the cluster name.
+
+The following shell example creates a billable instance. Set `SUBACCOUNT_ID` and `PLAN` for the target subaccount and the plan selected in the estimator before running it.
+
+```sh
+btp create accounts/environment-instance \
+  --subaccount "${SUBACCOUNT_ID}" --display-name my-kyma-instance \
+  --environment kyma --service kymaruntime --plan "${PLAN}" \
+  --parameters "$PWD/kyma.json"
+```
+
+## How the estimator maps the configuration
+
+The [generator](../src/state/nodes/poolParameters.ts) reads the ordered node pools. It uses the [plan and region catalog](../src/state/nodes/provisioningPlans.ts) based on SAP's [provisioning parameters](https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment) and [available plans](https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/50-administration-and-ops/available-plans-in-the-kyma-environment-befe01d.md).
+
+| Plan                  | General Purpose          | Compute Optimized                                                   | Memory Intensive         |
+| --------------------- | ------------------------ | ------------------------------------------------------------------- | ------------------------ |
+| `aws`                 | `mi.*`                   | `c7i.*`                                                             | `ri.*` in listed regions |
+| `azure`               | `Standard_D…s`           | `Standard_F…s_v2`                                                   | —                        |
+| `gcp`                 | `n2-standard-*`          | `c2d-highcpu-*` in listed regions, up to 32 vCPU for matching sizes | —                        |
+| `alicloud`            | `ecs.g9i.*`              | —                                                                   | —                        |
+| `sap-converged-cloud` | `g_c…_m…` except 48 vCPU | —                                                                   | —                        |
+
+- The base pool's general-purpose `machineType`, `autoScalerMin` and `autoScalerMax` go at the root. Equal limits preserve a fixed size. Load, pricing and scenario choices have no provisioning fields.
+- Additional pools appear in order under `additionalWorkerNodePools` as `worker-1`, `worker-2` and so on. The generator enables `haZones` when the minimum is at least three and the machine has three zones. AWS compute pools in Milan use one zone. Review this [permanent placement choice](https://help.sap.com/docs/btp/sap-business-technology-platform/availability-zones-in-kyma-environment) before creation. The network diagram's preview switches have no effect.
+- `additionalVolumeSizeGi` is the requested extra disk per node in whole GiB from 0 to 100. The generator omits zero. Alibaba Cloud and Azure China North 3 support only zero. Switching to either target preserves your estimate and blocks copying until you remove extra disk or change the target.
+- The Guided **SAP BTP Operator Only** choice sets `modules.list` to `[{"name":"btp-operator"}]` while the answers match the estimate. Otherwise the broker supplies its default modules. Advanced links carry the priced configuration only.
+- Set up application volumes, NFS, snapshots and Redis separately. SAP BTP supplies the defaults for administrators and networking. The JSON includes no application names, credentials or billing data.
+
+The generator blocks incompatible combinations instead of substituting a machine or dropping a pool. The cockpit is the final check for entitlements, regional capacity and current plan restrictions. Use this JSON only for creation. Reusing an array of generated pool names in an update could replace existing pools.
+
+### How much extra disk to request
+
+Subtract the machine's included disk from the total you want **per node**. For example, an AWS `mi.large` includes 80 GiB. To reach 128 GiB per node, enter **48 GiB** in **Extra Disk**. The JSON contains `"additionalVolumeSizeGi": 48`. Leave **Extra Disk** at zero if the included disk is enough.
+
+The included size depends on both vCPU and RAM. Changing the machine keeps **Extra Disk** unchanged and recalculates the total. These [AWS machines for additional pools](https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#loioe2e13bfaa2f54a4fb179f0f1f840353a__mts_in_additional_wnp) all have 16 vCPU.
+
+| Machine type                      | Included per node | Total with 48 GiB extra |
+| --------------------------------- | ----------------: | ----------------------: |
+| General Purpose (`mi.4xlarge`)    |            94 GiB |                 142 GiB |
+| Compute Optimized (`c7i.4xlarge`) |            94 GiB |                 142 GiB |
+| Memory Intensive (`ri.4xlarge`)   |           158 GiB |                 206 GiB |
+
+The [32 GB reserved for cluster operations](https://help.sap.com/docs/btp/sap-business-technology-platform/service-plans-and-metering-for-kyma-runtime) is separate. Neither that allocation nor the [estimator's rounding for pricing](./pricing-explained.md#extra-node-disk-why-its-different) changes the amount sent to SAP.
+
+The **+** button steps through 0, 32, 64, 96 and 100 GiB. You can also type any whole number in range. For example, 100 GiB extra on an `mi.large` gives 180 GiB per node. The JSON sends `"additionalVolumeSizeGi": 100` even though the estimate counts four 32 GiB blocks per node.
+
+### Machine catalog note
+
+For the 16-vCPU AWS memory-intensive size, SAP Help lists `ri.4xlarge` with 132 GB. The [broker's provider fixture](https://github.com/kyma-project/kyma-environment-broker/blob/main/cmd/broker/testdata/providers.yaml) and [AWS R8i specifications](https://aws.amazon.com/ec2/instance-types/r8i/) agree on 128 GiB for the underlying size. The estimator maps its 128 GiB option to `ri.4xlarge`. This mapping does not resolve the [pricing question](./pricing-discrepancies.md#d05--memory-intensive-pricing-and-availability).

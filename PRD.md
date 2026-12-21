@@ -106,6 +106,7 @@ flowchart LR
 - Sizing is memory-based on General Purpose machines (minimum 3 nodes), after per-node reserves (kubelet, eviction, Gardener daemons, Istio CNI) and per-cluster module overhead.
 - Autoscaler maximum follows the peak factor; storage is billed in 32 GiB blocks with one block free.
 - **Fine-Tune in Advanced** at the end of the estimate opens the same configuration, running hours and price per CU. Back returns to the Guided estimate. Choose a different starting point from Home.
+- **Provision This Cluster** previews the recommended pool and module choice as [Kyma creation parameters](docs/provisioning.md). It stays hidden while the estimate differs from the Guided answers.
 
 Guided and Advanced share **Settings → Pricing**. The estimate shows running hours and price per CU with an **Edit Pricing** shortcut. The preview updates as inputs change. Both values travel with the estimate, survive edits to Guided answers and reset with the estimate. **Display** precision stays local to the browser.
 
@@ -115,10 +116,11 @@ Guided and Advanced share **Settings → Pricing**. The estimate shows running h
 
 One scrolling configuration page has four section jumps for **Node Pools**, **Storage**, **Services** and **Provisioning**. All sections stay mounted while the current location changes.
 
-- Multiple worker pools with machine type, VM size, minimum and maximum nodes, expected load and extra disk. Equal node counts give a fixed size. A higher maximum enables autoscaling and reveals the load estimate.
+- Multiple worker pools with machine type, VM size, minimum and maximum nodes, expected load and extra disk. Equal node counts give a fixed size. A higher maximum enables autoscaling and reveals the load estimate. Each machine includes its default disk. Supported targets accept 0–100 GiB of extra disk per node in whole GiB.
 - Storage (volumes, NFS shares, snapshots) and Services (legacy Redis caches) each have a section. Each lists any number of items with Add and Remove, priced one by one, like node pools.
 - The answer card keeps the total above **Pricing** and **Architecture**. Pricing shows minimum, estimated and maximum cost, breakdown and cost flow. Architecture shows the pools, how far they scale, local disk per node, shared NFS and Redis access, volumes and snapshots. The same read-only view expands to full screen.
 - **Services → Architecture Preview** illustrates a web application firewall, VPC peering and a possible three-zone placement. These examples affect only the diagram and stay out of prices, links and exports.
+- **Provision This Cluster** starts collapsed in both modes. Choosing **Provisioning** in Advanced opens it directly. People can choose a supported plan, region and cluster name, review the [JSON for the SAP BTP cockpit or CLI](docs/provisioning.md) and copy it manually. Reopening the panel keeps the choices. Both modes include Kyma's default OpenID Connect settings in the cluster JSON. These choices leave prices and links unchanged. If a pool cannot be represented, explain the issue and withhold the JSON. The estimator never creates a cluster.
 - Share and Reset; legacy `#config=` links open here.
 
 ### 3.3 Explain (read-only, link-only)
