@@ -239,17 +239,17 @@ test('the estimate shows pricing and opens the calculation and help in a dialog'
   await waitFor(() => expect(document.activeElement?.id).toBe('assumptions'));
 });
 
-test('adding a pool focuses its machine type and removing another keeps its edits', async () => {
+test('one machine choice updates both family and size and survives pool removal', async () => {
   const user = userEvent.setup();
   const store = openPage();
   const press = { ref: 'Add Pool', action: 'press' };
   expect(await agent.act({ steps: [press] })).toMatchObject({ ok: true });
-  const type = screen.getByLabelText<SelectDomRef>(
-    'Additional Pool 1 Machine Type',
+  const control = screen.getByLabelText<SelectDomRef>(
+    'Additional Pool 1 Machine',
   );
-  await waitFor(() => expect(document.activeElement).toBe(type));
-  expect(type.selectedOption?.textContent).toBe('General Purpose');
-  await user.keyboard('{ArrowDown}');
+  await waitFor(() => expect(document.activeElement).toBe(control));
+  expect(control.selectedOption?.textContent).toContain('General Purpose');
+  await user.keyboard('{ArrowUp}');
   await waitFor(() =>
     expect(store.get(configSnapshotAtom).pools[1]).toMatchObject({
       machineType: 'Compute Optimized',
@@ -257,21 +257,16 @@ test('adding a pool focuses its machine type and removing another keeps its edit
     }),
   );
   expect(
-    agent.snapshot().find((item) => item.label === 'Additional Pool 1 VM Size')
+    agent.snapshot().find((item) => item.label === 'Additional Pool 1 Machine')
       ?.value,
-  ).toBe('2 CPU - 4GiB RAM');
+  ).toBe('Compute Optimized · 2 CPU - 4GiB RAM');
   await user.click(screen.getByLabelText('Add Pool'));
   const result = await agent.act({
     steps: [
       {
-        ref: 'Additional Pool 2 Machine Type',
+        ref: 'Additional Pool 2 Machine',
         action: 'setValue',
-        args: ['Compute Optimized'],
-      },
-      {
-        ref: 'Additional Pool 2 VM Size',
-        action: 'setValue',
-        args: ['4 CPU - 8GiB RAM'],
+        args: ['Compute Optimized · 4 CPU - 8GiB RAM'],
       },
     ],
   });
@@ -280,19 +275,87 @@ test('adding a pool focuses its machine type and removing another keeps its edit
     'How Additional Pool 2 Is Priced',
   );
   const retained = store.get(additionalMachineSetupState)[1];
+  expect(retained.machineType.value).toBe('Compute Optimized');
   expect(retained.VMSize.value).toBe('4 CPU - 8GiB RAM');
   await user.click(poolMenu('Additional Pool 1'));
   const remove = menuItem('Delete Pool')!;
   await user.click((await remove.getFocusDomRefAsync())!);
   expect(store.get(additionalMachineSetupState)).toEqual([retained]);
   expect(
-    agent.snapshot().find((item) => item.label === 'Additional Pool 1 VM Size')
+    agent.snapshot().find((item) => item.label === 'Additional Pool 1 Machine')
       ?.value,
-  ).toBe(retained.VMSize.value);
+  ).toBe('Compute Optimized · 4 CPU - 8GiB RAM');
   expect(
-    screen.getByLabelText<SelectDomRef>('Additional Pool 1 VM Size')
+    screen.getByLabelText<SelectDomRef>('Additional Pool 1 Machine')
       .selectedOption?.textContent,
   ).toContain('4 vCPU');
+});
+
+test('a base pool refuses worker-only choices and the picker reflects a restored link', async () => {
+  const store = openPage();
+  const ref = 'Base Pool Machine';
+  const initial = location.hash;
+  const choice = 'Memory Intensive · 8 CPU - 64GiB RAM';
+  const result = await agent.act({
+    steps: [{ ref, action: 'setValue', args: [choice] }],
+  });
+  expect(result.ok).toBe(false);
+  expect(location.hash).toBe(initial);
+  const base = DEFAULT_SNAPSHOT.pools[0];
+  act(() =>
+    store.set(configSnapshotAtom, {
+      ...DEFAULT_SNAPSHOT,
+      pools: [
+        base,
+        {
+          ...base,
+          machineType: 'Memory Intensive',
+          vmSize: '8 CPU - 64GiB RAM',
+          extraVolumeGib: 45,
+          loadPercent: 60,
+        },
+      ],
+    }),
+  );
+  const worker = 'Additional Pool 1 Machine';
+  const control = screen.getByLabelText<SelectDomRef>(worker);
+  await waitFor(() => expect(control.selectedOption?.value).toBe(choice));
+  expect(control.selectedOption?.textContent).not.toContain('AWS');
+  expect(
+    (
+      await agent.act({
+        steps: [
+          {
+            ref: 'Cloud Provider',
+            action: 'setValue',
+            args: ['aws'],
+          },
+        ],
+      })
+    ).ok,
+  ).toBe(true);
+  await waitFor(() =>
+    expect(control.selectedOption?.textContent).toContain('AWS R8i'),
+  );
+  expect(
+    (
+      await agent.act({
+        steps: [
+          {
+            ref: worker,
+            action: 'setValue',
+            args: ['General Purpose · 16 CPU - 64GiB RAM'],
+          },
+        ],
+      })
+    ).ok,
+  ).toBe(true);
+  expect(store.get(configSnapshotAtom).pools[1]).toEqual({
+    ...base,
+    vmSize: '16 CPU - 64GiB RAM',
+    extraVolumeGib: 45,
+    loadPercent: 60,
+  });
 });
 
 test('the node range controls scaling and keeps the load when fixed', async () => {
@@ -389,7 +452,7 @@ test('a pool clones after itself and collapses without losing its fields', async
 
 test('both pool editors limit the request to 100 GiB and keep whole GiB below the limit', async () => {
   const store = openPage();
-  const set = (ref: string, value: number) =>
+  const set = (ref: string, value: number | string) =>
     agent.act({ steps: [{ ref, action: 'setValue', args: [value] }] });
   const base = 'Base Pool Extra Disk per Node';
   const worker = 'Additional Pool 1 Extra Disk per Node';
@@ -415,6 +478,7 @@ test('both pool editors limit the request to 100 GiB and keep whole GiB below th
   expect(pools()).toEqual([100, 100]);
   expect((await set(worker, 97)).ok).toBe(true);
   expect(pools()).toEqual([100, 97]);
+  expect((await set('Cloud Provider', 'aws')).ok).toBe(true);
   await setProvisioning(true);
   const preview = document.querySelector<TextAreaDomRef>('.provisioning-json')!;
   expect(JSON.parse(preview.value)).toMatchObject({
@@ -433,18 +497,21 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
     document.querySelector<TextAreaDomRef>('.provisioning-json');
   expect(preview()).toBeNull();
   expect(screen.queryByText('Copy JSON')).toBeNull();
-  expect(agent.snapshot().some((item) => item.label === 'Kyma Plan')).toBe(
-    false,
-  );
+  expect(
+    agent.snapshot().find((item) => item.label === 'Cloud Provider')?.value,
+  ).toBe('all');
   await setProvisioning(true);
   const copy = screen.getByText<ButtonDomRef>('Copy JSON');
-  expect(preview()?.readonly).toBe(true);
+  expect(preview()).toBeNull();
+  expect(copy.disabled).toBe(true);
   expect(JSON.stringify(agent.snapshot())).not.toMatch(
     /Copy JSON|Cluster Name|kyma-cluster/,
   );
 
   const hash = location.hash;
-  const plan = agent.snapshot().find((item) => item.label === 'Kyma Plan')!;
+  const plan = agent
+    .snapshot()
+    .find((item) => item.label === 'Cloud Provider')!;
   const azure = plan.items!.find((item) =>
     item.label.startsWith('Microsoft Azure'),
   )!;
@@ -454,6 +521,7 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
     }),
   ).toMatchObject({ ok: true });
   expect(location.hash).toBe(hash);
+  expect(preview()?.readonly).toBe(true);
   expect(preview()?.value).toContain('Standard_D2s');
 
   const pool = DEFAULT_SNAPSHOT.pools[0];

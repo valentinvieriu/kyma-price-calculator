@@ -2,12 +2,14 @@
 
 **Provision This Cluster** starts collapsed in Guided and Advanced. Expand the heading when you need the JSON for a new Kyma runtime instance. In Advanced, choosing **Provisioning** in the navigation opens it directly. You can close the panel, edit the estimate and reopen it to see updated JSON with the same plan, region and cluster name. Changing the export fields leaves the estimate, price and shared link alone. Copying sends no request to SAP.
 
-[Open the example JSON](./kyma.json) for the default AWS estimate in `eu-central-1`. It uses three to twenty `mi.large` nodes and Kyma's default OpenID Connect (OIDC) settings. Match the plan, region and name to your subaccount before creating a cluster.
+In Advanced, choose **Cloud Provider** and **Cluster Region** above the worker pools. **Provider Settings** in the preview takes you back there. In Guided, choose them inside **Provision This Cluster**. Start with **All Providers** if you only need a cost estimate. A specific target is required to copy JSON.
+
+[Open the example JSON](./kyma.json) for AWS in `eu-central-1`. It uses three to twenty `mi.large` nodes and Kyma's default OpenID Connect (OIDC) settings. Match the plan, region and name to your subaccount before creating a cluster.
 
 ## SAP BTP cockpit
 
 1. In your subaccount, choose **Enable Kyma** or **Create**. In **Basic Info**, choose a plan and region available to the subaccount. Set the cluster name.
-2. In the estimator, match **Kyma Plan**, **Cluster Region** and **Cluster Name** to those choices. The starting values are examples. Switching plans selects the first listed region for the new plan.
+2. In the estimator, match **Cloud Provider**, **Cluster Region** and **Cluster Name** to those choices. The first visit to a provider selects its first listed region. Switching back restores the last region you chose for it. Reloading or opening a shared estimate starts with **All Providers**.
 3. Review the preview and choose **Copy JSON**. Paste it in **Additional Parameters → JSON** and review the wizard summary before creating the cluster. See SAP's [Creating Kyma Instances](https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/50-administration-and-ops/creating-kyma-instances-09dd313.md#procedure).
 
 The pool menu's **Copy Pool JSON** copies only that pool's object for the selected target. Use **Copy JSON** in the provisioning section for the whole cluster.
@@ -48,6 +50,26 @@ The [generator](../src/state/nodes/poolParameters.ts) reads the ordered node poo
 - Set up application volumes, NFS, snapshots and Redis separately. SAP BTP supplies the defaults for administrators and networking. The JSON includes no application names, credentials or billing data.
 
 The generator blocks incompatible combinations instead of substituting a machine or dropping a pool. The cockpit is the final check for entitlements, regional capacity and current plan restrictions. Use this JSON only for creation. Reusing an array of generated pool names in an update could replace existing pools.
+
+### Comparing processors
+
+The **Machine** picker follows SAP’s [Machine Type tables](https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#machine-type). The mandatory base pool uses General Purpose machines. On AWS, for example, `mi.16xlarge` offers 64 vCPU and 256 GiB RAM. SAP lists C7i and the higher-memory R8i machines under [additional worker pools](https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#loioe2e13bfaa2f54a4fb179f0f1f840353a__mts_in_additional_wnp). Availability depends on plan and region.
+
+The [static machine catalog](../src/state/nodes/machineCatalog.json) contains the intersection of SAP's tables and the sizes priced in [config.json](../src/config.json). For instance, SAP lists 6 and 12 vCPU on SAP Cloud Infrastructure and 56 vCPU on Google C2D. Those sizes have no matching price entry. Each series records its architecture, processor details when available, source, applicable regional restrictions and Kyma names by vCPU count. Update this data when the source tables change. Rates stay in the pricing configuration.
+
+The picker and the JSON generator use the same lookup. **About Machine** shows the underlying instance where documented. For example, AWS currently maps `mi.2xlarge` to `m7i.2xlarge`. SAP can change that mapping during maintenance. The JSON retains the Kyma name. Changing provider or region preserves the estimate and filters new choices. A selected size with no match stays visible as **Estimate only** and prevents cluster export until you switch back or choose a compatible size.
+
+| Provider                 | General Purpose                                                                                                                                                                         | Compute Optimized                                                                                                                      | Memory Intensive                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| AWS                      | [M7i](https://docs.aws.amazon.com/ec2/latest/instancetypes/gp.html) · Intel Xeon Sapphire Rapids                                                                                        | [C7i](https://docs.aws.amazon.com/ec2/latest/instancetypes/co.html) · Intel Xeon Sapphire Rapids                                       | [R8i](https://aws.amazon.com/ec2/instance-types/r8i/) · Intel Xeon 6 |
+| Microsoft Azure          | [Dsv5](https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/general-purpose/dsv5-series) · Intel Xeon, several generations                                                    | [Fsv2](https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/compute-optimized/fsv2-series) · Intel Xeon, several generations | —                                                                    |
+| Google Cloud             | [N2](https://docs.cloud.google.com/compute/docs/general-purpose-machines#n2_series) · Intel Xeon Cascade Lake or Ice Lake                                                               | [C2D](https://docs.cloud.google.com/compute/docs/compute-optimized-machines) · AMD EPYC Milan                                          | —                                                                    |
+| Alibaba Cloud            | [g9i](https://www.alibabacloud.com/help/en/ecs/user-guide/general-purpose-instance-families) · Intel Xeon 6                                                                             | —                                                                                                                                      | —                                                                    |
+| SAP Cloud Infrastructure | SAP lists [AMD64 support for Kyma](https://help.sap.com/doc/d54d7fda4cf045ffb51baf1ac553b893/Cloud/en-US/SAP_Cloud_Platform_1.pdf#page=12). The machine table gives no processor model. | —                                                                                                                                      | —                                                                    |
+
+The processor model depends on the series. Microsoft lists several possible Intel Xeon Platinum models for each of the Azure series. [Google Cloud CPU platforms](https://docs.cloud.google.com/compute/docs/cpu-platforms) lists Intel Xeon Gold 6268CL or Platinum 8373C for N2 and AMD EPYC 7B13 for C2D. These are documented possibilities. The estimator cannot inspect the exact host assigned to a cluster.
+
+For example, AWS lists four cores with two threads each for both `c7i.2xlarge` and `m7i.2xlarge`. Both have eight vCPUs. Their 16 and 32 GiB of RAM respectively give 2 and 4 GiB per vCPU. The picker’s bars compare this ratio. The Compute Optimized label alone cannot establish that a CPU is newer or faster. Benchmark the workload to compare throughput and latency. The [pricing tracker](pricing-discrepancies.md#d04--compute-optimized-2-vcpu-pricing) records open questions about the estimated rates.
 
 ### How much extra disk to request
 

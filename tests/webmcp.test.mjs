@@ -23,7 +23,7 @@ after(async () => {
 });
 
 const preset = 'Running time presets';
-const vmSize = 'Base Pool VM Size';
+const baseMachine = 'Base Pool Machine';
 const load = 'Base Pool Estimated Load';
 // Guided puts the data on one volume; Advanced adds rows with Add.
 const storage = 'Persistent Volume 1 Size';
@@ -39,9 +39,11 @@ async function calculator(t, mode = 'advanced') {
   const call = (name, input = {}) => page.webmcp.callTool(name, input);
   const snapshot = () => call('snapshot');
 
-  async function discover(label = vmSize) {
+  async function discover(label = baseMachine) {
     await page
-      .getByRole(label === vmSize ? 'combobox' : 'listbox', { name: label })
+      .getByRole(label === baseMachine ? 'combobox' : 'listbox', {
+        name: label,
+      })
       .waitFor();
     const tools = await page.webmcp.tools();
     assert.deepEqual(tools.map((tool) => tool.name).toSorted(), [
@@ -68,8 +70,8 @@ async function calculator(t, mode = 'advanced') {
     return matches[0];
   }
 
-  // Resolve each choice from the current view. Changing a machine type, for
-  // example, replaces the available sizes, and long lists need a query.
+  // Resolve choices from the current view. Changing the plan replaces
+  // available regions, and long lists need a query.
   async function act(label, action, value) {
     const { ref, actions, items } = await find(label);
     assert.ok(actions.includes(action), `${label} must offer ${action}`);
@@ -105,7 +107,7 @@ async function calculator(t, mode = 'advanced') {
   }
 
   await page.goto(mode === 'home' ? '/' : '/#mode=' + mode);
-  await discover(mode === 'advanced' ? vmSize : 'Starting point');
+  await discover(mode === 'advanced' ? baseMachine : 'Starting point');
   return {
     page,
     discover,
@@ -295,11 +297,13 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await resources.getByText('min 440 · max').waitFor();
     assert.equal(await page.locator('.cluster-machine').count(), 0);
 
-    await set(vmSize, '4 vCPU · 16 GiB RAM');
+    await set(baseMachine, '4 vCPU · 16 GiB RAM · General Purpose');
     await set('Base Pool Minimum Nodes', 10);
     await set('Base Pool Extra Disk per Node', 64);
-    await set('Additional Pool 1 Machine Type', 'Compute Optimized');
-    await set('Additional Pool 1 VM Size', '8 vCPU · 16 GiB RAM');
+    await set(
+      'Additional Pool 1 Machine',
+      '8 vCPU · 16 GiB RAM · Compute Optimized',
+    );
     await set('Additional Pool 1 Minimum Nodes', 5);
     // Each Add renders a row; its control is then queried by name.
     await press('Add Persistent Volume');
@@ -342,7 +346,8 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
   });
 
   await test('Provisioning opens on demand and keeps the name and JSON private', async (t) => {
-    const { page, find, set, setOpen, snapshot, total } = await calculator(t);
+    const { page, find, set, setOpen, press, snapshot, total } =
+      await calculator(t);
     await total('778');
     await page.setViewportSize({ width: 375, height: 812 });
     const url = page.url();
@@ -351,14 +356,17 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     const json = page.getByRole('textbox', { name: 'Provisioning JSON' });
     const name = page.getByRole('textbox', { name: 'Cluster Name' });
     const copy = page.getByRole('button', { name: 'Copy JSON' });
-    const plan = page.getByRole('combobox', { name: 'Kyma Plan' });
+    const plan = page.getByRole('combobox', { name: 'Cloud Provider' });
     await header.scrollIntoViewIfNeeded();
     assert.equal((await find(panel)).open, false);
-    assert.equal(await plan.count(), 0);
+    assert.equal(await plan.count(), 1);
+    assert.equal((await find('Cloud Provider')).value, 'all');
     assert.equal(await json.count(), 0);
     await set('Configuration section', 'Provisioning');
     await page.locator('#provision-section:focus').waitFor();
     assert.equal((await find(panel)).open, true);
+    assert.equal(await json.count(), 0);
+    assert.ok(await copy.isDisabled());
     // Jumping before the panel expands leaves the header at the bottom.
     const strip = await page.locator('.advanced-strip').boundingBox();
     const heading = await header.boundingBox();
@@ -366,9 +374,15 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
       heading.y >= strip.y + strip.height &&
         heading.y < strip.y + 2 * strip.height,
     );
+    await press('Provider Settings');
+    await page.locator('#provision-plan:focus-within').waitFor();
     await plan.press('ArrowDown');
     await t.waitFor(async () =>
-      assert.equal((await find('Kyma Plan')).value, 'azure'),
+      assert.equal((await find('Cloud Provider')).value, 'aws'),
+    );
+    await plan.press('ArrowDown');
+    await t.waitFor(async () =>
+      assert.equal((await find('Cloud Provider')).value, 'azure'),
     );
     await set('Cluster Region', 'eastus');
     await name.fill('private cluster');
@@ -405,12 +419,12 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await header.press('Space');
     await json.waitFor({ state: 'detached' });
     assert.equal((await find(panel)).open, false);
-    assert.ok(!(await snapshot()).some((item) => item.label === 'Kyma Plan'));
+    assert.equal((await find('Cloud Provider')).value, 'azure');
     await setOpen(panel, true);
     assert.equal(await name.inputValue(), 'private-cluster');
     assert.equal(await json.inputValue(), beforeCollapse);
     assert.equal(page.url(), url);
-    await set('Kyma Plan', 'Google Cloud');
+    await set('Cloud Provider', 'Google Cloud');
     await t.waitFor(async () =>
       assert.equal(
         JSON.parse(await json.inputValue()).machineType,
@@ -446,7 +460,7 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
       JSON.parse(await json.inputValue()).additionalVolumeSizeGi,
       99,
     );
-    await set('Kyma Plan', 'Alibaba Cloud');
+    await set('Cloud Provider', 'Alibaba Cloud');
     await page.getByText(/Base Pool.*unavailable in cn-shanghai/).waitFor();
     await t.waitFor(async () => assert.ok(await copy.isDisabled()));
     assert.equal(await input.inputValue(), '99');
@@ -499,18 +513,130 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await total('2,100');
   });
 
+  await test('Machine compares families at one CPU count and keeps the selected pair across plan changes', async (t) => {
+    const { page, find, set, press, setOpen, total } = await calculator(t);
+    const original = page.url();
+    await setOpen(baseMachine, true);
+    const baseOptions = page.getByRole('option', { name: /vCPU · .* GiB RAM/ });
+    await t.waitFor(async () => assert.equal(await baseOptions.count(), 7));
+    assert.equal(
+      await page.getByRole('option', { name: /AWS M7i/ }).count(),
+      0,
+    );
+    await setOpen(baseMachine, false);
+    await page
+      .getByRole('listbox', { name: baseMachine })
+      .waitFor({ state: 'hidden' });
+    await set('Cloud Provider', 'Amazon Web Services');
+    assert.equal(page.url(), original);
+    assert.equal((await find('Cluster Region')).value, 'eu-central-1');
+    await press('Add Pool');
+    const worker = 'Additional Pool 1 Machine';
+    const picker = page.getByRole('combobox', { name: worker });
+    const list = page.getByRole('listbox', { name: worker });
+    const url = page.url();
+    await picker.press('Alt+ArrowDown');
+    await list.waitFor();
+    const eight = page.getByRole('option', { name: /^8 vCPU/ });
+    await t.waitFor(async () => assert.equal(await eight.count(), 3));
+    await page
+      .getByRole('option', {
+        name: /8 vCPU · 16 GiB RAM Compute Optimized · AWS C7i · 4th Gen Intel Xeon · x86-64 2 GiB\/vCPU/,
+      })
+      .waitFor();
+    await page
+      .getByRole('option', {
+        name: /8 vCPU · 32 GiB RAM General Purpose · AWS M7i · 4th Gen Intel Xeon · x86-64 4 GiB\/vCPU/,
+      })
+      .waitFor();
+    await page
+      .getByRole('option', {
+        name: /8 vCPU · 64 GiB RAM Memory Intensive · AWS R8i · Intel Xeon 6 · x86-64 8 GiB\/vCPU/,
+      })
+      .waitFor();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    await list.waitFor({ state: 'hidden' });
+    assert.equal(page.url(), url);
+    await setOpen(worker, true);
+    await set(worker, '8 vCPU · 16 GiB RAM · Compute Optimized');
+    await list.waitFor({ state: 'hidden' });
+    await total('1,469');
+    await set('Cluster Region', 'eu-west-2');
+    await press('About Additional Pool 1 Machine');
+    const details = page.locator('#machine-setup-0 .pool-machine .field-hint');
+    await details.filter({ hasText: 'Sapphire Rapids' }).waitFor();
+    const selected = (await find(worker)).value;
+    const newUrl = page.url();
+    await set('Cloud Provider', 'Google Cloud');
+    await details.filter({ hasText: 'AMD EPYC Milan 7B13' }).waitFor();
+    await setOpen(worker, true);
+    await page
+      .getByRole('option', {
+        name: /8 vCPU · 16 GiB RAM Compute Optimized · Google C2D · AMD EPYC Milan/,
+        selected: true,
+      })
+      .waitFor();
+    assert.equal(
+      await page.getByRole('option', { name: /Memory Intensive/ }).count(),
+      0,
+    );
+    await setOpen(worker, false);
+    assert.equal((await find(worker)).value, selected);
+    assert.equal(page.url(), newUrl);
+    await total('1,469');
+    await set('Cluster Region', 'me-west1');
+    assert.equal((await find(worker)).value, selected);
+    await page
+      .locator('#machine-setup-0 .pool-machine .field-note')
+      .filter({ hasText: '0.96 CU/h · Estimate only' })
+      .waitFor();
+    await setOpen('Provision This Cluster', true);
+    assert.ok(
+      await page.getByRole('button', { name: 'Copy JSON' }).isDisabled(),
+    );
+    await set('Cloud Provider', 'All Providers');
+    await set('Cloud Provider', 'Amazon Web Services');
+    assert.equal((await find('Cluster Region')).value, 'eu-west-2');
+    assert.equal((await find(worker)).value, selected);
+    await details.filter({ hasText: 'Sapphire Rapids' }).waitFor();
+    await t.waitFor(async () =>
+      assert.ok(
+        await page.getByRole('button', { name: 'Copy JSON' }).isEnabled(),
+      ),
+    );
+    await set('Cloud Provider', 'Google Cloud');
+    assert.equal((await find('Cluster Region')).value, 'me-west1');
+    assert.equal((await find(worker)).value, selected);
+    await details.filter({ hasText: 'No match in me-west1' }).waitFor();
+    assert.equal(page.url(), newUrl);
+    await total('1,469');
+  });
+
   await test('A phone keeps machine size and load in sync with the pool', async (t) => {
     const { page, discover, set, setOpen, find, press, snapshot, total } =
       await calculator(t);
     await page.setViewportSize({ width: 375, height: 812 });
     await press('Add Pool');
-    const type = 'Additional Pool 1 Machine Type';
-    const machineType = page.getByRole('combobox', { name: type });
-    await machineType.press('End');
+    const machine = 'Additional Pool 1 Machine';
+    const picker = page.getByRole('combobox', { name: machine });
+    await picker.press('End');
     await t.waitFor(async () =>
-      assert.equal((await find(type)).value, 'Memory Intensive'),
+      assert.equal(
+        (await find(machine)).value,
+        'Memory Intensive · 64 CPU - 512GiB RAM',
+      ),
     );
-    await set('Additional Pool 1 VM Size', '8 vCPU · 64 GiB RAM');
+    await setOpen(machine, true);
+    const machineList = page.getByRole('listbox', { name: machine });
+    const machineBounds = await machineList.boundingBox();
+    assert.ok(
+      machineBounds &&
+        machineBounds.x >= 0 &&
+        machineBounds.x + machineBounds.width <= 375,
+    );
+    await set(machine, '8 vCPU · 64 GiB RAM · Memory Intensive');
+    await machineList.waitFor({ state: 'hidden' });
     const min = 'Additional Pool 1 Minimum Nodes';
     const max = 'Additional Pool 1 Maximum Nodes';
     const minimum = page.getByRole('textbox', { name: min });
@@ -745,7 +871,9 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await page.getByRole('tab', { name: 'Architecture' }).press('ArrowLeft');
     await page.keyboard.press('Enter');
     await figure.waitFor({ state: 'hidden' });
-    assert.equal((await find('Estimate view')).value, 'pricing');
+    await t.waitFor(async () =>
+      assert.equal((await find('Estimate view')).value, 'pricing'),
+    );
     await set('Web Application Firewall (WAF)', 'On');
     await set('VPC Peering', 'On');
     await set('Availability Zones', 'On');

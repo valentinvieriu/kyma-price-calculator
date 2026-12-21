@@ -166,6 +166,8 @@ test('Guided edits update one live estimate and transfer it directly to Advanced
       steps: [{ ref: provision.ref, action: 'setOpen', args: [true] }],
     }),
   ).toMatchObject({ ok: true });
+  expect(document.querySelector('.provisioning-json')).toBeNull();
+  await change('Cloud Provider', 'aws');
   const preview = document.querySelector<TextAreaDomRef>('.provisioning-json')!;
   const [base] = store.get(configSnapshotAtom).pools;
   expect(JSON.parse(preview.value)).toEqual({

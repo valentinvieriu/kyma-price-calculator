@@ -19,6 +19,10 @@ interface Choice {
   description?: string;
   // The label, additional text and description must explain the visual.
   preview?: ReactNode;
+  // For a row with several aligned values, supply accessible text in the
+  // content itself. The label still identifies the choice to the SDK.
+  content?: ReactNode;
+  displayText?: string;
 }
 
 interface Props {
@@ -100,26 +104,30 @@ export default function Select({
       }}
     >
       {enabled.map((item) =>
-        item.preview ? (
+        item.preview || item.content ? (
           <OptionCustom
             key={item.value}
             value={item.value}
-            displayText={item.label}
+            displayText={item.displayText ?? item.label}
           >
-            <span className="kpc-option">
-              <span className="kpc-option-label">{item.label}</span>
-              {item.additionalText && (
-                <span className="kpc-option-value">{item.additionalText}</span>
-              )}
-              {item.description && (
-                <span className="kpc-option-description">
-                  {item.description}
+            {item.content ?? (
+              <span className="kpc-option">
+                <span className="kpc-option-label">{item.label}</span>
+                {item.additionalText && (
+                  <span className="kpc-option-value">
+                    {item.additionalText}
+                  </span>
+                )}
+                {item.description && (
+                  <span className="kpc-option-description">
+                    {item.description}
+                  </span>
+                )}
+                <span className="kpc-option-preview" aria-hidden="true">
+                  {item.preview}
                 </span>
-              )}
-              <span className="kpc-option-preview" aria-hidden="true">
-                {item.preview}
               </span>
-            </span>
+            )}
           </OptionCustom>
         ) : (
           <Option

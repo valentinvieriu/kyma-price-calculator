@@ -14,7 +14,6 @@ import {
 } from '../../state/nodes/poolParameters';
 import { provisioningTargetAtom } from '../../state/nodes/provisioningState';
 import { supportsExtraDisk } from '../../state/nodes/provisioningPlans';
-import Select from '../../ui/fields/Select';
 import HowCalculated from '../common/HowCalculated';
 import { CostRangeBlock } from '../Summary/CostRange';
 import CostSankey from '../Summary/CostSankey';
@@ -34,13 +33,7 @@ import { poolEquation } from '../../state/nodes/poolEquation';
 import { poolHeaderView } from '../../state/nodes/poolHeaderView';
 import { SCENARIO_NAMES } from '../../state/nodes/scenarioNames';
 import { nodeDiskText } from '../../state/nodes/poolResourceText';
-import {
-  withMachineType,
-  withMaxNodes,
-  withMinNodes,
-  withVMSize,
-} from '../../state/nodes/poolTransitions';
-import { vmSizeOptions } from '../../state/nodes/vmSizeOptions';
+import { withMaxNodes, withMinNodes } from '../../state/nodes/poolTransitions';
 import { formatCurrency, formatNumber } from '../../utils/format';
 import { costPrecisionAtom } from '../../state/displaySettings';
 import Field from '../common/Field';
@@ -48,14 +41,11 @@ import Equation from '../common/Equation';
 import HelpLink from '../common/HelpLink';
 import NumberInput from '../common/NumberInput';
 import LoadProfileField from './LoadProfileField';
+import MachineField from './MachineField';
 import KindBadge from '../common/KindBadge';
 import { POOL_ICON } from '../../state/breakdown/kindIdentity';
 import './PoolPanel.css';
 
-const machineTypes = config.nodeConfig.MachineTypes.map(({ value }) => ({
-  value,
-  label: value,
-}));
 const { AutoScalerMin, AutoScalerMax, AdditionalNodeVolume } =
   config.nodeConfig;
 // At the provisioning limit, one decrement returns to the last full block.
@@ -103,7 +93,7 @@ export default function PoolPanel({
   const header = poolHeaderView(pool, scenario, precision);
   const disk = nodeDiskText(machine);
   const extraDisk = machine.additionalVolumeGib;
-  const diskAvailable = supportsExtraDisk(target);
+  const diskAvailable = !target || supportsExtraDisk(target);
   const equation = poolEquation(
     pool,
     hours,
@@ -115,6 +105,12 @@ export default function PoolPanel({
 
   const contentId = `${id}-content`;
   const copy = async () => {
+    if (!target) {
+      setToast(
+        'Choose a cloud provider in Worker Node Pools to copy pool JSON.',
+      );
+      return;
+    }
     const result = isBase
       ? baseParameters(machine, target)
       : workerParameters(machine, index, target);
@@ -202,30 +198,14 @@ export default function PoolPanel({
       </div>
       {/* Hidden rather than unmounted, so fields keep their local state. */}
       <div id={contentId} className="pool-fields" hidden={!open}>
-        <Field
-          label="Machine"
-          htmlFor={isBase ? `${id}-vm-size` : `${id}-machine-type`}
-        >
-          {isBase ? (
-            <span className="pool-machine-type">{header.machineType}</span>
-          ) : (
-            <Select
-              id={`${id}-machine-type`}
-              accessibleName={`${title} Machine Type`}
-              options={machineTypes}
-              value={machine.machineType.value}
-              onChange={(next) => updateMachine(withMachineType(machine, next))}
-            />
-          )}
-          <Select
-            id={`${id}-vm-size`}
-            className="vm-size-select"
-            accessibleName={`${title} VM Size`}
-            options={vmSizeOptions(machine.machineType)}
-            value={machine.VMSize.value}
-            onChange={(value) => updateMachine(withVMSize(machine, value))}
-          />
-        </Field>
+        <MachineField
+          id={id}
+          poolTitle={title}
+          isBase={isBase}
+          target={target}
+          machine={machine}
+          updateMachine={updateMachine}
+        />
 
         <Field
           label="Nodes"

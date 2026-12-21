@@ -248,6 +248,7 @@
     "worker-node-pools": "https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#additional-worker-node-pools",
     "workload-assignment": "https://help.sap.com/docs/btp/sap-business-technology-platform/assigning-workloads-to-worker-node-pools",
     "machine-types": "https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#machine-type",
+    "additional-machine-types": "https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#loioe2e13bfaa2f54a4fb179f0f1f840353a__mts_in_additional_wnp",
     "autoscaler-min": "https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#auto-scaler-min",
     "autoscaler-max": "https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#auto-scaler-max",
     "additional-volume": "https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#additional-volume-size",

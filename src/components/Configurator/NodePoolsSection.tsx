@@ -17,7 +17,7 @@ import {
 import { nodeLimitWarningAtom } from '../../state/nodes/nodeLimits';
 import { poolCostsAtom } from '../../state/costState';
 import { activeScenarioCategoriesAtom } from '../../state/scenarioState';
-import HelpLink from '../common/HelpLink';
+import CloudProviderFields from '../common/CloudProviderFields';
 import Section from '../common/Section';
 import scrollToElement from '../../utils/scrollTo';
 import ClusterResources from './ClusterResources';
@@ -47,9 +47,9 @@ export default function NodePoolsSection() {
     addedId.current = null;
     const index = additional.findIndex((m) => m.id === id);
     if (index < 0) return;
-    const machineType = `machine-setup-${index}-machine-type`;
-    scrollToElement(machineType);
-    document.getElementById(machineType)?.focus({ preventScroll: true });
+    const machine = `machine-setup-${index}-vm-size`;
+    scrollToElement(machine);
+    document.getElementById(machine)?.focus({ preventScroll: true });
   }, [additional]);
 
   const add = () => {
@@ -67,17 +67,11 @@ export default function NodePoolsSection() {
     <Section
       id={ANCHORS.nodePools}
       title="Worker Node Pools"
-      description={
-        <>
-          VM size sets the hourly rate per node. Add a pool to use another
-          machine type.{' '}
-          <HelpLink docKey="worker-node-pools">
-            About worker node pools
-          </HelpLink>
-        </>
-      }
       subtotal={subtotal}
     >
+      <div className="provisioning-fields pool-provider-fields">
+        <CloudProviderFields />
+      </div>
       <PoolPanel
         id="base-pool"
         index={0}

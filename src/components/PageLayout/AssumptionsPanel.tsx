@@ -13,6 +13,7 @@ import {
 import { useOpenSettings } from '../Settings/SettingsDialog';
 import HelpLink from '../common/HelpLink';
 import { modeAtom } from '../../state/modeState';
+import { RESOURCE_ICONS } from '../../state/breakdown/kindIdentity';
 import './AssumptionsPanel.css';
 
 const FREE_GIB = FREE_STORAGE_GIB;
@@ -59,6 +60,29 @@ const groups: Group[] = [
         running hours for clusters that run only part of the month.
       </>,
       <PricingNote key="pricing" />,
+    ],
+  },
+  {
+    icon: RESOURCE_ICONS.vcpu,
+    title: 'Machines and Processors',
+    items: [
+      <>
+        The <HelpLink docKey="machine-types">base pool</HelpLink> uses General
+        Purpose machines. Other families are available in{' '}
+        <HelpLink docKey="additional-machine-types">additional pools</HelpLink>{' '}
+        depending on the provider, <HelpLink docKey="regions">region</HelpLink>{' '}
+        and availability zone.
+      </>,
+      <>
+        The bars compare GiB of RAM per vCPU. Equal vCPU counts can give
+        different performance. Compare processors and benchmark your workload
+        before choosing a machine.
+      </>,
+      <>
+        Processor details reflect the published machine series. The exact chip
+        can vary, and SAP may change the underlying series during maintenance.
+        Hourly rates are estimates for one node.
+      </>,
     ],
   },
   {
@@ -133,12 +157,6 @@ const groups: Group[] = [
       <>
         A cluster runs at most {config.nodeConfig.AutoScalerMin.Max} virtual
         machines in total, across the base pool and all additional pools.
-      </>,
-      <>
-        Machine types other than General Purpose are not available with every
-        cloud provider, region, VM size or availability zone. Check{' '}
-        <HelpLink docKey="regions">Kyma regions</HelpLink> and{' '}
-        <HelpLink docKey="machine-types">machine types</HelpLink>.
       </>,
       <>EU Access landscapes are available at the same price.</>,
     ],

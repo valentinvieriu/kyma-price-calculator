@@ -1,0 +1,336 @@
+{
+  "aws": [
+    {
+      "family": "General Purpose",
+      "memoryPerVcpu": 4,
+      "series": "AWS M7i",
+      "architecture": "x86-64",
+      "processor": "4th Gen Intel Xeon",
+      "models": ["Sapphire Rapids"],
+      "source": "https://docs.aws.amazon.com/ec2/latest/instancetypes/gp.html",
+      "sizes": {
+        "2": {
+          "name": "mi.large",
+          "resolvedName": "m7i.large"
+        },
+        "4": {
+          "name": "mi.xlarge",
+          "resolvedName": "m7i.xlarge"
+        },
+        "8": {
+          "name": "mi.2xlarge",
+          "resolvedName": "m7i.2xlarge"
+        },
+        "16": {
+          "name": "mi.4xlarge",
+          "resolvedName": "m7i.4xlarge"
+        },
+        "32": {
+          "name": "mi.8xlarge",
+          "resolvedName": "m7i.8xlarge"
+        },
+        "48": {
+          "name": "mi.12xlarge",
+          "resolvedName": "m7i.12xlarge"
+        },
+        "64": {
+          "name": "mi.16xlarge",
+          "resolvedName": "m7i.16xlarge"
+        }
+      }
+    },
+    {
+      "family": "Compute Optimized",
+      "memoryPerVcpu": 2,
+      "series": "AWS C7i",
+      "architecture": "x86-64",
+      "processor": "4th Gen Intel Xeon",
+      "models": ["Sapphire Rapids"],
+      "source": "https://docs.aws.amazon.com/ec2/latest/instancetypes/co.html",
+      "sizes": {
+        "2": {
+          "name": "c7i.large"
+        },
+        "4": {
+          "name": "c7i.xlarge"
+        },
+        "8": {
+          "name": "c7i.2xlarge"
+        },
+        "16": {
+          "name": "c7i.4xlarge"
+        },
+        "32": {
+          "name": "c7i.8xlarge"
+        },
+        "48": {
+          "name": "c7i.12xlarge"
+        },
+        "64": {
+          "name": "c7i.16xlarge"
+        }
+      }
+    },
+    {
+      "family": "Memory Intensive",
+      "memoryPerVcpu": 8,
+      "series": "AWS R8i",
+      "architecture": "x86-64",
+      "processor": "Intel Xeon 6",
+      "models": ["Granite Rapids"],
+      "source": "https://docs.aws.amazon.com/ec2/latest/instancetypes/mo.html",
+      "regions": [
+        "eu-central-1",
+        "eu-west-2",
+        "us-east-1",
+        "us-west-2",
+        "ap-south-1",
+        "ap-southeast-2"
+      ],
+      "sizes": {
+        "2": {
+          "name": "ri.large",
+          "resolvedName": "r8i.large"
+        },
+        "4": {
+          "name": "ri.xlarge",
+          "resolvedName": "r8i.xlarge"
+        },
+        "8": {
+          "name": "ri.2xlarge",
+          "resolvedName": "r8i.2xlarge"
+        },
+        "16": {
+          "name": "ri.4xlarge",
+          "resolvedName": "r8i.4xlarge"
+        },
+        "32": {
+          "name": "ri.8xlarge",
+          "resolvedName": "r8i.8xlarge"
+        },
+        "48": {
+          "name": "ri.12xlarge",
+          "resolvedName": "r8i.12xlarge"
+        },
+        "64": {
+          "name": "ri.16xlarge",
+          "resolvedName": "r8i.16xlarge"
+        }
+      }
+    }
+  ],
+  "azure": [
+    {
+      "family": "General Purpose",
+      "memoryPerVcpu": 4,
+      "series": "Azure Dsv5",
+      "architecture": "x86-64",
+      "processor": "Intel Xeon Platinum",
+      "models": [
+        "8573C (Emerald Rapids)",
+        "8473C (Sapphire Rapids)",
+        "8370C (Ice Lake)"
+      ],
+      "source": "https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/general-purpose/dsv5-series",
+      "sizes": {
+        "2": {
+          "name": "Standard_D2s",
+          "resolvedName": "Standard_D2s_v5"
+        },
+        "4": {
+          "name": "Standard_D4s",
+          "resolvedName": "Standard_D4s_v5"
+        },
+        "8": {
+          "name": "Standard_D8s",
+          "resolvedName": "Standard_D8s_v5"
+        },
+        "16": {
+          "name": "Standard_D16s",
+          "resolvedName": "Standard_D16s_v5"
+        },
+        "32": {
+          "name": "Standard_D32s",
+          "resolvedName": "Standard_D32s_v5"
+        },
+        "48": {
+          "name": "Standard_D48s",
+          "resolvedName": "Standard_D48s_v5"
+        },
+        "64": {
+          "name": "Standard_D64s",
+          "resolvedName": "Standard_D64s_v5"
+        }
+      }
+    },
+    {
+      "family": "Compute Optimized",
+      "memoryPerVcpu": 2,
+      "series": "Azure Fsv2",
+      "architecture": "x86-64",
+      "processor": "Intel Xeon Platinum",
+      "models": [
+        "8573C (Emerald Rapids)",
+        "8370C (Ice Lake)",
+        "8272CL (Cascade Lake)",
+        "8168 (Skylake)"
+      ],
+      "source": "https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/compute-optimized/fsv2-series",
+      "sizes": {
+        "2": {
+          "name": "Standard_F2s_v2"
+        },
+        "4": {
+          "name": "Standard_F4s_v2"
+        },
+        "8": {
+          "name": "Standard_F8s_v2"
+        },
+        "16": {
+          "name": "Standard_F16s_v2"
+        },
+        "32": {
+          "name": "Standard_F32s_v2"
+        },
+        "48": {
+          "name": "Standard_F48s_v2"
+        },
+        "64": {
+          "name": "Standard_F64s_v2"
+        }
+      }
+    }
+  ],
+  "gcp": [
+    {
+      "family": "General Purpose",
+      "memoryPerVcpu": 4,
+      "series": "Google N2",
+      "architecture": "x86-64",
+      "processor": "Intel Xeon",
+      "models": ["Gold 6268CL (Cascade Lake)", "Platinum 8373C (Ice Lake)"],
+      "source": "https://docs.cloud.google.com/compute/docs/cpu-platforms",
+      "sizes": {
+        "2": {
+          "name": "n2-standard-2"
+        },
+        "4": {
+          "name": "n2-standard-4"
+        },
+        "8": {
+          "name": "n2-standard-8"
+        },
+        "16": {
+          "name": "n2-standard-16"
+        },
+        "32": {
+          "name": "n2-standard-32"
+        },
+        "48": {
+          "name": "n2-standard-48"
+        },
+        "64": {
+          "name": "n2-standard-64"
+        }
+      }
+    },
+    {
+      "family": "Compute Optimized",
+      "memoryPerVcpu": 2,
+      "series": "Google C2D",
+      "architecture": "x86-64",
+      "processor": "AMD EPYC Milan",
+      "models": ["7B13 (3rd Gen)"],
+      "source": "https://docs.cloud.google.com/compute/docs/cpu-platforms",
+      "regions": [
+        "europe-west3",
+        "europe-west4",
+        "us-central1",
+        "us-west1",
+        "us-east4",
+        "asia-southeast1",
+        "asia-south1"
+      ],
+      "sizes": {
+        "2": {
+          "name": "c2d-highcpu-2"
+        },
+        "4": {
+          "name": "c2d-highcpu-4"
+        },
+        "8": {
+          "name": "c2d-highcpu-8"
+        },
+        "16": {
+          "name": "c2d-highcpu-16"
+        },
+        "32": {
+          "name": "c2d-highcpu-32"
+        }
+      }
+    }
+  ],
+  "alicloud": [
+    {
+      "family": "General Purpose",
+      "memoryPerVcpu": 4,
+      "series": "Alibaba g9i",
+      "architecture": "x86-64",
+      "processor": "Intel Xeon 6",
+      "models": ["Granite Rapids"],
+      "source": "https://www.alibabacloud.com/help/en/ecs/user-guide/general-purpose-instance-families",
+      "sizes": {
+        "2": {
+          "name": "ecs.g9i.large"
+        },
+        "4": {
+          "name": "ecs.g9i.xlarge"
+        },
+        "8": {
+          "name": "ecs.g9i.2xlarge"
+        },
+        "16": {
+          "name": "ecs.g9i.4xlarge"
+        },
+        "32": {
+          "name": "ecs.g9i.8xlarge"
+        },
+        "48": {
+          "name": "ecs.g9i.12xlarge"
+        },
+        "64": {
+          "name": "ecs.g9i.16xlarge"
+        }
+      }
+    }
+  ],
+  "sap-converged-cloud": [
+    {
+      "family": "General Purpose",
+      "memoryPerVcpu": 4,
+      "series": "SAP Cloud Infrastructure",
+      "architecture": "x86-64",
+      "source": "https://help.sap.com/doc/d54d7fda4cf045ffb51baf1ac553b893/Cloud/en-US/SAP_Cloud_Platform_1.pdf#page=12",
+      "sizes": {
+        "2": {
+          "name": "g_c2_m8"
+        },
+        "4": {
+          "name": "g_c4_m16"
+        },
+        "8": {
+          "name": "g_c8_m32"
+        },
+        "16": {
+          "name": "g_c16_m64"
+        },
+        "32": {
+          "name": "g_c32_m128"
+        },
+        "64": {
+          "name": "g_c64_m256"
+        }
+      }
+    }
+  ]
+}

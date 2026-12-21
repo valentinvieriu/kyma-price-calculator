@@ -1,0 +1,23 @@
+.kpc-comparison-bar {
+  display: block;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-size-small);
+}
+
+.kpc-comparison-track,
+.kpc-comparison-track > span {
+  display: block;
+  height: var(--ds-space-1);
+  border-radius: var(--kpc-bar-radius);
+}
+
+.kpc-comparison-track {
+  margin-block-start: var(--ds-space-1);
+  background: var(--ds-rule);
+}
+
+.kpc-comparison-track > span {
+  background: var(--ds-text-accent);
+}

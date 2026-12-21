@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtomValue } from 'jotai';
 import { Input } from '@ui5/webcomponents-react/Input';
 import { MessageStrip } from '@ui5/webcomponents-react/MessageStrip';
 import { TextArea } from '@ui5/webcomponents-react/TextArea';
@@ -15,11 +15,13 @@ import {
   provisioningTargetAtom,
 } from '../../state/nodes/provisioningState';
 import { copyText } from '../../utils/clipboard';
+import scrollToElement from '../../utils/scrollTo';
 import Button from '../../ui/actions/Button';
-import Select from '../../ui/fields/Select';
+import Link from '../../ui/actions/Link';
 import Toast from '../../ui/overlays/Toast';
 import Disclosure from './Disclosure';
 import Field from './Field';
+import CloudProviderFields from './CloudProviderFields';
 import HelpLink from './HelpLink';
 import './Provisioning.css';
 
@@ -42,30 +44,39 @@ export default function Provisioning({ guided, open, onOpenChange }: Props) {
       open={open}
       onOpenChange={onOpenChange}
     >
-      <ProvisioningForm name={name} setName={setName} modules={modules} />
+      <ProvisioningForm
+        guided={guided}
+        name={name}
+        setName={setName}
+        modules={modules}
+      />
     </Disclosure>
   );
 }
 
 function ProvisioningForm({
+  guided,
   name,
   setName,
   modules,
 }: {
+  guided?: boolean;
   name: string;
   setName: (name: string) => void;
   modules?: KymaModules;
 }) {
   const machines = useAtomValue(machineSetupsAtom);
-  const [target, setTarget] = useAtom(provisioningTargetAtom);
+  const target = useAtomValue(provisioningTargetAtom);
   const [message, setMessage] = useState<string | null>(null);
-  const plan = PROVISIONING_PLANS.find(({ value }) => value === target.plan)!;
-  const result = provisionParameters(machines, {
-    ...target,
-    name,
-    modules,
-  });
-  const json = result.ok ? JSON.stringify(result.parameters, null, 2) : '';
+  const plan = PROVISIONING_PLANS.find(({ value }) => value === target?.plan);
+  const result =
+    target &&
+    provisionParameters(machines, {
+      ...target,
+      name,
+      modules,
+    });
+  const json = result?.ok ? JSON.stringify(result.parameters, null, 2) : '';
   const nameError = clusterNameError(name);
 
   const copy = async () => {
@@ -86,30 +97,23 @@ function ProvisioningForm({
         <HelpLink docKey="provisioning">Kyma provisioning parameters</HelpLink>
       </p>
       <div className="provisioning-fields">
-        <Field label="Kyma Plan" htmlFor="provision-plan">
-          <Select
-            id="provision-plan"
-            accessibleName="Kyma Plan"
-            value={plan.value}
-            options={PROVISIONING_PLANS}
-            onChange={(value) => {
-              const next = PROVISIONING_PLANS.find(
-                (item) => item.value === value,
-              );
-              if (next)
-                setTarget({ plan: next.value, region: next.regions[0] });
-            }}
-          />
-        </Field>
-        <Field label="Cluster Region" htmlFor="provision-region">
-          <Select
-            id="provision-region"
-            accessibleName="Cluster Region"
-            value={target.region}
-            options={plan.regions.map((value) => ({ value, label: value }))}
-            onChange={(region) => setTarget({ ...target, region })}
-          />
-        </Field>
+        {guided ? (
+          <CloudProviderFields />
+        ) : (
+          <div className="field">
+            <span className="caption">Kyma Plan and Region</span>
+            <span>
+              {target && `${plan?.label} · ${target.region} · `}
+              <Link
+                onClick={() =>
+                  scrollToElement('provision-plan', { focus: true })
+                }
+              >
+                Provider Settings
+              </Link>
+            </span>
+          </div>
+        )}
         <Field label="Cluster Name" htmlFor="provision-name">
           <Input
             id="provision-name"
@@ -130,7 +134,12 @@ function ProvisioningForm({
             Copy JSON
           </Button>
         </div>
-        {result.ok ? (
+        {!result ? (
+          <p className="helper">
+            Choose a cloud provider {guided ? 'above' : 'in Worker Node Pools'}{' '}
+            to prepare the JSON.
+          </p>
+        ) : result.ok ? (
           <TextArea
             className="provisioning-json"
             accessibleName="Provisioning JSON"
@@ -146,7 +155,7 @@ function ProvisioningForm({
           </MessageStrip>
         )}
       </div>
-      {result.ok && result.parameters.additionalWorkerNodePools && (
+      {result?.ok && result.parameters.additionalWorkerNodePools && (
         <p className="helper">
           Review <code>haZones</code> before creation. Additional pools use
           three zones if the machine supports them and the minimum is at least
@@ -154,11 +163,15 @@ function ProvisioningForm({
         </p>
       )}
       <p className="helper">
-        For the btp CLI, use <code>--plan {target.plan}</code> and pass the JSON
-        with <code>--parameters</code>. Check availability in your subaccount.
-        If your organization uses a custom identity provider, replace{' '}
-        <code>oidc.list</code> before creation. Set up application storage and
-        Redis separately.
+        {target && (
+          <>
+            For the btp CLI, use <code>--plan {target.plan}</code> and pass the
+            JSON with <code>--parameters</code>.{' '}
+          </>
+        )}
+        Check availability in your subaccount. If your organization uses a
+        custom identity provider, replace <code>oidc.list</code> before
+        creation. Set up application storage and Redis separately.
       </p>
       <Toast message={message} onClose={() => setMessage(null)} />
     </div>

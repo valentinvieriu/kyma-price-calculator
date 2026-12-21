@@ -73,7 +73,7 @@ function poolSettings(
   });
   if (base && machine.machineType.value !== 'General Purpose')
     return fail('Choose a General Purpose machine for the base pool.');
-  const machineType = provisioningMachine(machine, target);
+  const machineType = provisioningMachine(machine, target)?.name;
   if (!machineType)
     return fail(
       `No matching ${machine.machineType.value} machine with ${formatNumber(machine.VMSize.vcpus)} vCPU is listed for ${plan} in ${region}. Choose another plan, region or machine.`,

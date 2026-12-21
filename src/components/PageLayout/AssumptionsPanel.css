@@ -5,8 +5,7 @@
 }
 
 .assumptions-groups {
-  /* Columns, not a grid: five blocks pack into as many columns as fit
-     instead of leaving one alone on a second row. */
+  /* Let groups of different heights flow into as many columns as fit. */
   columns: 18rem;
   column-gap: 2rem;
 }

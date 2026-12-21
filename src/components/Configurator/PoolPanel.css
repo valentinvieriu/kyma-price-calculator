@@ -154,18 +154,6 @@
     padding-inline: var(--ds-space-3);
   }
 
-  .pool-fields .field:has(.pool-machine-type) {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .pool-machine-type {
-    justify-self: end;
-  }
-
-  .pool-fields .vm-size-select {
-    grid-column: 1 / -1;
-  }
-
   .pool-fields .field-note {
     display: flex;
     flex-wrap: wrap;
@@ -184,6 +172,21 @@
 
   .pool-node-counts {
     grid-column: 1 / -1;
+  }
+
+  @media (width > 28rem) {
+    .pool-fields > .pool-machine {
+      grid-template-columns: 1fr auto;
+    }
+
+    .pool-machine .field-note {
+      grid-area: 1 / 2;
+    }
+
+    .pool-machine .kpc-select,
+    .pool-machine .field-hint {
+      grid-column: 1 / -1;
+    }
   }
 }
 
@@ -219,13 +222,8 @@
   }
 }
 
-/* The middle gap holds “to” or GiB. Keep the second control wide enough
-   for the largest VM size and reserve the last column for each result. */
+/* The middle gap holds “to” or GiB. Reserve the last column for each result. */
 @container section (min-width: 37rem) {
-  .pool-machine-type {
-    padding-inline-start: var(--ds-space-2);
-  }
-
   .pool-fields > .field {
     --pool-controls: [choice] minmax(11rem, 12.25rem) 2.75rem [detail] 12.25rem
       [suffix] 1.75rem [result] minmax(7rem, 1fr);
@@ -237,10 +235,6 @@
     grid-column: 1 / -1;
   }
 
-  .pool-fields .vm-size-select {
-    grid-column: detail;
-  }
-
   .pool-node-counts,
   .pool-fields > .field > .number-input,
   .pool-fields .field-note {
@@ -250,7 +244,8 @@
     align-items: center;
   }
 
-  .pool-node-counts {
+  .pool-node-counts,
+  .pool-machine .kpc-select {
     grid-column: choice / suffix;
   }
 
@@ -272,6 +267,7 @@
   }
 
   .pool-fields .field-note > :last-child,
+  .pool-fields .pool-machine .field-note,
   .pool-fields .pool-node-range .field-note,
   .pool-fields .pool-load-custom .field-note {
     grid-column: result;

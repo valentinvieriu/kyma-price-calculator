@@ -3,21 +3,23 @@ import config from '../../config.json';
 
 export type DocumentationKey = keyof typeof config.documentationUrls;
 
-interface Props {
-  docKey: DocumentationKey;
-  children: string;
-}
+type Props = { children: string } & (
+  | { docKey: DocumentationKey }
+  | { href: string }
+);
 
-export default function HelpLink({ docKey, children }: Props) {
+export default function HelpLink(props: Props) {
   return (
     <Link
-      href={config.documentationUrls[docKey]}
+      href={
+        'href' in props ? props.href : config.documentationUrls[props.docKey]
+      }
       target="_blank"
       endIcon="action"
       wrappingType="Normal"
       data-agent-hidden
     >
-      {children}
+      {props.children}
     </Link>
   );
 }

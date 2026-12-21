@@ -1,3 +1,4 @@
+import machineCatalog from './machineCatalog.json';
 import type { MachineSetup } from './machineSetupState';
 
 // SAP's Region and Machine Type tables, including the narrower lists for
@@ -88,71 +89,48 @@ export interface ProvisioningTarget {
 export const supportsExtraDisk = ({ plan, region }: ProvisioningTarget) =>
   plan !== 'alicloud' && region !== 'chinanorth3';
 
-const awsMemoryRegions = [
-  'eu-central-1',
-  'eu-west-2',
-  'us-east-1',
-  'us-west-2',
-  'ap-south-1',
-  'ap-southeast-2',
-];
-const gcpComputeRegions = [
-  'europe-west3',
-  'europe-west4',
-  'us-central1',
-  'us-west1',
-  'us-east4',
-  'asia-southeast1',
-  'asia-south1',
-];
+interface MachineName {
+  name: string;
+  resolvedName?: string;
+}
 
-const sizes = new Map([
-  [2, 'large'],
-  [4, 'xlarge'],
-  [8, '2xlarge'],
-  [16, '4xlarge'],
-  [32, '8xlarge'],
-  [48, '12xlarge'],
-  [64, '16xlarge'],
-]);
+interface Hardware {
+  series: string;
+  architecture: string;
+  processor?: string;
+  models?: string[];
+  source: string;
+}
 
-// Never round up to a different machine. The copied cluster must still
-// describe the VM that was sized and priced.
+interface MachineSeries extends Hardware {
+  family: string;
+  memoryPerVcpu: number;
+  regions?: string[];
+  sizes: Partial<Record<number, MachineName>>;
+}
+
+const catalog: Record<ProvisioningTarget['plan'], MachineSeries[]> =
+  machineCatalog;
+
+// Keep the picker and JSON on the same mapping. SAP accepts the Kyma name
+// even when it changes the backing instance type during maintenance.
 export function provisioningMachine(
-  { machineType, VMSize: { vcpus, memoryGib } }: MachineSetup,
+  {
+    machineType,
+    VMSize: { vcpus, memoryGib },
+  }: Pick<MachineSetup, 'machineType' | 'VMSize'>,
   { plan, region }: ProvisioningTarget,
-) {
-  const size = sizes.get(vcpus);
-  if (!size) return;
-  switch (machineType.value) {
-    case 'General Purpose':
-      if (memoryGib !== 4 * vcpus) return;
-      switch (plan) {
-        case 'aws':
-          return `mi.${size}`;
-        case 'azure':
-          return `Standard_D${vcpus}s`;
-        case 'gcp':
-          return `n2-standard-${vcpus}`;
-        case 'alicloud':
-          return `ecs.g9i.${size}`;
-        case 'sap-converged-cloud':
-          return vcpus === 48 ? undefined : `g_c${vcpus}_m${memoryGib}`;
-      }
-      break;
-    case 'Compute Optimized':
-      if (memoryGib !== 2 * vcpus) return;
-      if (plan === 'aws') return `c7i.${size}`;
-      if (plan === 'azure') return `Standard_F${vcpus}s_v2`;
-      if (plan === 'gcp' && vcpus <= 32 && gcpComputeRegions.includes(region))
-        return `c2d-highcpu-${vcpus}`;
-      break;
-    case 'Memory Intensive':
-      if (
-        memoryGib === 8 * vcpus &&
-        plan === 'aws' &&
-        awsMemoryRegions.includes(region)
-      )
-        return `ri.${size}`;
+): (MachineName & Hardware) | undefined {
+  for (const { family, memoryPerVcpu, regions, sizes, ...hardware } of catalog[
+    plan
+  ]) {
+    const size = sizes[vcpus];
+    if (
+      size &&
+      machineType.value === family &&
+      memoryGib === memoryPerVcpu * vcpus &&
+      (!regions || regions.includes(region))
+    )
+      return { ...size, ...hardware };
   }
 }

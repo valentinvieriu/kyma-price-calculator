@@ -31,6 +31,7 @@ const buttons = new Set([
   'View Architecture Full Screen',
   'How This Is Calculated',
   'Add Pool',
+  'Provider Settings',
   // Adding is undone by setting a size or removing the row by hand; Remove
   // stays manual like Delete Pool.
   'Add Persistent Volume',
