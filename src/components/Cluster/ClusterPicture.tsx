@@ -4,6 +4,8 @@ import {
   ClusterPlan,
   KYMA_APP,
   spareMemoryGib,
+  zoneForNode,
+  ZONES,
 } from '../../calculatorFunctions/sizing/planCluster';
 import './ClusterPicture.css';
 
@@ -33,12 +35,18 @@ interface Props {
   plan: ClusterPlan;
   names: string[];
   peakNodes?: number;
+  showZones?: boolean;
 }
 
 const gib = (value: number) => `${formatNumber(value, 2)} GiB`;
 const MODULES_NAME = 'Kyma modules and cluster services';
 
-export default function ClusterPicture({ plan, names, peakNodes }: Props) {
+export default function ClusterPicture({
+  plan,
+  names,
+  peakNodes,
+  showZones,
+}: Props) {
   const firstNode = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
@@ -66,8 +74,10 @@ export default function ClusterPicture({ plan, names, peakNodes }: Props) {
       ({ app, gib: amount, count }) =>
         `${count > 1 ? `${count} × ` : ''}${nameOf(app)} ${gib(amount)}`,
     );
-    return `Node ${formatNumber(index + 1)} holds ${items.join(', ')}.`;
+    const location = showZones ? ` in zone ${zoneForNode(index) + 1}` : '';
+    return `Node ${formatNumber(index + 1)}${location} holds ${items.join(', ')}.`;
   });
+  const grouped = showZones && total <= 12;
 
   return (
     <div className="cluster-wrap" data-agent-hidden>
@@ -83,9 +93,21 @@ export default function ClusterPicture({ plan, names, peakNodes }: Props) {
         )}
       </div>
       <div
-        className={total > 12 ? 'cluster cluster--small' : 'cluster'}
+        className={
+          grouped
+            ? 'cluster cluster--zones'
+            : total > 12
+              ? 'cluster cluster--small'
+              : 'cluster'
+        }
         aria-hidden="true"
       >
+        {grouped &&
+          Array.from({ length: ZONES }, (_, index) => (
+            <span key={`zone-${index}`} className="cluster-zone">
+              Zone {formatNumber(index + 1)}
+            </span>
+          ))}
         {drawn.map((machine, index) => (
           <div
             className="cluster-machine"
@@ -127,7 +149,12 @@ export default function ClusterPicture({ plan, names, peakNodes }: Props) {
           </div>
         ))}
         {Array.from({ length: drawnExtra }, (_, index) => (
-          <div className="cluster-machine cluster-machine--peak" key={index} />
+          <div
+            className="cluster-machine cluster-machine--peak"
+            key={`peak-${index}`}
+          >
+            {total <= 12 && 'Peak'}
+          </div>
         ))}
         {hidden > 0 && (
           <span className="cluster-more">+{formatNumber(hidden)} more</span>
@@ -150,10 +177,12 @@ export default function ClusterPicture({ plan, names, peakNodes }: Props) {
             {name}
           </li>
         ))}
-        <li>
-          <span className="cluster-swatch cluster-swatch--modules" />
-          Kyma services
-        </li>
+        {plan.servicesGib > 0 && (
+          <li>
+            <span className="cluster-swatch cluster-swatch--modules" />
+            Kyma services
+          </li>
+        )}
         <li>
           <span className="cluster-swatch cluster-swatch--reserved" />
           System

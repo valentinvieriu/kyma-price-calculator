@@ -33,19 +33,21 @@ export function LinkProblemStrip({ className }: { className?: string }) {
       design="Critical"
       onClose={() => setLinkProblem(null)}
     >
-      {problemSentence(details) ?? (
-        <>
-          This link could not be read, so the calculator opened with its default
-          cluster.
-          {details.length > 0 && (
-            <ul>
-              {details.map((detail) => (
-                <li key={detail}>{detail}</li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
+      {mode === 'simple' && details.length
+        ? details.join(' ')
+        : (problemSentence(details) ?? (
+            <>
+              This link could not be read, so the calculator opened with its
+              default cluster.
+              {details.length > 0 && (
+                <ul>
+                  {details.map((detail) => (
+                    <li key={detail}>{detail}</li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ))}
     </MessageStrip>
   );
 }

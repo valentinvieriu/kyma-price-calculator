@@ -31,6 +31,17 @@
   gap: var(--ds-space-1);
 }
 
+.cluster--zones {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  --machine-height: 4.5rem;
+}
+
+.cluster-zone {
+  font-size: var(--ds-size-small);
+  color: var(--ds-text-muted);
+  text-align: center;
+}
+
 /* Absolute shares of each node keep unused space visible even when many
    small applications fit on the same node. */
 .cluster-machine {
@@ -81,6 +92,13 @@
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
+}
+
+.cluster-machine--peak {
+  justify-content: center;
+  text-align: center;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-size-small);
 }
 
 .cluster-machine--peak,

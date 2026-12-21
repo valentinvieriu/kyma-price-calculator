@@ -94,6 +94,49 @@ describe('opening a link', () => {
     expect(store.get(linkProblemAtom)).toBeNull();
   });
 
+  test('a direct Guided start has applications and no extra selection', () => {
+    const store = visit('#mode=simple');
+    expect(store.get(guidedAnswersAtom)).toEqual(startingAnswers());
+    expect(store.get(configSnapshotAtom)).toEqual(
+      guidedSnapshot(startingAnswers()),
+    );
+  });
+
+  test('a Guided link with only a configuration preserves it until the visitor starts', () => {
+    const store = visit(
+      `#mode=simple&config=${encodeSnapshot(customSnapshot)}`,
+    );
+    expect(store.get(configSnapshotAtom)).toEqual(customSnapshot);
+    expect(store.get(guidedAnswersAtom)).toBeNull();
+  });
+
+  test('an invalid storage request leaves an explicit reason and no replacement apps', () => {
+    const guide = encodeJson({ v: 2, apps: [{ volumeGib: -2 }] });
+    const store = visit(`#mode=simple&guide=${guide}`);
+    expect(store.get(linkProblemAtom)).toBe('invalid');
+    expect(store.get(linkProblemDetailsAtom)).toEqual([
+      expect.stringContaining('Storage for application 1'),
+    ]);
+    expect(store.get(guidedAnswersAtom)).toBeNull();
+  });
+
+  test('an unversioned total still opens with the original storage and module assumptions', () => {
+    const guide = encodeJson({
+      origin: 'cloud-foundry',
+      sizing: 'total',
+      memoryGib: 21,
+      dataGib: 77,
+    });
+    const store = visit(`#mode=simple&guide=${guide}`);
+    expect(store.get(guidedAnswersAtom)).toMatchObject({
+      sizing: 'total',
+      memoryGib: 21,
+      apps: [],
+      modules: 'default',
+    });
+    expect(store.get(configSnapshotAtom).storage.volumes).toEqual([77]);
+  });
+
   test('answers open the estimate they produce', () => {
     const answers = startingAnswers('cloud-foundry');
     const store = visit(`#mode=simple&guide=${encodeAnswers(answers)}`);

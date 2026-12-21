@@ -1,6 +1,6 @@
 # Guided links
 
-The bare address offers Guided and Advanced. Link to `#mode=simple` to choose a workload directly. Both choices open the same single-page form. A Cloud Foundry migration tool or an AI assistant can also open Guided at **Applications** with the answers filled in. The whole input is in the URL hash, so nothing is sent to a server.
+Choose **Open Guided** or link to `#mode=simple` to start with two editable applications. A migration tool can supply a list directly. A link with just `config` preserves it until the visitor chooses to start with applications.
 
 Older links with `view=result` still restore the same answers, configuration and pricing. The live form shows the estimate directly. Editing the estimate removes the obsolete `view` parameter.
 
@@ -12,37 +12,42 @@ Older links with `view=result` still restore the same answers, configuration and
 
 `config=<configuration>` may be added, but it is optional. Answers alone open the estimate they produce, because Guided derives the configuration from them. When both are present, Guided uses the supplied configuration. It warns if the cluster differs from the answers. Pricing (`hoursPerMonth` and `conversionRate` in `config`) is independent of sizing. Changing either value keeps the answers in sync, and editing answers retains the price per CU and running hours. Send the answers alone unless you have a reason not to.
 
-An AI assistant should produce exactly this object: one JSON value with the fields below, and nothing else. Everything it needs to decide is a field of the object.
+Send the answers as a single JSON object. Include only names and settings safe to share. Anyone who receives the URL can read them.
 
 ## GuidedAnswers
 
-All fields are optional in practice (see [What happens to wrong values](#what-happens-to-wrong-values)), but a tool should send all of them so the link says what it means.
+Use version 2 for new links. Omitted values take the defaults described below. Old links with no version or `v: 1` retain their original semantics.
 
-| Field         | Type                         | Meaning                                                                            |
-| ------------- | ---------------------------- | ---------------------------------------------------------------------------------- |
-| `origin`      | `"cloud-foundry"` or `"new"` | Where the estimate starts from. Only changes how the questions are worded          |
-| `sizing`      | `"apps"` or `"total"`        | Sized from the list `apps`, or from the single number `memoryGib`                  |
-| `apps`        | `GuidedApp[]`                | The applications. Used when `sizing` is `"apps"`                                   |
-| `memoryGib`   | number                       | Total application memory in GiB. Used when `sizing` is `"total"`                   |
-| `peakFactor`  | number                       | Capacity needed at busy times, relative to normal. `1` means a fixed size          |
-| `loadPercent` | number                       | Share of the running hours spent at the peak. Only used when `peakFactor` > 1      |
-| `dataGib`     | number                       | Data the applications keep on persistent volumes, without the cluster's own        |
-| `modules`     | `"default"` or `"minimal"`   | The Kyma modules the cluster runs. Default `"default"`, see below                  |
-| `services`    | string[]                     | Backing services the applications bind to. Not asked in the UI any more, see below |
-| `redisTier`   | string                       | The Redis cache provisioned through Kyma, the one service on this bill             |
+| Field         | Type                         | Meaning                                                                                            |
+| ------------- | ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| `v`           | number                       | Set to `2` for current answers.                                                                    |
+| `priority`    | `"cost"` or `"resilience"`   | Selects a shared or dedicated application pool. Omit for legacy estimates, including total memory. |
+| `origin`      | `"cloud-foundry"` or `"new"` | Historical origin used to recognize old examples. Both open the same form.                         |
+| `sizing`      | `"apps"` or `"total"`        | Sized from the list `apps`, or from the single number `memoryGib`                                  |
+| `apps`        | `GuidedApp[]`                | The applications. Used when `sizing` is `"apps"`                                                   |
+| `memoryGib`   | number                       | Total application memory in GiB. Used when `sizing` is `"total"`                                   |
+| `peakFactor`  | number                       | Capacity needed at busy times, relative to normal. `1` means a fixed size                          |
+| `loadPercent` | number                       | Share of the running hours spent at the peak. Only used when `peakFactor` > 1                      |
+| `dataGib`     | number                       | Optional unassigned storage from old estimates, default 0.                                         |
+| `modules`     | `"default"` or `"minimal"`   | Overrides the module set for the selected priority.                                                |
+| `services`    | string[]                     | Backing services the applications bind to. Not asked in the UI any more, see below                 |
+| `redisTier`   | string                       | The Redis cache provisioned through Kyma, the one service on this bill                             |
 
 ### GuidedApp
 
-| Field       | Type   | Meaning                                                     |
-| ----------- | ------ | ----------------------------------------------------------- |
-| `name`      | string | Label only. Never used in arithmetic. At most 40 characters |
-| `instances` | number | How many instances run, whole number from 1 to 100          |
-| `memoryMb`  | number | Memory of one instance in MB, as Cloud Foundry states it    |
+| Field       | Type   | Meaning                                                                             |
+| ----------- | ------ | ----------------------------------------------------------------------------------- |
+| `name`      | string | Label only. Never used in arithmetic. At most 40 characters                         |
+| `instances` | number | Existing baseline from the source system, 1 to 100. New applications start at 1.    |
+| `vcpus`     | number | CPU request per instance. Omission retains memory-only sizing for that application. |
+| `volumeGib` | number | Optional persistent storage for this app. Omit or set to 0 for none.                |
+| `memoryMb`  | number | Memory of one instance in MB, as Cloud Foundry states it                            |
 
 ### Allowed values
 
 - `memoryMb`: one of `128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536` (`MEMORY_OPTIONS_MB`). A manifest value such as `750M` has to be rounded up to the next option by the sender; the in-app importer does this.
-- `peakFactor`: `1` (steady) or one of `1.5, 2, 3` (`PEAK_FACTORS`).
+- `vcpus` accepts `0.125, 0.25, 0.5, 1, 2, 4, 8, 16, 32`. Manual Cloud Foundry imports assume 0.5 vCPU per instance until edited.
+- `peakFactor` accepts `1` for steady demand or `1.5, 2, 3` for peaks. Guided proposes double demand when choosing a busy profile. To override it use **Optional Settings → Peak Demand**.
 - `loadPercent`: one of the load profiles in [loadProfiles.ts](../src/state/nodes/loadProfiles.ts). Guided asks "Busy Times" as one choice: Steady, or one of the three peak profiles below plus a peak factor.
 
   | `loadPercent` | Profile        | Meaning                                                                         |
@@ -52,9 +57,9 @@ All fields are optional in practice (see [What happens to wrong values](#what-ha
   | `30`          | Business hours | About 10 hours a day at maximum on weekdays                                     |
   | `60`          | Heavy use      | About 14 hours a day at maximum, every day                                      |
 
-  `loadPercent` `0` is a valid profile in Advanced links, but Guided has no peak at zero load: a `peakFactor` above 1 together with `loadPercent` `0` is read as steady (`peakFactor` becomes `1`). In Guided, `12`, `30` and `60` only matter when `peakFactor` is above 1.
+  With version 2, a factor above 1 requires a nonzero load profile. A factor of 1 keeps the pool fixed even if the last selected profile remains in the link.
 
-- `modules` can be `default` or `minimal`. SAP provisions Istio, API Gateway and the SAP BTP Operator by default. The minimal choice runs the SAP BTP Operator alone. It lowers the memory kept on every machine (no Istio CNI) and on the cluster (no Istio or API Gateway pods), so the same applications can fit on a smaller cluster. The [provisioning JSON](./provisioning.md) then includes `"modules": {"list": [{"name": "btp-operator"}]}`. The default choice omits `modules`. Links without the field mean `default`.
+- **Lower Cost** (`cost`) starts with `minimal`, the SAP BTP Operator alone. **Higher Resilience** (`resilience`) starts with `default`, including Istio and API Gateway. Set `modules` explicitly to override a preset. Changing priority restores the selected preset’s modules. Older links without a priority and module choice keep `default`. See [provisioning](./provisioning.md).
 - `services`: any of `postgresql`, `hana`, `object-store`, `messaging`, `other` (`BACKING_SERVICES`). Guided no longer asks about services. The field is still read, so older links and the Cloud Foundry import keep working, and it only changes the wording of the "billed separately" note: with services it says "Your applications bind to PostgreSQL and Event Mesh or messaging. SAP BTP bills these services separately.", without them it names the usual ones. Services never change the price.
 - `redisTier`: a tier key from [config.json](../src/config.json), `None` for no Kyma Redis, or `Standard1` to `Standard8`, `Premium1` to `Premium6`. Leave it at `None` for anything new: Kyma's own Redis cache is a legacy offering, and Guided says so.
 
@@ -66,17 +71,21 @@ All fields are optional in practice (see [What happens to wrong values](#what-ha
 | `instances` | 1       | 100     | 1    |
 | `memoryGib` | 1       | 76800   | 1    |
 | `dataGib`   | 0       | 3168    | 1    |
+| `volumeGib` | 0       | 3200    | 1    |
 
-`memoryGib` tops out at 300 machines of 256 GiB, the largest cluster the calculator can size. `dataGib` is the 3200 GiB storage maximum minus the cluster's own free 32 GiB block. Guided adds that block itself, so `dataGib` is the applications' data alone. Storage is billed in blocks of 32 GiB, and the form explains the block size.
+The limit is 20 nonzero volumes including any unassigned `dataGib`, which stays first in Advanced. Each application has one storage amount independent of its replica count. The pricing core rounds each amount up separately to 32 GiB blocks. The cluster’s own operational block is already included.
 
 ## What the answers become
 
-Guided turns the answers into one pool of General Purpose machines, one persistent volume of `dataGib` (none at 0) and at most one Redis cache. Advanced can then add more volumes, shares, snapshots and caches. The rule is memory-based, like Cloud Foundry, and is in [planCluster.ts](../src/calculatorFunctions/sizing/planCluster.ts). It starts from what Kubernetes and Kyma keep for themselves and packs the applications onto what is left:
+Guided uses [planCluster.ts](../src/calculatorFunctions/sizing/planCluster.ts) to fit complete instances on General Purpose nodes. It reserves 20% of each node’s CPU for planning. This is an estimator assumption. The legacy total-memory path assumes evenly divisible memory.
+
+- **Lower Cost** packs apps on the base pool alongside Kyma. **Higher Resilience** keeps the smallest fixed three-node base pool and adds a separate HA application pool with at least three nodes. It plans at least three instances per app and places one per zone before allocating extra instances. Both configurations use the [shared pricing engine](./pricing-explained.md). The cost difference comes from the chosen node sizes and hours. There is no separate HA fee.
+- HA assumes three [availability zones](https://help.sap.com/docs/btp/sap-business-technology-platform/availability-zones-in-kyma-environment) within one supported region. Configure replica placement, application autoscaling and data replication when deploying.
 
 - Per machine, on every machine of every pool: 1 GiB `kubeReserved` and 0.1 GiB eviction threshold (the Gardener kubelet defaults), 0.5 GiB for Gardener's node daemons (an estimate), and, with the default modules, 0.5 GiB for the Istio CNI that runs on every node.
 - Per cluster, spread evenly over the machines of the base pool: the Kyma modules (istiod 2 replicas of 0.5 GiB, the Istio ingress gateway 3 replicas of 0.125 GiB, the module controllers and the SAP BTP Operator) plus 1.5 GiB of cluster services such as DNS and metrics (an estimate). With `modules` set to `minimal` only the SAP BTP Operator remains.
 - These figures are calibrated so that the smallest cluster, 3 machines of 2 vCPU and 8 GiB, keeps roughly 40 % of its memory for the infrastructure, as SAP documents: 9.5 of 24 GiB, 39.7 %.
-- Each listed instance must fit on one node. Guided tries the largest instances first and places each on the first node with enough memory. The illustration groups each application's instances on its own node if they all fit that way on the chosen cluster. This example makes no redundancy guarantee. With only a total, Guided assumes the memory can be divided evenly across the nodes.
+- Each instance must fit on one node. Guided tries the largest requests first and takes the first node with enough CPU and memory in the required zone. Peak demand multiplies each app’s planned instance count and rounds up per application. Only the pool carrying applications scales.
 - At least 3 machines. The cheapest size that holds everything wins; at the same price, the one with more memory.
 - With `peakFactor` above 1, the cluster may grow to the machines that `peakFactor` times as many instances need, for `loadPercent` of the running hours. The machines the autoscaler adds run applications only, so they carry the per-machine reserve but none of the per-cluster modules.
 
@@ -84,9 +93,11 @@ Sources: [SAP Help, Sizing](https://help.sap.com/docs/btp/comparison-btp-runtime
 
 ## What happens to wrong values
 
-Guided is forgiving. It corrects what it can and never refuses a link because a value is off. Explain is the opposite and refuses, because a corrected number on a bill is a wrong bill. Guided shows an estimate that the person then reads and edits, so a snapped value is visible in the questions and costs nothing to fix. A link that cannot be decoded at all (not Base64, not JSON, not an object) is the one thing refused: Guided says the answers could not be read and opens the default state.
+Version 2 rejects unsupported field values, malformed lists, incompatible priority and sizing choices, invalid peak profiles and invalid storage counts or sizes. Guided explains the problem and keeps any separately supplied valid configuration. Unknown extra keys are ignored. Raw import prompts, repository URLs and transcripts are never serialized.
 
-What `sanitizeAnswers` does:
+### Legacy defaults
+
+Older unversioned and version 1 links retain the following normalization rules. Use version 2 to send CPU, storage per application or a priority.
 
 | Field              | Wrong value                                    | Becomes                                            |
 | ------------------ | ---------------------------------------------- | -------------------------------------------------- |
@@ -113,7 +124,38 @@ What `sanitizeAnswers` does:
 
 Two cases to know about. An empty `apps` list is valid and means no applications, so the cluster is the 3-machine minimum with the Kyma modules. A missing `apps` field means the same: no applications, never the example ones, so a link only ever shows what it carries. A link with `sizing` set to `"total"` does not need `apps`.
 
-## Worked example
+## Application migrations
+
+**Explain Examples → Application Migrations in Guided** provides four fictional workloads. **Open in Guided** opens a version 2 link and **Copy Link** shares it. The [migration scenarios](../src/modes/simple/migrationSamples.ts) parse the same manifests as manual import and add estimated CPU, storage and demand.
+
+| Example                 | Manifest                                         | Busy times     | Storage       |
+| ----------------------- | ------------------------------------------------ | -------------- | ------------- |
+| Employee Leave Requests | [3 applications](samples/leave-requests.yml)     | Business hours | None          |
+| Invoice Processing      | [4 applications](samples/invoice-processing.yml) | Daily peaks    | 48 and 16 GiB |
+| Online Store            | [6 applications](samples/online-store.yml)       | Heavy use      | 96 GiB        |
+| Factory Telemetry       | [5 applications](samples/factory-telemetry.yml)  | Steady         | 256 GiB       |
+
+This example opens a one-app migration with a dedicated application pool.
+
+```json
+{
+  "v": 2,
+  "priority": "resilience",
+  "apps": [
+    {
+      "name": "invoice-api",
+      "instances": 2,
+      "vcpus": 0.5,
+      "memoryMb": 1024,
+      "volumeGib": 48
+    }
+  ],
+  "peakFactor": 2,
+  "loadPercent": 12
+}
+```
+
+## Worked example for an unversioned link
 
 A Cloud Foundry team moves three applications: `orders` (2 instances of 512 MB), `billing` (2 of 1 GB) and `report-worker` (1 of 2 GB). Busy times need twice the capacity, at daily peaks. They keep 64 GiB of data on volumes and use PostgreSQL and messaging services.
 
@@ -163,4 +205,4 @@ At the default 720 hours and one euro per Capacity Unit that costs 806.40 CU: 77
 
 ## Versioning
 
-`GuidedAnswers` has no version field. Unknown extra keys are ignored, and every field falls back to a safe value, so adding an optional field stays compatible both ways: older pages ignore it, and links without it keep working. Renaming or removing a field, or changing what a number means, would break existing links, so it needs a `v` field first. Until that exists, treat the field list above as the contract.
+The writer adds `v: 2` to `GuidedAnswers`. Readers accept earlier payloads and refuse unknown versions. Keep existing field meanings stable when extending the contract.

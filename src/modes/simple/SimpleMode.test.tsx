@@ -11,7 +11,6 @@ import {
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/react/agent';
 import type { InputDomRef } from '@ui5/webcomponents-react/Input';
-import type { ListItemStandardDomRef } from '@ui5/webcomponents-react/ListItemStandard';
 import type { TextAreaDomRef } from '@ui5/webcomponents-react/TextArea';
 import { createStore, Provider } from 'jotai';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
@@ -28,6 +27,7 @@ import {
   startingAnswers,
 } from './guidedState';
 import { SettingsProvider } from '../../components/Settings/SettingsDialog';
+import { startApplicationsAtom } from './guidedActions';
 import SimpleMode from './SimpleMode';
 
 // Keep the interactive controls in jsdom without the UI5 page layout.
@@ -66,8 +66,9 @@ async function change(label: string, value?: string | number) {
   expect(await agent.act({ steps: [step] })).toMatchObject({ ok: true });
 }
 
-test('the example and the edited layout show spare memory for the base nodes', async () => {
+test('a Cloud Foundry link opens the same editable applications and layout', async () => {
   const store = createStore();
+  store.set(guidedAnswersAtom, startingAnswers('cloud-foundry'));
   render(
     <Provider store={store}>
       <SettingsProvider>
@@ -77,21 +78,60 @@ test('the example and the edited layout show spare memory for the base nodes', a
   );
   expect(screen.getByText('3 nodes × 8 GiB')).toBeTruthy();
   expect(screen.getByText('2,48 GiB spare in total')).toBeTruthy();
-  expect(screen.getByText(/6 instances request 12 GiB/)).toBeTruthy();
-  await change('Starting point', 'cloud-foundry');
-  await change('Instances of application 1', 3);
+  expect(screen.getByText(/3 applications · 12 GiB memory/)).toBeTruthy();
+  expect(screen.queryByText(/Paste from Cloud Foundry/)).toBeNull();
+  await change('CPU for application 1', '2');
   expect(screen.getByText('3 nodes × 16 GiB')).toBeTruthy();
-  expect(screen.getByText('25,48 GiB spare in total')).toBeTruthy();
-  expect(screen.getByText(/Each instance must fit on one node/)).toBeTruthy();
+  expect(screen.getByText('26,48 GiB spare in total')).toBeTruthy();
+  expect(
+    screen.getByText(/We sized the cluster for 6 running instances/),
+  ).toBeTruthy();
   await change('Load', '12');
-  await change(
-    'How Much Capacity Does a Peak Need, Compared with Normal?',
-    '3',
-  );
-  expect(screen.getByText('25,48 GiB spare at normal load')).toBeTruthy();
+  expect(control('Peak Demand')).toBeUndefined();
+  expect(
+    await agent.act({
+      steps: [
+        {
+          ref: control('Optional Settings').ref,
+          action: 'setOpen',
+          args: [true],
+        },
+      ],
+    }),
+  ).toMatchObject({ ok: true });
+  await change('Peak Demand', '3');
+  expect(screen.getByText('26,48 GiB spare at normal load')).toBeTruthy();
   act(() => store.set(storageItemsState, storageOf({ nfs: [32] })));
   expect(screen.getByText('Estimate from Advanced')).toBeTruthy();
   expect(screen.queryByText(/GiB spare/)).toBeNull();
+});
+
+test('the priority compares a shared pool with HA on dedicated application nodes', async () => {
+  const store = createStore();
+  store.set(startApplicationsAtom);
+  render(
+    <Provider store={store}>
+      <SettingsProvider>
+        <SimpleMode />
+      </SettingsProvider>
+    </Provider>,
+  );
+  expect(control('Sizing priority').value).toBe('cost');
+  expect(screen.getByText(/Dedicated app nodes cost about/)).toBeTruthy();
+  expect(screen.queryByText('Samples')).toBeNull();
+  expect(control('Copies of application 1')).toBeUndefined();
+  await change('Sizing priority', 'resilience');
+  expect(screen.getAllByText('3 running')).toHaveLength(2);
+  expect(control('CPU for application 1').value).toBe('0.25');
+  expect(screen.getByText(/app pool for 6 running instances/)).toBeTruthy();
+  expect(screen.getByText('Kyma base nodes')).toBeTruthy();
+  expect(screen.getByText('Dedicated app nodes')).toBeTruthy();
+  expect(screen.getByText('Zone 3')).toBeTruthy();
+  expect(store.get(totalCostsAtom).CU).toBeCloseTo(1555.2);
+  await change('Sizing priority', 'cost');
+  expect(screen.queryByText('3 running')).toBeNull();
+  expect(screen.queryByText('Zone 3')).toBeNull();
+  expect(store.get(guidedAnswersAtom)).toEqual(startingAnswers());
 });
 
 test('a workload that exceeds cluster capacity has no spare memory claim', () => {
@@ -114,6 +154,7 @@ test('a workload that exceeds cluster capacity has no spare memory claim', () =>
 
 test('Guided edits update one live estimate and transfer it directly to Advanced', async () => {
   const store = createStore();
+  store.set(startApplicationsAtom);
   const user = userEvent.setup();
   render(
     <Provider store={store}>
@@ -122,12 +163,13 @@ test('Guided edits update one live estimate and transfer it directly to Advanced
       </SettingsProvider>
     </Provider>,
   );
-  expect(control('Starting point').items).toContainEqual({
-    value: 'cloud-foundry',
-    label: 'I run applications on Cloud Foundry',
-  });
-  await change('Starting point', 'cloud-foundry');
-  expect(control('Starting point')).toBeUndefined();
+  expect(control('How to size the applications')).toBeUndefined();
+  expect(screen.queryByText('Total Memory')).toBeNull();
+  expect(control('Data Your Applications Keep on Disk')).toBeUndefined();
+  expect(
+    document.querySelectorAll('.guided-list-choice .kpc-line-micro-chart'),
+  ).toHaveLength(4);
+  expect(screen.getByText(/About 4 hours each weekday/)).toBeTruthy();
   expect(screen.queryByText('Next Step')).toBeNull();
   expect(screen.queryByText('Review')).toBeNull();
   expect(screen.queryByLabelText('Start Over')).toBeNull();
@@ -139,23 +181,37 @@ test('Guided edits update one live estimate and transfer it directly to Advanced
     target: { value: 'private' },
   });
   expect(JSON.stringify(agent.snapshot())).not.toMatch(
-    /private|Paste from Cloud Foundry|Remove|Start Over/,
+    /private|Import Applications|Remove|Start Over/,
   );
-  await change('Instances of application 1', 6);
-  await change('Memory of one instance of application 1', '2048');
+  await change('CPU for application 1', '2');
+  await change('Memory for application 1', '2048');
   expect(store.get(guidedAnswersAtom)?.apps[0]).toMatchObject({
     name: 'private',
-    instances: 6,
+    instances: 1,
+    vcpus: 2,
     memoryMb: 2048,
   });
   await change('Load', '30');
-  await change('Data Your Applications Keep on Disk', '250');
+  await change('Storage for application 1 in GiB', 250);
+  expect(store.get(configSnapshotAtom).storage.volumes).toEqual([250]);
+  expect(
+    await agent.act({
+      steps: [
+        {
+          ref: control('Optional Settings').ref,
+          action: 'setOpen',
+          args: [true],
+        },
+      ],
+    }),
+  ).toMatchObject({ ok: true });
+  await change('Kyma Modules', 'default');
   await change('Kyma Modules', 'minimal');
   expect(control('Current estimate').value).toContain('Estimated Cost');
   expect(store.get(guidedAnswersAtom)).toMatchObject({
     peakFactor: 2,
     loadPercent: 30,
-    dataGib: 250,
+    dataGib: 0,
     modules: 'minimal',
   });
   const provision = control('Provision This Cluster');
@@ -206,7 +262,7 @@ test('Guided edits update one live estimate and transfer it directly to Advanced
   expect(preview.isConnected).toBe(false);
   await change('Use my answers again');
   expect(store.get(totalCostsAtom)).toEqual(total);
-  expect(control('Instances of application 1').value).toBe(6);
+  expect(control('CPU for application 1').value).toBe('2');
   expect(control('Provision This Cluster')).toBeDefined();
   const snapshot = store.get(configSnapshotAtom);
   await change('Fine-Tune in Advanced');
@@ -239,6 +295,7 @@ test('A phone offers the entire form and one live estimate', async () => {
     Object.assign(media(query), { matches: query.includes('max-width') }),
   );
   const store = createStore();
+  store.set(startApplicationsAtom);
   const user = userEvent.setup();
   render(
     <Provider store={store}>
@@ -247,21 +304,9 @@ test('A phone offers the entire form and one live estimate', async () => {
       </SettingsProvider>
     </Provider>,
   );
-  const group = screen.getByLabelText('Starting point');
-  const row = group.querySelector<ListItemStandardDomRef>(
-    'ui5-li[data-value="new"]',
-  )!;
-  await row.focus();
-  expect(row.text).toBe('I am planning something new');
-  expect(row.type).toBe('Navigation');
-  fireEvent.keyDown(row.getFocusDomRef()!, { key: 'Enter' });
-  expect(store.get(guidedAnswersAtom)?.origin).toBe('new');
-  expect(control('Starting point')).toBeUndefined();
   expect(control('Load').value).toBe('steady');
-  expect(control('Data Your Applications Keep on Disk')).toBeDefined();
   expect(control('Fine-Tune in Advanced')).toBeDefined();
-  await change('How to size the applications', 'total');
-  await change('Memory of All Running Instances Together', 48);
+  await change('Storage for application 2 in GiB', 48);
   const estimates = () =>
     agent.snapshot().filter((item) => item.component === 'estimate');
   expect(estimates()).toHaveLength(1);
@@ -269,17 +314,18 @@ test('A phone offers the entire form and one live estimate', async () => {
   expect(value).toContain(formatCurrency(store.get(totalCostsAtom).CC));
   await change('Your Estimate');
   expect(
-    screen.getByText(/48 GiB .*split evenly across the nodes/),
+    screen.getByText(/We sized the cluster for 2 running instances/),
   ).toBeTruthy();
   expect(estimates().map((item) => item.value)).toEqual([value]);
   expect(control('Fine-Tune in Advanced')).toBeUndefined();
   await user.keyboard('{Escape}');
   await waitFor(() => expect(control('Fine-Tune in Advanced')).toBeDefined());
-  expect(control('Memory of All Running Instances Together').value).toBe(48);
+  expect(control('Storage for application 2 in GiB').value).toBe(48);
 });
 
 test('Cloud Foundry paste stays manual until the reviewed apps are accepted', async () => {
   const store = createStore();
+  store.set(startApplicationsAtom);
   const user = userEvent.setup();
   render(
     <Provider store={store}>
@@ -288,11 +334,10 @@ test('Cloud Foundry paste stays manual until the reviewed apps are accepted', as
       </SettingsProvider>
     </Provider>,
   );
-  await change('Starting point', 'cloud-foundry');
-  await user.click(screen.getByLabelText('Paste from Cloud Foundry'));
+  await user.click(screen.getByLabelText('Import Applications with AI'));
   const input = document.querySelector<TextAreaDomRef>('#guided-import-text')!;
   expect(input.accessibleName).toBe(
-    'Your manifest.yml, or the output of cf apps',
+    'Application description, Cloud Foundry configuration or repository URL',
   );
   fireEvent.input((await input.getFocusDomRefAsync())!, {
     target: {
@@ -303,6 +348,6 @@ test('Cloud Foundry paste stays manual until the reviewed apps are accepted', as
   expect(store.get(guidedAnswersAtom)?.apps[0].name).not.toBe('private');
   await user.click(screen.getByLabelText('Use These Applications'));
   expect(store.get(guidedAnswersAtom)?.apps).toEqual([
-    { name: 'private', instances: 4, memoryMb: 2048 },
+    { name: 'private', instances: 4, vcpus: 0.5, memoryMb: 2048 },
   ]);
 });

@@ -1,10 +1,12 @@
+import type { ReactNode } from 'react';
 import RadioChoice from '../../ui/fields/RadioChoice';
 import SegmentedChoice from '../../ui/fields/SegmentedChoice';
 
 interface Choice<T extends string> {
   value: T;
   label: string;
-  description?: string;
+  description?: ReactNode;
+  preview?: ReactNode;
 }
 
 interface Props<T extends string> {
@@ -44,10 +46,13 @@ export default function GuidedChoice<T extends string>({
         label: option.label,
         content: variant === 'list' && (
           <span className="guided-choice-label">
-            {option.label}{' '}
-            {option.description && (
-              <span className="guided-help">{option.description}</span>
-            )}
+            <span>
+              {option.label}{' '}
+              {option.description && (
+                <span className="guided-help">{option.description}</span>
+              )}
+            </span>
+            {option.preview}
           </span>
         ),
       }))}

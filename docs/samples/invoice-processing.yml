@@ -1,0 +1,26 @@
+applications:
+  - name: invoice-api
+    instances: 2
+    memory: 1G
+    services:
+      - invoice-postgresql
+  - name: document-inbox
+    instances: 1
+    memory: 1G
+    no-route: true
+    services:
+      - invoice-objectstore
+      - invoice-messaging
+  - name: extraction-worker
+    instances: 3
+    memory: 4G
+    no-route: true
+    services:
+      - invoice-messaging
+      - invoice-objectstore
+  - name: erp-export
+    instances: 1
+    memory: 1G
+    no-route: true
+    services:
+      - invoice-postgresql

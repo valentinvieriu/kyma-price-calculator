@@ -8,6 +8,8 @@ import { costRangeAtom, totalCostsAtom } from '../../../state/costState';
 import type { CostRange } from '../../../state/costState';
 import { buildHash } from '../../../state/urlState';
 import { encodeJson } from '../../../utils/base64url';
+import { encodeAnswers } from '../../simple/guidedState';
+import type { MigrationSample } from '../../simple/migrationSamples';
 import { billPools, billRange } from '../billRange';
 import { usageToStatement } from '../statement';
 import { parseUsage, UsageStatementV1 } from '../usageStatement';
@@ -68,9 +70,17 @@ export function explainHash({ usage, config }: PayloadTexts): string {
   });
 }
 
-// Most examples open in Explain; an estimate to edit opens in Advanced.
-export const exampleHash = (example: ExplainExample) =>
-  example.group === 'edit'
+export type Scenario = ExplainExample | MigrationSample;
+
+export function exampleHash(example: Scenario) {
+  if (example.group === 'migration')
+    return buildHash({
+      mode: 'simple',
+      guide: encodeAnswers(example.answers),
+      config: null,
+      usage: null,
+    });
+  return example.group === 'edit'
     ? buildHash({
         mode: 'advanced',
         usage: null,
@@ -78,6 +88,7 @@ export const exampleHash = (example: ExplainExample) =>
         guide: null,
       })
     : explainHash(exampleTexts(example));
+}
 
 // The address of this app with another hash.
 export function appUrl(hash: string): string {

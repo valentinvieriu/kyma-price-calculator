@@ -95,8 +95,8 @@ export default function ExamplesPage() {
                 Explain Examples
               </Title>
               <span className="page-heading-subline">
-                Ready-made links into the Explain page, and a builder to change
-                one and see the result.
+                Try an application migration, explore a bill or build a link to
+                an estimate.
               </span>
             </header>
             <CopyLinkButton />
@@ -105,7 +105,7 @@ export default function ExamplesPage() {
           <Section
             id="scenarios"
             title="Scenarios"
-            description="Open shows the Explain page in this tab, and Back returns here. Edit loads the link into the builder."
+            description="Open a sample in this tab. Back returns here. Edit loads a bill or configuration into the link builder."
           >
             <ScenarioTable
               onEdit={(example) => {

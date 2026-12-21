@@ -1,11 +1,12 @@
-import { CSSProperties, useEffect, useRef, useState } from 'react';
+import { CSSProperties, useLayoutEffect, useRef, useState } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { Input } from '@ui5/webcomponents-react/Input';
 import Button from '../../ui/actions/Button';
 import Select from '../../ui/fields/Select';
 import Field from '../../components/common/Field';
 import GuidedChoice from './GuidedChoice';
-import scrollToElement from '../../utils/scrollTo';
+import Disclosure from '../../components/common/Disclosure';
+import SizingPriority from './SizingPriority';
 import {
   MessageStrip,
   Table,
@@ -17,61 +18,56 @@ import {
   Title,
 } from '@ui5/webcomponents-react';
 import config from '../../config.json';
+import LoadWeek from '../../components/common/LoadWeek';
 import HelpLink from '../../components/common/HelpLink';
 import NumberInput from '../../components/common/NumberInput';
 import useMediaQuery from '../../components/common/useMediaQuery';
 import { redisTierOptionsAtom } from '../../state/additionalConfig/redisTiers';
-import { LOAD_PROFILES } from '../../state/nodes/loadProfiles';
-import { formatNumber } from '../../utils/format';
+import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
+import { hoursAtMax, LOAD_PROFILES } from '../../state/nodes/loadProfiles';
+import { formatNumber, plural } from '../../utils/format';
 import { appColor } from '../../components/Cluster/ClusterPicture';
 import { clusterReservedGib } from '../../calculatorFunctions/sizing/planCluster';
 import {
-  appMemoryGib,
-  BACKING_SERVICES,
-  CLUSTER_DATA_GIB,
-  fitsWithoutScaling,
+  applicationDemand,
+  CPU_OPTIONS,
+  DEFAULT_APP_CPU,
+  workloadDemand,
+  withPriority,
   GUIDED_LIMITS,
   type GuidedAnswers,
   guidedAnswersAtom,
   GuidedApp,
   guidedPlanAtom,
   guidedPeakNodes,
-  isExample,
+  guidedVolumes,
   MEMORY_OPTIONS_MB,
-  PEAK_FACTORS,
+  PEAK_OPTIONS,
 } from './guidedState';
 import {
-  dataChange,
   loadChange,
   memoryLabel,
   MODULE_CHOICES,
   modulesChange,
-  sizingChange,
 } from './guidedChoices';
 import ImportDialog from './ImportDialog';
 
-const DATA_CHOICES_GIB = [0, 50, 100, 250, 500];
-const DATA_OPTIONS = [
-  ...DATA_CHOICES_GIB.map((gib) => ({
-    value: String(gib),
-    label: gib === 0 ? 'None' : `${gib} GiB`,
-  })),
-  { value: 'other', label: 'Other' },
-];
-const LOAD_OPTIONS = LOAD_PROFILES.map(({ label, percent, description }) => ({
-  label,
-  value: percent ? String(percent) : 'steady',
-  description: percent
-    ? description
-    : 'About the same load around the clock. The cluster keeps one size.',
+const LOAD_OPTIONS = LOAD_PROFILES.map((profile) => ({
+  label: profile.label,
+  value: profile.percent ? String(profile.percent) : 'steady',
+  description: profile.description,
+  preview: <LoadWeek profile={profile} showDays />,
 }));
 const TOTAL_MEMORY_LABEL = 'Memory of All Running Instances Together';
 const MEMORY_OPTIONS = MEMORY_OPTIONS_MB.map((mb) => ({
   value: String(mb),
   label: memoryLabel(mb),
 }));
-const PEAK_LABEL = 'How Much Capacity Does a Peak Need, Compared with Normal?';
-const DATA_LABEL = 'Data Your Applications Keep on Disk';
+const CPU_CHOICES = CPU_OPTIONS.map((cpu) => ({
+  value: String(cpu),
+  label: `${formatNumber(cpu, 3)} vCPU`,
+}));
+const PEAK_LABEL = 'Peak Demand';
 const MODULE_LABEL = 'Kyma Modules';
 const REDIS_LABEL = 'Redis Cache Provisioned by Kyma (Legacy)';
 
@@ -82,102 +78,112 @@ interface SectionProps {
 
 function Applications({ answers, answer }: SectionProps) {
   const { apps } = answers;
+  const demand = workloadDemand(answers);
+  const knownCpu = apps.every((app) => app.vcpus !== undefined);
+  const imported = apps.some((app) => app.instances > 1);
+  const phone = useMediaQuery('(max-width: 600px)');
   const [importing, setImporting] = useState(false);
   // Keys stay out of public answers. Recycle a removed key only after
   // the retained rows so their focused inputs keep their identity.
   const [rowKeys, setRowKeys] = useState(() =>
     Array.from({ length: GUIDED_LIMITS.apps }, (_, i) => `application-${i}`),
   );
+  const focusRow = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (focusRow.current === null || !apps[focusRow.current]) return;
+    document.getElementById(`guided-app-${focusRow.current}-name`)?.focus();
+    focusRow.current = null;
+  }, [apps]);
+
   const remove = (index: number) => {
     const keys = [...rowKeys];
     keys.push(...keys.splice(index, 1));
     setRowKeys(keys);
+    focusRow.current = Math.min(index, apps.length - 2);
     answer({ apps: apps.filter((_, i) => i !== index) });
   };
-  // On a phone the toolbar keeps the import's text and Add shrinks to its icon.
-  const narrow = useMediaQuery('(max-width: 600px)');
-  const fromCloudFoundry = answers.origin === 'cloud-foundry';
   const setApp = (index: number, changes: Partial<GuidedApp>) =>
     answer({
       apps: apps.map((app, i) => (i === index ? { ...app, ...changes } : app)),
     });
+  const volumes = guidedVolumes(answers);
+  const volumesFull = volumes.length >= GUIDED_LIMITS.volumes;
+  const storage = volumes.reduce((sum, gib) => sum + gib, 0);
 
   return (
     <>
-      <Text className="guided-help">
-        {fromCloudFoundry
-          ? 'One line per application, as Cloud Foundry runs it today: cf app <name> shows its instances and memory.'
-          : 'One line per application or service you plan to run. Rough numbers are fine.'}
-      </Text>
-      <GuidedChoice
-        label="How to size the applications"
-        options={[
-          { value: 'apps', label: 'List Applications' },
-          { value: 'total', label: 'Total Memory' },
-        ]}
-        value={answers.sizing}
-        onChange={(value) => {
-          const changes = sizingChange(answers, value);
-          if (changes) answer(changes);
-        }}
-      />
-
       {answers.sizing === 'total' ? (
-        <Field
-          className="guided-field"
-          label={TOTAL_MEMORY_LABEL}
-          htmlFor="guided-memory"
-        >
-          <NumberInput
-            id="guided-memory"
-            accessibleName={TOTAL_MEMORY_LABEL}
-            value={answers.memoryGib}
-            setValue={(memoryGib) => answer({ memoryGib })}
-            min={GUIDED_LIMITS.memoryGib.min}
-            max={GUIDED_LIMITS.memoryGib.max}
-            step={8}
-            snapStep={GUIDED_LIMITS.memoryGib.step}
-            unit="GiB in total"
-          />
-        </Field>
+        <>
+          <Text className="guided-help">
+            This shared estimate uses one memory figure for all applications.
+            Kyma sizing assumes it can be split evenly across the nodes.
+          </Text>
+          <Field
+            className="guided-field"
+            label={TOTAL_MEMORY_LABEL}
+            htmlFor="guided-memory"
+          >
+            <NumberInput
+              id="guided-memory"
+              accessibleName={TOTAL_MEMORY_LABEL}
+              value={answers.memoryGib}
+              setValue={(memoryGib) => answer({ memoryGib })}
+              min={GUIDED_LIMITS.memoryGib.min}
+              max={GUIDED_LIMITS.memoryGib.max}
+              step={8}
+              snapStep={GUIDED_LIMITS.memoryGib.step}
+              unit="GiB"
+            />
+          </Field>
+          <Button
+            design="Transparent"
+            data-agent-hidden
+            onClick={() => answer({ sizing: 'apps' })}
+          >
+            List Applications
+          </Button>
+        </>
       ) : (
         <>
-          {isExample(answers) && (
-            <MessageStrip design="Information" hideCloseButton>
-              {fromCloudFoundry
-                ? 'These are example applications. Paste your own from Cloud Foundry, or edit the rows.'
-                : 'These are example applications. Replace them with yours.'}
-            </MessageStrip>
-          )}
           <div className="guided-table">
             <div className="guided-table-toolbar kpc-inline">
-              <Title level="H3" size="H6" className="guided-table-title">
-                {`Applications (${apps.length})`}
-              </Title>
-              {fromCloudFoundry && (
-                <Button
-                  icon="upload"
-                  title="Paste from Cloud Foundry"
-                  accessibleName="Paste from Cloud Foundry"
-                  onClick={() => setImporting(true)}
-                  data-agent-hidden
-                >
-                  {narrow ? 'Paste' : 'Paste from Cloud Foundry'}
-                </Button>
-              )}
+              <span className="guided-table-summary">
+                {plural(apps.length, 'application')}
+                {knownCpu && ` · ${formatNumber(demand.vcpus, 3)} vCPU`} ·{' '}
+                {formatNumber(demand.memoryGib, 3)} GiB memory
+                {storage > 0 && ` · ${formatNumber(storage)} GiB storage`}
+              </span>
+              <Button
+                icon="ai"
+                design="Transparent"
+                accessibleName="Import Applications with AI"
+                accessibilityAttributes={{ hasPopup: 'dialog' }}
+                title="Import Applications with AI"
+                onClick={() => setImporting(true)}
+                data-agent-hidden
+              >
+                Import
+              </Button>
               <Button
                 icon="add"
-                design="Transparent"
-                title="Add Application"
                 accessibleName="Add Application"
                 disabled={apps.length >= GUIDED_LIMITS.apps}
-                onClick={() =>
+                onClick={() => {
+                  focusRow.current = apps.length;
                   answer({
-                    apps: [...apps, { name: '', instances: 1, memoryMb: 1024 }],
-                  })
-                }
+                    apps: [
+                      ...apps,
+                      {
+                        name: '',
+                        instances: 1,
+                        vcpus: DEFAULT_APP_CPU,
+                        memoryMb: 1024,
+                      },
+                    ],
+                  });
+                }}
               >
-                {!narrow && 'Add'}
+                {phone ? 'Add' : 'Add Application'}
               </Button>
             </div>
             <Table
@@ -185,113 +191,168 @@ function Applications({ answers, answer }: SectionProps) {
               overflowMode="Popin"
               headerRow={
                 <TableHeaderRow sticky>
-                  <TableHeaderCell minWidth="12rem" importance={3}>
+                  <TableHeaderCell minWidth="9rem" importance={4}>
                     Application
                   </TableHeaderCell>
-                  <TableHeaderCell width="11rem" importance={2}>
-                    Instances
+                  <TableHeaderCell width="9rem" importance={3}>
+                    CPU
+                  </TableHeaderCell>
+                  <TableHeaderCell width="9rem" importance={2}>
+                    Memory
                   </TableHeaderCell>
                   <TableHeaderCell width="9rem" importance={1}>
-                    Memory Each
+                    Storage (GiB)
                   </TableHeaderCell>
-                  <TableHeaderCell
-                    width="6.5rem"
-                    horizontalAlign="End"
-                    importance={0}
-                  >
-                    Total
-                  </TableHeaderCell>
-                  <TableHeaderCell width="3rem">
+                  <TableHeaderCell width="3rem" importance={4}>
                     <span className="visually-hidden">Remove</span>
                   </TableHeaderCell>
                 </TableHeaderRow>
               }
             >
-              {apps.map((app, index) => (
-                <TableRow key={rowKeys[index]} rowKey={rowKeys[index]}>
-                  <TableCell>
-                    <div className="guided-app-name-cell">
-                      <span
-                        className="guided-dot"
-                        style={
-                          {
-                            '--dot-color': appColor(index).fill,
-                          } as CSSProperties
+              {apps.map((app, index) => {
+                const { normal, peak } = applicationDemand(app, answers);
+                return (
+                  <TableRow key={rowKeys[index]} rowKey={rowKeys[index]}>
+                    <TableCell>
+                      <div className="guided-app-identity">
+                        <div className="guided-app-name-cell">
+                          <span
+                            className="guided-dot"
+                            style={
+                              {
+                                '--dot-color': appColor(index).fill,
+                              } as CSSProperties
+                            }
+                          />
+                          <Input
+                            id={`guided-app-${index}-name`}
+                            value={app.name}
+                            placeholder={`App ${index + 1}`}
+                            data-agent-hidden
+                            maxlength={GUIDED_LIMITS.nameLength}
+                            accessibleName={`Name of application ${index + 1}`}
+                            onInput={(event) =>
+                              setApp(index, { name: event.target.value })
+                            }
+                          />
+                        </div>
+                        {(imported || normal > 1 || peak > normal) && (
+                          <span className="guided-planned">
+                            {formatNumber(normal)} running
+                            {peak > normal &&
+                              ` · ${formatNumber(peak)} at peak`}
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        id={`guided-app-${index}-cpu`}
+                        className="guided-app-size"
+                        accessibleName={`CPU for application ${index + 1}`}
+                        value={String(app.vcpus ?? 'unknown')}
+                        options={
+                          app.vcpus === undefined
+                            ? [
+                                { value: 'unknown', label: 'Not set' },
+                                ...CPU_CHOICES,
+                              ]
+                            : CPU_CHOICES
+                        }
+                        onChange={(value) =>
+                          setApp(index, { vcpus: Number(value) })
                         }
                       />
-                      <Input
-                        id={`guided-app-${index}-name`}
-                        value={app.name}
-                        placeholder={`App ${index + 1}`}
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        id={`guided-app-${index}-memory`}
+                        className="guided-app-size"
+                        accessibleName={`Memory for application ${index + 1}`}
+                        value={String(app.memoryMb)}
+                        options={MEMORY_OPTIONS}
+                        onChange={(value) =>
+                          setApp(index, { memoryMb: Number(value) })
+                        }
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <NumberInput
+                        id={`guided-app-${index}-volume`}
+                        accessibleName={`Storage for application ${index + 1} in GiB`}
+                        value={app.volumeGib ?? 0}
+                        setValue={(volumeGib) =>
+                          setApp(index, { volumeGib: volumeGib || undefined })
+                        }
+                        min={GUIDED_LIMITS.volumeGib.min}
+                        max={GUIDED_LIMITS.volumeGib.max}
+                        step={config.Storage.Step}
+                        snapStep={GUIDED_LIMITS.volumeGib.step}
+                        disabled={volumesFull && !app.volumeGib}
+                        centered
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        icon="delete"
+                        design="Transparent"
+                        title="Remove application"
                         data-agent-hidden
-                        maxlength={GUIDED_LIMITS.nameLength}
-                        accessibleName={`Name of application ${index + 1}`}
-                        onInput={(event) =>
-                          setApp(index, { name: event.target.value })
-                        }
+                        accessibleName={`Remove application ${index + 1}`}
+                        disabled={apps.length === 1}
+                        onClick={() => remove(index)}
                       />
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <NumberInput
-                      id={`guided-app-${index}-instances`}
-                      value={app.instances}
-                      setValue={(instances) => setApp(index, { instances })}
-                      min={GUIDED_LIMITS.instances.min}
-                      max={GUIDED_LIMITS.instances.max}
-                      step={GUIDED_LIMITS.instances.step}
-                      accessibleName={`Instances of application ${index + 1}`}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Select
-                      id={`guided-app-${index}-memory`}
-                      className="guided-app-memory"
-                      accessibleName={`Memory of one instance of application ${index + 1}`}
-                      value={String(app.memoryMb)}
-                      options={MEMORY_OPTIONS}
-                      onChange={(value) =>
-                        setApp(index, { memoryMb: Number(value) })
-                      }
-                    />
-                  </TableCell>
-                  <TableCell horizontalAlign="End">
-                    <Text className="guided-app-total">
-                      {formatNumber(appMemoryGib(app), 2)} GiB
-                    </Text>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      icon="decline"
-                      design="Transparent"
-                      title="Remove application"
-                      data-agent-hidden
-                      accessibleName={`Remove application ${index + 1}`}
-                      disabled={apps.length === 1}
-                      onClick={() => remove(index)}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </Table>
           </div>
+          <p className="guided-help">
+            CPU and memory are per instance. We estimate how many to run from
+            your priority and busy times.
+            {imported &&
+              ' Imported instance counts set the minimum for each app.'}
+            {!knownCpu &&
+              ' This link has missing CPU requests. Only memory is checked for those apps.'}{' '}
+            Storage keeps files between restarts. Leave it at 0 if your data
+            lives elsewhere.
+            {storage > 0 &&
+              ` Each app’s storage is billed separately in ${formatNumber(config.Storage.Step)} GiB blocks.`}
+          </p>
+          {volumesFull && (
+            <MessageStrip design="Information" hideCloseButton>
+              You can include up to {formatNumber(GUIDED_LIMITS.volumes)}{' '}
+              storage volumes. Set storage to 0 for one app to add it elsewhere.
+            </MessageStrip>
+          )}
+          {apps.length >= GUIDED_LIMITS.apps && (
+            <Text className="guided-help">
+              This estimate has reached the limit of{' '}
+              {formatNumber(GUIDED_LIMITS.apps)} applications.
+            </Text>
+          )}
+          <ImportDialog open={importing} onClose={() => setImporting(false)} />
         </>
       )}
-      {fromCloudFoundry && (
-        <ImportDialog
-          open={importing}
-          onClose={() => setImporting(false)}
-          onUse={(imported, services) => {
-            answer({
-              apps: imported,
-              // Added to the services already known, never replacing them.
-              services: BACKING_SERVICES.map(({ id }) => id).filter(
-                (id) => answers.services.includes(id) || services.includes(id),
-              ),
-            });
-            setImporting(false);
-          }}
-        />
+      {(answers.dataGib > 0 || answers.sizing === 'total') && (
+        <Field
+          className="guided-field"
+          label="Unassigned Storage"
+          htmlFor="guided-data"
+          note="This volume came from the shared estimate. Set it to 0 to remove it."
+        >
+          <NumberInput
+            id="guided-data"
+            value={answers.dataGib}
+            setValue={(dataGib) => answer({ dataGib })}
+            min={GUIDED_LIMITS.dataGib.min}
+            max={GUIDED_LIMITS.dataGib.max}
+            step={config.Storage.Step}
+            snapStep={GUIDED_LIMITS.dataGib.step}
+            unit="GiB"
+          />
+        </Field>
       )}
     </>
   );
@@ -300,24 +361,19 @@ function Applications({ answers, answer }: SectionProps) {
 function BusyTimes({ answers, answer }: SectionProps) {
   const plan = useAtomValue(guidedPlanAtom);
   const steady = answers.peakFactor === 1;
+  const hours = useAtomValue(timeConsumptionState);
+  const busyHours = hoursAtMax(hours, answers.loadPercent);
 
-  // The follow-up question appears below the fold on a short screen: bring it
-  // into view when a choice makes it appear.
-  const wasSteady = useRef(steady);
-  useEffect(() => {
-    let frame = 0;
-    if (wasSteady.current && !steady) {
-      // After the field is laid out, or its height is not known yet.
-      frame = requestAnimationFrame(() => scrollToElement('guided-peak'));
-    }
-    wasSteady.current = steady;
-    return () => cancelAnimationFrame(frame);
-  }, [steady]);
+  const demand = workloadDemand(answers);
+  const peakLabel = PEAK_OPTIONS.find(
+    ({ factor }) => factor === answers.peakFactor,
+  )?.summary;
+  const peak = plan ? guidedPeakNodes(answers, plan) : 0;
 
   return (
     <>
       <Text className="guided-help">
-        How does the load of your applications change over a month?
+        When do your applications need more capacity in a typical week?
       </Text>
       <GuidedChoice
         label="Load"
@@ -331,30 +387,16 @@ function BusyTimes({ answers, answer }: SectionProps) {
       />
       {!steady && (
         <div id="guided-peak" className="guided-field">
-          <Field label={PEAK_LABEL}>
-            <GuidedChoice
-              label={PEAK_LABEL}
-              options={PEAK_FACTORS.map((factor) => ({
-                value: String(factor),
-                label: `${formatNumber(factor, 1)}×`,
-              }))}
-              value={String(answers.peakFactor)}
-              onChange={(value) => answer({ peakFactor: Number(value) })}
-            />
-          </Field>
-          {plan && fitsWithoutScaling(answers, plan) && (
-            <MessageStrip design="Information" hideCloseButton>
-              {plan.nodes === 1
-                ? 'Your machine already has room for this peak, so the cluster keeps one size.'
-                : `Your ${plan.nodes} machines already have room for this peak, so the cluster keeps one size.`}
-            </MessageStrip>
-          )}
-          {plan && !fitsWithoutScaling(answers, plan) && (
-            <Text className="guided-help">
-              Kyma adds machines when load grows and removes them afterwards:
-              from {plan.nodes} to {guidedPeakNodes(answers, plan)} here. You
-              pay for the added ones only while they run.
-            </Text>
+          {plan?.fits && (
+            <p className="guided-help" aria-live="polite">
+              {answers.sizing === 'apps' &&
+                `We assume ${peakLabel}, going from ${formatNumber(demand.normal)} to ${plural(demand.peak, 'running instance')}. `}
+              {!plan.peak.fits
+                ? `Demand exceeds the limit of ${plural(peak, 'node')} for this pool. The price covers only the available capacity.`
+                : peak === plan.nodes
+                  ? `Your ${plural(plan.nodes, 'node')} have enough room, so the price stays the same.`
+                  : `${answers.priority === 'resilience' ? 'The application pool' : 'The cluster'} scales from ${formatNumber(plan.nodes)} to ${plural(peak, 'node')} for about ${formatNumber(busyHours, 1)} of your ${plural(hours, 'hour')}. You pay for the extra nodes only while they run.`}
+            </p>
           )}
         </div>
       )}
@@ -362,20 +404,18 @@ function BusyTimes({ answers, answer }: SectionProps) {
   );
 }
 
-function DataAndModules({ answers, answer }: SectionProps) {
+function Modules({ answers, answer }: SectionProps) {
   const tiers = useAtomValue(redisTierOptionsAtom);
-  // Segments do not fit a phone: a select and two radio buttons do.
   const phone = useMediaQuery('(max-width: 600px)');
-  const customData = !DATA_CHOICES_GIB.includes(answers.dataGib);
   const plan = useAtomValue(guidedPlanAtom);
-  const nodes = plan?.nodes ?? config.nodeConfig.AutoScalerMin.Min;
+  const nodes =
+    (plan?.nodes ?? config.nodeConfig.AutoScalerMin.Min) +
+    (answers.priority === 'resilience'
+      ? config.nodeConfig.AutoScalerMin.Min
+      : 0);
   const saved =
     clusterReservedGib(nodes, 'default') - clusterReservedGib(nodes, 'minimal');
 
-  const selectData = (value: string) => {
-    const changes = dataChange(customData, value);
-    if (changes) answer(changes);
-  };
   const selectModules = (value: string) => {
     const changes = modulesChange(value);
     if (changes) answer(changes);
@@ -383,45 +423,19 @@ function DataAndModules({ answers, answer }: SectionProps) {
 
   return (
     <>
-      <div className="guided-field">
-        <Field label={DATA_LABEL}>
-          {phone ? (
-            <Select
-              className="guided-select"
-              accessibleName={DATA_LABEL}
-              options={DATA_OPTIONS}
-              value={customData ? 'other' : String(answers.dataGib)}
-              onChange={selectData}
-            />
-          ) : (
-            <GuidedChoice
-              label={DATA_LABEL}
-              options={DATA_OPTIONS}
-              value={customData ? 'other' : String(answers.dataGib)}
-              onChange={selectData}
-            />
-          )}
-        </Field>
-        {customData && (
-          <NumberInput
-            id="guided-data"
-            value={answers.dataGib}
-            setValue={(dataGib) => answer({ dataGib })}
-            min={GUIDED_LIMITS.dataGib.min}
-            max={GUIDED_LIMITS.dataGib.max}
-            step={config.Storage.Step}
-            snapStep={GUIDED_LIMITS.dataGib.step}
-            unit="GiB"
-            accessibleName="Custom application data in GiB"
+      {answers.peakFactor > 1 && (
+        <Field label={PEAK_LABEL}>
+          <GuidedChoice
+            label={PEAK_LABEL}
+            options={PEAK_OPTIONS.map(({ factor, label }) => ({
+              value: String(factor),
+              label,
+            }))}
+            value={String(answers.peakFactor)}
+            onChange={(value) => answer({ peakFactor: Number(value) })}
           />
-        )}
-        <Text className="guided-help">
-          Only volumes your applications mount.{' '}
-          {answers.dataGib > 0 &&
-            `Billed in blocks of ${config.Storage.Step} GiB, on top of the ${CLUSTER_DATA_GIB} GiB the cluster keeps for itself at no cost.`}
-        </Text>
-      </div>
-
+        </Field>
+      )}
       <Field label={MODULE_LABEL} className="guided-field">
         <GuidedChoice
           label={MODULE_LABEL}
@@ -433,7 +447,9 @@ function DataAndModules({ answers, answer }: SectionProps) {
         <Text className="guided-help">
           {answers.modules === 'default'
             ? 'Istio, API Gateway and SAP BTP Operator. Istio also runs on every machine.'
-            : `Without Istio and API Gateway the cluster keeps about ${formatNumber(saved, 2)} GiB more for your applications, but they cannot be exposed with API Rules.`}
+            : `Without Istio and API Gateway the cluster keeps about ${formatNumber(saved, 2)} GiB more for your applications, but they cannot be exposed with API Rules.`}{' '}
+          Changing your priority restores its module settings.{' '}
+          <HelpLink docKey="module-sizing">Module Sizing</HelpLink>
         </Text>
       </Field>
       <Field
@@ -464,27 +480,40 @@ function DataAndModules({ answers, answer }: SectionProps) {
   );
 }
 
-const sections = [
-  { id: 'guided-applications', title: 'Applications', Fields: Applications },
-  { id: 'guided-busy-times', title: 'Busy Times', Fields: BusyTimes },
-  {
-    id: 'guided-data-and-modules',
-    title: 'Data and Modules',
-    Fields: DataAndModules,
-  },
-];
-
 export default function GuidedForm({ answers }: { answers: GuidedAnswers }) {
   const setAnswers = useSetAtom(guidedAnswersAtom);
   const answer = (changes: Partial<GuidedAnswers>) =>
     setAnswers({ ...answers, ...changes });
 
-  return sections.map(({ id, title, Fields }) => (
-    <section key={id} aria-labelledby={id} className="guided-fields">
-      <Title id={id} level="H2" size="H4">
-        {title}
-      </Title>
-      <Fields answers={answers} answer={answer} />
-    </section>
-  ));
+  return (
+    <>
+      <section aria-labelledby="guided-applications" className="guided-fields">
+        <Title id="guided-applications" level="H2" size="H4">
+          Applications
+        </Title>
+        <Applications answers={answers} answer={answer} />
+      </section>
+      {answers.sizing === 'apps' && (
+        <section aria-labelledby="guided-priority" className="guided-fields">
+          <Title id="guided-priority" level="H2" size="H4">
+            What Matters Most?
+          </Title>
+          <SizingPriority
+            onChange={(priority) => setAnswers(withPriority(answers, priority))}
+          />
+        </section>
+      )}
+      <section aria-labelledby="guided-busy-times" className="guided-fields">
+        <Title id="guided-busy-times" level="H2" size="H4">
+          Busy Times
+        </Title>
+        <BusyTimes answers={answers} answer={answer} />
+      </section>
+      <Disclosure title="Optional Settings" className="guided-options">
+        <div className="kpc-stack">
+          <Modules answers={answers} answer={answer} />
+        </div>
+      </Disclosure>
+    </>
+  );
 }

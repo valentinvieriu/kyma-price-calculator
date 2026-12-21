@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vite-plus/test';
 import config from '../../config.json';
 import {
   allocatableGib,
+  appInstances,
+  zoneForNode,
   Instance,
   KYMA_APP,
   clusterBandGib,
@@ -30,6 +32,36 @@ const shape = ({
   nodes: number;
   vmSize: { memoryGib: number };
 }) => `${nodes} × ${vmSize.memoryGib} GiB`;
+
+test('CPU limits constrain both initial packing and peak nodes independently of memory', () => {
+  const small = appInstances(0, 0.5, 3, false, 0.25);
+  const busy = appInstances(0, 0.5, 3, false, 1);
+  const big = appInstances(0, 0.5, 1, false, 2);
+  expect(planForInstances(small).vmSize.vcpus).toBe(2);
+  expect(peakMachines(small, planForInstances(small), 2)).toBe(3);
+  expect(peakMachines(busy, planForInstances(busy), 2)).toBe(6);
+  expect(planForInstances(big).vmSize.vcpus).toBe(4);
+  expect(planForInstances(busy, 'default', 'workload').servicesGib).toBe(0);
+});
+
+test('places one copy of each protected app in every zone before packing extras', () => {
+  const protectedApps = [
+    ...appInstances(0, 4, 1, true),
+    ...appInstances(1, 1, 6, true),
+  ];
+  const cluster = planForInstances(protectedApps);
+  expect(cluster.fits).toBe(true);
+  expect(cluster.usedGib).toBe(18);
+  for (const app of [0, 1]) {
+    const zones = cluster.machines.flatMap(({ parts }, index) =>
+      parts.some((part) => part.app === app) ? [zoneForNode(index)] : [],
+    );
+    expect(new Set(zones)).toEqual(new Set([0, 1, 2]));
+  }
+  expect(peakMachines(protectedApps, cluster, 3)).toBeGreaterThan(
+    cluster.nodes,
+  );
+});
 
 describe('reserved memory', () => {
   test('is the same on every machine: kubelet, eviction, agents, Istio CNI', () => {

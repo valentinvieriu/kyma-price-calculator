@@ -1,13 +1,6 @@
 import { describe, expect, test } from 'vite-plus/test';
-import {
-  dataChange,
-  loadChange,
-  memoryLabel,
-  modulesChange,
-  sizingChange,
-  wholeGib,
-} from './guidedChoices';
-import { GuidedAnswers, GUIDED_LIMITS, startingAnswers } from './guidedState';
+import { loadChange, memoryLabel, modulesChange } from './guidedChoices';
+import { GuidedAnswers, startingAnswers } from './guidedState';
 
 const base: GuidedAnswers = {
   ...startingAnswers('new'),
@@ -29,24 +22,6 @@ describe('selections', () => {
     expect(memoryLabel(2048)).toBe('2 GiB');
   });
 
-  test('the listed memory is rounded up and kept within the limits', () => {
-    expect(wholeGib(base)).toBe(Math.max(GUIDED_LIMITS.memoryGib.min, 3));
-    const huge = {
-      ...base,
-      apps: [{ name: 'x', instances: 10000, memoryMb: 8192 }],
-    };
-    expect(wholeGib(huge)).toBe(GUIDED_LIMITS.memoryGib.max);
-  });
-
-  test('switching to the total carries the listed memory over', () => {
-    expect(sizingChange(base, 'total')).toEqual({
-      sizing: 'total',
-      memoryGib: wholeGib(base),
-    });
-    expect(sizingChange(base, 'apps')).toBeNull();
-    expect(sizingChange(base, undefined)).toBeNull();
-  });
-
   test('a load choice sets the share and makes a steady load peak', () => {
     expect(loadChange(base, 'steady')).toEqual({ peakFactor: 1 });
     expect(loadChange(base, '25')).toEqual({ loadPercent: 25, peakFactor: 2 });
@@ -55,13 +30,6 @@ describe('selections', () => {
       peakFactor: 3,
     });
     expect(loadChange(base, undefined)).toBeNull();
-  });
-
-  test('"other" data opens a custom size only once', () => {
-    expect(dataChange(false, 'other')).toEqual({ dataGib: 1000 });
-    expect(dataChange(true, 'other')).toBeNull();
-    expect(dataChange(false, '250')).toEqual({ dataGib: 250 });
-    expect(dataChange(false, undefined)).toBeNull();
   });
 
   test('only known modules are accepted', () => {

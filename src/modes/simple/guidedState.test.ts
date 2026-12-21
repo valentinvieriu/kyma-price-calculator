@@ -10,10 +10,14 @@ import {
   machineSetupsAtom,
   totalCostsAtom,
 } from '../../state/costState';
+import { encodeJson } from '../../utils/base64url';
 import { provisionParameters } from '../../state/nodes/poolParameters';
 import { guidedModulesAtom } from '../../state/nodes/provisioningState';
 import {
   backingServicesNote,
+  workloadDemand,
+  readGuidedLink,
+  withPriority,
   decodeAnswers,
   encodeAnswers,
   fitsWithoutScaling,
@@ -126,6 +130,83 @@ describe('guidedSnapshot', () => {
   });
 });
 
+describe('storage and resilience', () => {
+  const small: GuidedAnswers = {
+    ...startingAnswers(),
+    apps: [
+      { name: 'web', instances: 1, memoryMb: 512, volumeGib: 16 },
+      { name: 'worker', instances: 4, memoryMb: 1024, volumeGib: 16 },
+    ],
+    loadPercent: 12,
+    peakFactor: 1.5,
+  };
+  test('rounds each application separately and keeps the unassigned volume first', () => {
+    store.set(guidedAnswersAtom, small);
+    expect(store.get(configSnapshotAtom).storage.volumes).toEqual([16, 16]);
+    expect(store.get(totalCostsAtom).CU).toBeCloseTo(806.4);
+    expect(guidedSnapshot({ ...small, dataGib: 33 }).storage.volumes).toEqual([
+      33, 16, 16,
+    ]);
+    expect(
+      guidedSnapshot({ ...small, apps: small.apps.slice(1) }).storage.volumes,
+    ).toEqual([16]);
+  });
+
+  test('keeps the fixed base and sets HA explicitly on a separate application pool', () => {
+    const spread = withPriority(startingAnswers(), 'resilience');
+    store.set(guidedAnswersAtom, spread);
+    expect(store.get(guidedInSyncAtom)).toBe(true);
+    expect(store.get(configSnapshotAtom).pools).toMatchObject([
+      { nodes: 3, maxNodes: 3, autoscaling: false },
+      { nodes: 3, maxNodes: 3, haZones: true },
+    ]);
+    expect(store.get(totalCostsAtom).CU).toBeCloseTo(1555.2);
+    const result = provisionParameters(store.get(machineSetupsAtom), {
+      plan: 'aws',
+      region: 'eu-central-1',
+      name: 'example',
+      modules: store.get(guidedModulesAtom),
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      parameters: {
+        autoScalerMin: 3,
+        autoScalerMax: 3,
+        additionalWorkerNodePools: [
+          { haZones: true, autoScalerMin: 3, autoScalerMax: 3 },
+        ],
+      },
+    });
+    store.set(guidedAnswersAtom, withPriority(spread, 'cost'));
+    expect(store.get(configSnapshotAtom).pools).toHaveLength(1);
+    expect(store.get(totalCostsAtom).CU).toBeCloseTo(777.6);
+  });
+
+  test('the HA pool shares the 300-node limit with the three base nodes even at peak', () => {
+    const oversizedPeak: GuidedAnswers = {
+      ...withPriority(startingAnswers(), 'resilience'),
+      apps: [{ name: 'large', instances: 100, vcpus: 32, memoryMb: 1024 }],
+      loadPercent: 30,
+      peakFactor: 3,
+    };
+    expect(guidedPlan(oversizedPeak).peak).toEqual({ nodes: 297, fits: false });
+    expect(
+      guidedSnapshot(oversizedPeak).pools.map((pool) => pool.maxNodes),
+    ).toEqual([3, 297]);
+  });
+
+  test('raises low copy counts before scaling and never multiplies storage', () => {
+    const spread = withPriority(small, 'resilience');
+    expect(workloadDemand(small)).toMatchObject({ normal: 5, peak: 8 });
+    expect(workloadDemand(spread)).toMatchObject({ normal: 7, peak: 11 });
+    expect(spread.modules).toBe('default');
+    expect(guidedPlan(spread).usedGib).toBe(5.5);
+    expect(guidedSnapshot(spread).storage.volumes).toEqual([16, 16]);
+    expect(decodeAnswers(encodeAnswers(spread))).toEqual(spread);
+    expect(withPriority(spread, 'cost')).toEqual(small);
+  });
+});
+
 describe('guidedAnswersAtom', () => {
   test('shared pricing survives sizing changes without a cluster drift warning', () => {
     const pricing = { hoursPerMonth: 168, conversionRate: 0.8 };
@@ -200,8 +281,8 @@ describe('sizing from the answers', () => {
     expect(plan.usedGib).toBe(12);
   });
 
-  test('carries a listed total over in whole GiB', () => {
-    expect(totalMemoryGib(startingAnswers('new'))).toBe(5);
+  test('adds the requests of the starting applications', () => {
+    expect(totalMemoryGib(startingAnswers('new'))).toBe(2.5);
   });
 
   test('says when the instances do not fit', () => {
@@ -219,8 +300,9 @@ describe('sizing from the answers', () => {
 });
 
 describe('Kyma modules', () => {
-  test('default to Istio, API Gateway and the SAP BTP Operator', () => {
-    expect(startingAnswers('new').modules).toBe('default');
+  test('use the operator alone for new cost plans and keep legacy defaults', () => {
+    expect(startingAnswers().modules).toBe('minimal');
+    expect(sanitizeAnswers({})?.modules).toBe('default');
   });
 
   test('the operator alone keeps more room, and can need fewer machines', () => {
@@ -228,6 +310,7 @@ describe('Kyma modules', () => {
     // Istio, 4.83 with it.
     const three: GuidedAnswers = {
       ...startingAnswers('new'),
+      modules: 'default',
       apps: [{ name: 'big', instances: 3, memoryMb: 5632 }],
     };
 
@@ -239,7 +322,7 @@ describe('Kyma modules', () => {
 
   test('also size the total path and the busy-time maximum', () => {
     const total: GuidedAnswers = {
-      ...startingAnswers('new'),
+      ...startingAnswers('cloud-foundry'),
       sizing: 'total',
       memoryGib: 20,
       peakFactor: 2,
@@ -305,6 +388,44 @@ describe('answers in a link', () => {
     expect(decodeAnswers(encodeAnswers(old as GuidedAnswers))).toEqual(answers);
   });
 
+  test.each([
+    [{ v: 3 }, 'version'],
+    [{ v: 1, apps: [{ volumeGib: 1 }] }, 'version 2'],
+    [{ apps: [{ volumeGib: -1 }] }, 'Storage'],
+    [{ apps: [{ volumeGib: 0.5 }] }, 'Storage'],
+    [{ apps: [{ volumeGib: GUIDED_LIMITS.volumeGib.max + 1 }] }, 'Storage'],
+    [{ apps: [{ volumeGib: 1 }], sizing: 'total' }, 'application list'],
+    [
+      {
+        apps: Array.from({ length: GUIDED_LIMITS.volumes }, () => ({
+          volumeGib: 1,
+        })),
+        dataGib: 20,
+      },
+      'persistent volumes',
+    ],
+    [{ apps: [{ instances: 0 }] }, 'instances'],
+    [{ apps: [{ vcpus: -1 }] }, 'CPU'],
+    [{ apps: [{ instances: { toString: 0 } }] }, 'instances'],
+    [{ apps: [{ memoryMb: 99 }] }, 'memory'],
+    [{ apps: [null] }, 'applications'],
+    [{ priority: 'unknown' }, 'resilience'],
+    [{ priority: 'resilience', sizing: 'total' }, 'application list'],
+    [{ modules: 'everything' }, 'modules'],
+    [{ peakFactor: 3, loadPercent: 0 }, 'peakFactor'],
+    [{ loadPercent: 25 }, 'loadPercent'],
+    [{ services: ['hana', 'hana'] }, 'backing service'],
+    [{ redisTier: 'invalid' }, 'redisTier'],
+    [{ dataGib: -1 }, 'dataGib'],
+  ] as const)(
+    'reject invalid Guided answers %j with a reason',
+    (fields, reason) => {
+      expect(readGuidedLink(encodeJson({ v: 2, ...fields }))).toEqual({
+        answers: null,
+        error: expect.stringContaining(reason),
+      });
+    },
+  );
   test('treat peaks at no load as steady', () => {
     const base = { ...answers, loadPercent: 0, peakFactor: 2 };
     expect(sanitizeAnswers(base)?.peakFactor).toBe(1);
@@ -347,7 +468,8 @@ describe('answers in a link', () => {
       redisTier: 'None',
     });
     expect(sanitizeAnswers({})).toEqual({
-      ...startingAnswers('new'),
+      ...startingAnswers('cloud-foundry'),
+      origin: 'new',
       apps: [],
     });
   });

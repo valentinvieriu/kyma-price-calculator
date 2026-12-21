@@ -18,6 +18,7 @@ import { syncConfigWithUrl } from '../../state/urlSync';
 import { allow, pageAgent } from '../../ui/agent/policy';
 import ExplainMode from './ExplainMode';
 import ExamplesPage from './examples/ExamplesPage';
+import { MIGRATION_SAMPLES } from '../simple/migrationSamples';
 import { exampleById, EXAMPLES } from './examples/examples';
 import { exampleHash } from './examples/links';
 
@@ -140,10 +141,19 @@ test('Examples keeps the draft private when an agent opens a scenario and the us
   const draft = payload('usage');
   const scenarios = agent.snapshot();
   expect(scenarios.map(({ label }) => label)).toEqual(
-    EXAMPLES.map(({ title }) => `Open example ${title}`),
+    [...MIGRATION_SAMPLES, ...EXAMPLES].map(
+      ({ title }) => `Open example ${title}`,
+    ),
   );
   const result = await agent.act({
-    steps: [{ ref: scenarios[0].ref, action: 'press' }],
+    steps: [
+      {
+        ref: scenarios.find(
+          (entry) => entry.label === `Open example ${EXAMPLES[0].title}`,
+        )!.ref,
+        action: 'press',
+      },
+    ],
   });
   expect(result.ok).toBe(true);
   expect(window.location.hash).toBe(exampleHash(EXAMPLES[0]));

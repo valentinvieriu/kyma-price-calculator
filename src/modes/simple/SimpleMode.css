@@ -17,25 +17,64 @@
   background: var(--dot-color);
 }
 
-/* Cloud Foundry import, above the list it fills. */
+.guided-import-dialog:not([stretch]) {
+  width: min(43rem, 94vw);
+}
 .guided-import-body {
   display: flex;
   flex-direction: column;
   gap: var(--ds-space-3);
 }
 
-.guided-import-text {
-  width: 100%;
+.guided-import-source {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ds-gap-inline);
 }
 
-.guided-import-text::part(textarea) {
-  font-family: var(--ds-font-mono);
+.guided-import-text {
+  width: 100%;
+  min-width: 0;
+}
+
+.guided-import-preview {
+  display: grid;
+  gap: var(--ds-gap-inline);
+  border-top: 1px solid var(--ds-rule-group);
+  padding-top: var(--ds-space-4);
+}
+
+.guided-import-summary,
+.guided-import-preview li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1) var(--ds-gap-inline);
+  overflow-wrap: anywhere;
+}
+
+.guided-import-preview ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guided-import-preview li {
+  padding-block: var(--ds-space-2);
+  border-bottom: 1px solid var(--ds-rule);
+}
+
+.guided-import-notice,
+.guided-import-summary span,
+.guided-import-preview li span + span {
+  color: var(--ds-text-muted);
   font-size: var(--ds-size-small);
 }
 
-.guided-import-found {
-  margin: 0;
-  font-family: var(--ds-font-bold);
+@media (max-width: 600px) {
+  .guided-import-prompts > span {
+    flex-basis: 100%;
+  }
 }
 
 /* ---- The estimate ---- */
@@ -55,6 +94,38 @@
   color: var(--ds-text-muted);
   font-size: var(--ds-size-small);
   line-height: 1.5;
+}
+
+.guided-resources {
+  display: grid;
+  gap: var(--ds-space-2);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.guided-resource-label {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1);
+  color: var(--ds-text);
+  font-size: var(--ds-size-body);
+}
+
+.guided-resources .kpc-comparison-track,
+.guided-resources .kpc-comparison-track > span {
+  height: var(--ds-space-2);
+}
+
+.guided-base {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  background: var(--ds-selected);
+  border-radius: var(--kpc-inner-radius);
+  padding: var(--ds-space-3);
 }
 
 .guided-estimate-cluster {
@@ -99,12 +170,21 @@
 
 .guided-split-lines dt {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--ds-gap-inline);
+}
+
+.guided-split-lines .guided-dot {
+  margin-block-start: var(--ds-space-1);
+}
+
+.guided-split-lines .guided-estimate-note {
+  display: block;
 }
 
 .guided-split-lines dd {
   margin: 0;
+  white-space: nowrap;
   font-family: var(--ds-font-bold);
 }
 
@@ -192,12 +272,93 @@
   align-self: stretch;
 }
 
-.guided-table-toolbar {
-  padding-block: var(--ds-space-2);
+.guided-table,
+.guided-fields {
+  container-type: inline-size;
 }
 
-.guided-table-title {
+.guided-table-toolbar {
+  padding-block-end: var(--ds-space-2);
+}
+
+.guided-table-summary {
   margin-inline-end: auto;
+  color: var(--ds-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.guided-priorities {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-self: stretch;
+  gap: var(--ds-space-3);
+}
+
+.guided-priorities > div {
+  display: flex;
+  align-items: flex-start;
+  padding: var(--ds-space-1);
+  border: 1px solid var(--ds-rule-group);
+  border-radius: var(--kpc-inner-radius);
+}
+
+.guided-priorities > div:hover {
+  background: var(--ds-hover);
+}
+
+.guided-priorities > div:has(ui5-radio-button[checked]) {
+  background: var(--ds-selected);
+  border-color: var(--ds-selected-border);
+}
+
+.guided-priority {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--ds-space-3) var(--ds-space-3) var(--ds-space-3)
+    var(--ds-space-1);
+  gap: var(--ds-space-1);
+  line-height: 1.4;
+  color: var(--ds-text-muted);
+}
+
+.guided-priority strong {
+  color: var(--ds-text);
+  font: var(--ds-size-large) / 1.25 var(--ds-font-bold);
+}
+
+.guided-priorities ui5-label {
+  align-self: stretch;
+}
+
+.guided-priority-size {
+  margin-block-start: auto;
+  padding-block-start: var(--ds-space-2);
+}
+
+@container (width < 31rem) {
+  .guided-priorities {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (width >= 42rem) {
+  .guided-fields .guided-list-choice {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ds-space-1) var(--ds-space-3);
+  }
+}
+
+@container (width < 39rem) {
+  .guided-table-summary {
+    flex-basis: 100%;
+  }
+}
+
+.guided-app-identity {
+  width: 100%;
+  min-width: 0;
 }
 
 .guided-app-name-cell {
@@ -212,15 +373,18 @@
   min-width: 0;
 }
 
-.guided-app-memory,
+.guided-planned {
+  display: block;
+  margin-inline-start: calc(0.75rem + var(--ds-gap-inline));
+  font-size: var(--ds-size-small);
+  color: var(--ds-text-muted);
+}
+
+.guided-app-size,
 .guided-table .number-input,
 .guided-table .number-input ui5-step-input {
   width: 100%;
   min-width: 0;
-}
-
-.guided-app-total {
-  font-variant-numeric: tabular-nums;
 }
 
 .guided-select {
@@ -255,16 +419,29 @@
   border-radius: var(--ds-radius-control);
 }
 
-.guided-list-choice ui5-label {
+.guided-list-choice ui5-label,
+.guided-priorities ui5-label {
   flex: 1;
   min-width: 0;
+  line-height: 0;
   color: var(--ds-text);
   cursor: pointer;
 }
 
 .guided-choice-label {
-  display: block;
-  padding: var(--ds-space-3);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(6rem, 24%, 9rem);
+  gap: var(--ds-space-3);
+  align-items: center;
+  padding: var(--ds-space-2) var(--ds-space-3) var(--ds-space-2)
+    var(--ds-space-1);
+  font-family: var(--ds-font-bold);
+  line-height: 1.5;
+}
+
+.guided-choice-label .kpc-line-micro-chart,
+.guided-choice-label .guided-help {
+  font-family: var(--ds-font);
 }
 
 .guided-list-choice > div:hover {

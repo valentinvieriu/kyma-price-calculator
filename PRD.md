@@ -63,7 +63,7 @@ mindmap
 
 ```mermaid
 flowchart LR
-    Landing([Home]) -- "Cloud Foundry or new workload" --> Guided["Guided<br/>#mode=simple"]
+    Landing([Home]) -- "Open Guided" --> Guided["Guided<br/>#mode=simple"]
     Landing -- "Open Advanced" --> Advanced["Advanced<br/>#mode=advanced"]
     Guided -. "Fine-Tune in Advanced" .-> Advanced
     Guided -- "Share link" --> Link[(URL hash)]
@@ -87,26 +87,29 @@ On supporting browsers, WebMCP exposes the visible controls and formatted answer
 
 ### Home
 
-The bare address asks **What Are You Starting With?** People who know their applications can choose **Migrate from Cloud Foundry** or **Plan a New Workload**. Both choices open the Guided form at **Applications**. People who know their cluster can use **Open Advanced** to go straight to node pools.
+The bare address asks **What Are You Starting With?** **Open Guided** leads directly to an application list. **Open Advanced** leads directly to node pools.
 
 The Kyma logo leads home. Browser Back restores the previous estimate. Bookmarks and shared estimates open their destination directly.
 
 ### 3.1 Guided
 
-The Guided form recommends a cluster and updates the price as people edit their applications. Each section has defaults and can be edited in any order. Direct Guided links without answers offer the workload choice before the form.
+Guided starts with two editable applications. Each section has defaults and can be edited in any order. The estimate updates as answers change. A configuration link without answers keeps its estimate until the user chooses to start with applications.
 
 ```mermaid
 flowchart LR
     G["Guided form"] --- A["Applications"]
     G --- B["Busy Times"]
-    G --- D["Data and Modules"]
+    G --- P["What Matters Most?"]
+    G --- D["Optional Settings"]
     G -- "Updates" --> R["Live estimate<br/>cluster layout,<br/>monthly cost and range,<br/>Why This Cluster"]
 ```
 
-- Sizing is memory-based on General Purpose machines (minimum 3 nodes), after per-node reserves (kubelet, eviction, Gardener daemons, Istio CNI) and per-cluster module overhead.
-- Autoscaler maximum follows the peak factor; storage is billed in 32 GiB blocks with one block free.
+- Enter CPU, memory and optional persistent storage per application. **Import** reads Cloud Foundry input and offers simulated suggestions for free text, a repository URL or a sample transcript. Review and accept before replacing applications. Back restores the previous estimate.
+- **Lower Cost** shares the base nodes and starts with the SAP BTP Operator alone. **Higher Resilience** separates the minimum Kyma base pool from a three-zone HA application pool. The estimator plans at least one replica in each zone. Placement and data replication require deployment configuration.
+- Compare both prices at the same hours and rate. Show estimated CPU and memory use, node placement, always-on and peak node costs, storage charges and exclusions.
+- Busy Times models peak demand automatically. Imported instance counts set each baseline. Advanced users can adjust peak demand and Kyma modules under **Optional Settings**. Each app's storage rounds independently to 32 GiB blocks.
 - **Fine-Tune in Advanced** at the end of the estimate opens the same configuration, running hours and price per CU. Back returns to the Guided estimate. Choose a different starting point from Home.
-- **Provision This Cluster** previews the recommended pool and module choice as [Kyma creation parameters](docs/provisioning.md). It stays hidden while the estimate differs from the Guided answers.
+- **Provision This Cluster** previews the recommended pools and module choice as [Kyma creation parameters](docs/provisioning.md). It stays hidden while the estimate differs from the Guided answers.
 
 Guided and Advanced share **Settings → Pricing**. The estimate shows running hours and price per CU with an **Edit Pricing** shortcut. The preview updates as inputs change. Both values travel with the estimate, survive edits to Guided answers and reset with the estimate. **Display** precision stays local to the browser.
 
@@ -143,7 +146,7 @@ Refuses links that are cut short, use unknown VM sizes, negative quantities, inv
 
 ### 3.4 Explain Examples (internal)
 
-The prototype includes **Explain Examples** in the Advanced Share menu (More Actions on phones). `#mode=explain-examples` provides scenario and refusal links for development, QA and demos. The link builder restores its tab-scoped draft on Back or reload when session storage is available.
+**Explain Examples** in the Advanced Share menu (More Actions on phones) opens `#mode=explain-examples`. The **Application Migrations in Guided** group opens realistic sample workloads in Guided. The other scenarios exercise the Explain parser and configuration editor. The link builder restores its tab-scoped draft on Back or reload when session storage is available.
 
 ## 4. Personas
 
@@ -166,8 +169,8 @@ quadrantChart
 
 | Persona                               | Who                                                   | Needs                                                         | Primary mode             |
 | ------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------- | ------------------------ |
-| **Cloud Foundry Migrator**            | Developer or ops lead running apps on SAP BTP CF      | "What will my current apps cost on Kyma?" from data they have | Guided (CF path, paste)  |
-| **New Project Lead**                  | Architect or tech lead planning a new workload        | A credible budget figure and range before anything exists     | Guided (new path)        |
+| **Cloud Foundry Migrator**            | Developer or ops lead running apps on SAP BTP CF      | "What will my current apps cost on Kyma?" from data they have | Guided (Import)          |
+| **New Project Lead**                  | Architect or tech lead planning a new workload        | A credible budget figure and range before anything exists     | Guided                   |
 | **Kyma Expert**                       | Platform engineer who thinks in pools and VM sizes    | Exact modelling of a known configuration; compare variants    | Advanced                 |
 | **Presales / Account Advisor**        | SAP sales, presales or partner                        | Fast, defensible quotes that a customer can open themselves   | Guided → Advanced, Share |
 | **Finance / Cost Owner**              | Controller, budget or subaccount owner                | Understand a bill and whether it is in the expected range     | Explain (bill)           |
@@ -183,13 +186,13 @@ journey
     title CF Migrator: from cf apps to a Kyma budget
     section Start
       Open calculator: 4: Migrator
-      Choose "Migrate from Cloud Foundry": 5: Migrator
+      Choose Open Guided and Import: 5: Migrator
     section Describe apps
       Paste output from Cloud Foundry: 5: Migrator
-      Review instances and memory: 4: Migrator
+      Review CPU, memory and storage: 4: Migrator
     section Busy times and data
-      Set peak factor and load: 3: Migrator
-      Add storage and modules: 3: Migrator
+      Compare Lower Cost and Higher Resilience: 5: Migrator
+      Choose when demand peaks: 4: Migrator
     section Result
       See cluster layout and range: 5: Migrator
       Read Why This Cluster: 4: Migrator
@@ -300,7 +303,7 @@ flowchart LR
 ## 8. Open Questions
 
 - Should Explain be reachable from the calculator (e.g. "Explain this estimate")?
-- Should Guided support non-memory sizing signals (CPU-bound apps, GPU)?
+- Should Guided support GPU workloads?
 - Is a side-by-side comparison of two configurations worth a mode of its own?
 - Which billing surface will generate `usage` links, and who owns that contract?
 - How to measure success without sending data to a server?

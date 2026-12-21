@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import './ComparisonBar.css';
 
 interface Props {
-  label: string;
+  label: ReactNode;
   value: number;
   max: number;
 }

@@ -1,8 +1,7 @@
 import config from '../../config.json';
 import { VMSize } from '../../state/nodes/machineSetupState';
 
-// The guided mode sizes one pool of General Purpose machines, the type every
-// base pool runs.
+// Use General Purpose machines for both shared and dedicated workloads.
 const sizes: VMSize[] = config.nodeConfig.MachineTypes[0].VMSizeOptions;
 const { Min: MIN_NODES, Max: MAX_NODES } = config.nodeConfig.AutoScalerMin;
 const MAX_PEAK_NODES = config.nodeConfig.AutoScalerMax.Max;
@@ -99,12 +98,39 @@ export const LARGEST_MACHINE_GIB = Math.max(
 );
 export const MAX_CLUSTER_MEMORY_GIB = MAX_NODES * LARGEST_MACHINE_GIB;
 
+// Illustrate Kyma's three-zone base pool within one supported region.
+export const ZONES = 3;
+export const zoneForNode = (index: number) => index % ZONES;
+export const plannedCopies = (requested: number, spread: boolean) =>
+  spread ? Math.max(ZONES, requested) : requested;
+export const copiesAtPeak = (copies: number, factor: number) =>
+  Math.ceil(copies * factor);
+
 // One running instance of an application.
 export interface Instance {
   // Index of the application in the list it came from; KYMA_APP for the
   // Kyma modules.
   app: number;
   gib: number;
+  zone?: number;
+  vcpus?: number;
+}
+
+// Reserve a copy in each zone before packing any additional copies.
+export function appInstances(
+  app: number,
+  gib: number,
+  count: number,
+  spread: boolean,
+  vcpus?: number,
+): Instance[] {
+  const length = plannedCopies(count, spread);
+  return Array.from({ length }, (_, i) => ({
+    app,
+    gib,
+    vcpus,
+    ...(spread && i < ZONES && { zone: i }),
+  }));
 }
 
 // The instances of one application that share a machine.
@@ -120,7 +146,15 @@ export interface Machine {
   parts: MachinePart[];
 }
 
+// A planning allowance for Kubernetes, system agents and variability.
+// This is an estimator assumption, independent of node prices.
+export const CPU_RESERVE_PERCENT = 20;
+export const availableCpu = (vcpus: number) =>
+  vcpus * (1 - CPU_RESERVE_PERCENT / 100);
+
 export interface ClusterPlan {
+  // Cluster-wide services are on the base pool even with a dedicated app pool.
+  servicesGib: number;
   vmSize: VMSize;
   nodes: number;
   // What the cluster provides and what the applications take of it.
@@ -143,18 +177,34 @@ const EPSILON = 1e-9;
 const price = ({ vmSize, nodes }: { vmSize: VMSize; nodes: number }) =>
   nodes * vmSize.computeUnits;
 
+// Rank requests by the resource that takes the larger share of a
+// General Purpose machine. Zone-bound instances get first choice.
+const gibPerCpu = sizes[0].memoryGib / sizes[0].vcpus;
+const footprint = (item: Instance) =>
+  Math.max(item.gib, (item.vcpus ?? 0) * gibPerCpu);
 const largestFirst = (instances: Instance[]) =>
-  instances.toSorted((a, b) => b.gib - a.gib);
+  instances.toSorted(
+    (a, b) =>
+      Number(a.zone === undefined) - Number(b.zone === undefined) ||
+      footprint(b) - footprint(a),
+  );
 
 // Each instance needs one node. Multiple instances can share a node.
 function packInstances(
   ordered: Instance[],
   free: number[],
+  cpuPerNode: number,
   placed?: Instance[][],
 ): boolean {
+  const cpu = Array<number>(free.length).fill(cpuPerNode);
   let fits = true;
   for (const instance of ordered) {
-    const index = free.findIndex((room) => room + EPSILON >= instance.gib);
+    const index = free.findIndex(
+      (room, node) =>
+        room + EPSILON >= instance.gib &&
+        cpu[node] + EPSILON >= (instance.vcpus ?? 0) &&
+        (instance.zone === undefined || zoneForNode(node) === instance.zone),
+    );
     if (index === -1) {
       // Only a partial illustration of the largest cluster needs to continue.
       if (!placed) return false;
@@ -162,6 +212,7 @@ function packInstances(
       continue;
     }
     free[index] -= instance.gib;
+    cpu[index] -= instance.vcpus ?? 0;
     placed?.[index].push(instance);
   }
   return fits;
@@ -178,11 +229,17 @@ function byApplication(instances: Instance[]): MachinePart[] {
   return [...apps.values()];
 }
 
-function layout(ordered: Instance[], nodes: number, room: number) {
+function layout(
+  ordered: Instance[],
+  nodes: number,
+  room: number,
+  cpuPerNode: number,
+) {
   // Keep each app together when the chosen nodes allow it. Otherwise
   // illustrate the same first fit that sized the cluster.
   const apps = byApplication(ordered);
   if (
+    !ordered.some(({ zone, vcpus }) => zone !== undefined || vcpus) &&
     apps.length <= nodes &&
     apps.every(({ gib, count }) => gib * count <= room + EPSILON)
   ) {
@@ -192,7 +249,12 @@ function layout(ordered: Instance[], nodes: number, room: number) {
     return { parts, fits: true };
   }
   const placed = Array.from({ length: nodes }, (): Instance[] => []);
-  const fits = packInstances(ordered, Array(nodes).fill(room), placed);
+  const fits = packInstances(
+    ordered,
+    Array(nodes).fill(room),
+    cpuPerNode,
+    placed,
+  );
   return { parts: placed.map(byApplication), fits };
 }
 
@@ -211,14 +273,21 @@ function plan(
   nodes: number,
   ordered: Instance[],
   modules: KymaModules,
+  servicesGib: number,
 ): ClusterPlan {
   const allocatable = allocatableGib(vmSize.memoryGib, modules);
-  const modulesGib = clusterBandGib(modules) / nodes;
-  const { parts, fits } = layout(ordered, nodes, allocatable - modulesGib);
+  const modulesGib = servicesGib / nodes;
+  const { parts, fits } = layout(
+    ordered,
+    nodes,
+    allocatable - modulesGib,
+    availableCpu(vmSize.vcpus),
+  );
   const appMemory = parts.map((items) =>
     items.reduce((sum, { count, gib }) => sum + count * gib, 0),
   );
   return {
+    servicesGib,
     vmSize,
     nodes,
     memoryGib: nodes * vmSize.memoryGib,
@@ -228,7 +297,9 @@ function plan(
     allocatableGib: allocatable,
     machines: parts.map((items, index) => ({
       usedGib: modulesGib + appMemory[index],
-      parts: [{ app: KYMA_APP, gib: modulesGib, count: 1 }, ...items],
+      parts: modulesGib
+        ? [{ app: KYMA_APP, gib: modulesGib, count: 1 }, ...items]
+        : items,
     })),
     fits,
   };
@@ -251,16 +322,28 @@ const cheaper = <T extends { vmSize: VMSize; nodes: number }>(
 export function planForInstances(
   instances: Instance[],
   modules: KymaModules = 'default',
+  pool: 'base' | 'workload' = 'base',
 ): ClusterPlan {
+  const servicesGib = pool === 'base' ? clusterBandGib(modules) : 0;
+  const limit = MAX_NODES - (pool === 'workload' ? MIN_NODES : 0);
   const ordered = largestFirst(instances);
   const largest = Math.max(0, ...ordered.map(({ gib }) => gib));
+  const required = ordered.reduce((sum, item) => sum + item.gib, 0);
 
+  const requestedCpu = ordered.reduce(
+    (sum, item) => sum + (item.vcpus ?? 0),
+    0,
+  );
   const candidates = sizes.flatMap((vmSize) => {
+    const cpu = availableCpu(vmSize.vcpus);
+    if (ordered.some((item) => (item.vcpus ?? 0) > cpu + EPSILON)) return [];
     const allocatable = allocatableGib(vmSize.memoryGib, modules);
-    for (let nodes = MIN_NODES; nodes <= MAX_NODES; nodes++) {
-      const room = allocatable - clusterBandGib(modules) / nodes;
-      if (room + EPSILON < largest) continue;
-      if (packInstances(ordered, Array(nodes).fill(room)))
+    for (let nodes = MIN_NODES; nodes <= limit; nodes++) {
+      if (cpu * nodes + EPSILON < requestedCpu) continue;
+      const room = allocatable - servicesGib / nodes;
+      if (room + EPSILON < largest || room * nodes + EPSILON < required)
+        continue;
+      if (packInstances(ordered, Array(nodes).fill(room), cpu))
         return [{ vmSize, nodes }];
     }
     return [];
@@ -269,11 +352,11 @@ export function planForInstances(
   // More than any cluster can hold: the largest one there is, as full as it
   // gets.
   if (candidates.length === 0) {
-    return plan(sizes[sizes.length - 1], MAX_NODES, ordered, modules);
+    return plan(sizes[sizes.length - 1], limit, ordered, modules, servicesGib);
   }
 
   const best = candidates.reduce(cheaper);
-  return plan(best.vmSize, best.nodes, ordered, modules);
+  return plan(best.vmSize, best.nodes, ordered, modules, servicesGib);
 }
 
 // The same instances with more of them at busy times: how many machines of
@@ -281,33 +364,46 @@ export function planForInstances(
 // count, so a cluster with room to spare does not grow at all. The Kyma
 // modules and cluster services stay on the base machines, as they are; machines the autoscaler adds
 // run applications only.
-export function peakMachines(
+export function peakCapacity(
   instances: Instance[],
   base: ClusterPlan,
   peakFactor: number,
   modules: KymaModules = 'default',
-): number {
-  const scaled = largestFirst(
-    byApplication(instances).flatMap(({ app, gib, count }) =>
-      Array.from({ length: Math.ceil(count * peakFactor) }, () => ({
-        app,
-        gib,
-      })),
-    ),
-  );
+) {
+  const scaled = largestFirst([
+    ...instances,
+    ...byApplication(instances).flatMap(({ app, gib, count }) => {
+      const vcpus = instances.find((item) => item.app === app)?.vcpus;
+      return Array.from(
+        { length: copiesAtPeak(count, peakFactor) - count },
+        () => ({ app, gib, vcpus }),
+      );
+    }),
+  ]);
   const allocatable = allocatableGib(base.vmSize.memoryGib, modules);
-  const baseRoom = allocatable - clusterBandGib(modules) / base.nodes;
-  let needed = MAX_PEAK_NODES;
-  for (let total = base.nodes; total <= MAX_PEAK_NODES; total++) {
+  const baseRoom = allocatable - base.servicesGib / base.nodes;
+  const cpu = availableCpu(base.vmSize.vcpus);
+  const requestedCpu = scaled.reduce((sum, item) => sum + (item.vcpus ?? 0), 0);
+  const required = scaled.reduce((sum, item) => sum + item.gib, 0);
+  // A separate pool has no cluster-wide services and shares the cluster
+  // limit with the fixed Kyma base nodes.
+  const limit = MAX_PEAK_NODES - (base.servicesGib === 0 ? MIN_NODES : 0);
+  for (let total = base.nodes; total <= limit; total++) {
+    if (
+      total * allocatable - base.servicesGib + EPSILON < required ||
+      total * cpu + EPSILON < requestedCpu
+    )
+      continue;
     const rooms = Array.from({ length: total }, (_, index) =>
       index < base.nodes ? baseRoom : allocatable,
     );
-    if (packInstances(scaled, rooms)) {
-      needed = total;
-      break;
-    }
+    if (packInstances(scaled, rooms, cpu)) return { nodes: total, fits: true };
   }
-  return Math.min(MAX_PEAK_NODES, Math.max(base.nodes, needed));
+  return { nodes: limit, fits: false };
+}
+
+export function peakMachines(...args: Parameters<typeof peakCapacity>): number {
+  return peakCapacity(...args).nodes;
 }
 
 // When only the total is known: memory that can be cut to fit any machine.
@@ -342,6 +438,7 @@ export function planForTotal(
   const appsEach = placedApps / best.nodes;
 
   return {
+    servicesGib: band,
     vmSize: best.vmSize,
     nodes: best.nodes,
     memoryGib: best.nodes * best.vmSize.memoryGib,
@@ -362,15 +459,16 @@ export function planForTotal(
 
 // For the total path: machines at busy times, from the total alone. The
 // modules total stays the same wherever they run.
-export function peakMachinesForTotal(
+export function peakCapacityForTotal(
   memoryGib: number,
   base: ClusterPlan,
   peakFactor: number,
   modules: KymaModules = 'default',
-): number {
+) {
   const needed = memoryGib * peakFactor + clusterBandGib(modules);
-  return Math.min(
-    MAX_PEAK_NODES,
-    Math.max(base.nodes, Math.ceil(needed / base.allocatableGib)),
-  );
+  const count = Math.max(base.nodes, Math.ceil(needed / base.allocatableGib));
+  return {
+    nodes: Math.min(MAX_PEAK_NODES, count),
+    fits: count <= MAX_PEAK_NODES,
+  };
 }

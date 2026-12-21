@@ -24,18 +24,15 @@ function weeklyProfile(
   peakDays: LoadProfile['peakDays'],
 ): LoadProfile {
   const peakHours = peakDays ? hoursAtMax(7 * 24, percent) / peakDays : 0;
-  const when =
-    peakDays === 5
-      ? 'a day on weekdays in a month'
-      : 'a day, every day of a month';
+  const when = peakDays === 5 ? 'each weekday' : 'every day';
   return {
     label,
     percent,
     peakDays,
     peakHours,
     description: peakDays
-      ? `About ${formatNumber(percent)} % of running hours at maximum, e.g. ${formatNumber(peakHours, 0)} hours ${when}`
-      : 'Stays at the minimum for all running hours',
+      ? `About ${formatNumber(peakHours, 0)} hours ${when} · ${formatNumber(percent)} % of running hours`
+      : 'The load stays the same all week.',
   };
 }
 

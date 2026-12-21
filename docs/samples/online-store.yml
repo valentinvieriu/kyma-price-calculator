@@ -1,0 +1,34 @@
+applications:
+  - name: storefront
+    instances: 4
+    memory: 512M
+  - name: catalog-api
+    instances: 4
+    memory: 2G
+    services:
+      - store-hana
+  - name: checkout-api
+    instances: 3
+    memory: 2G
+    services:
+      - store-hana
+      - orders-messaging
+  - name: inventory-sync
+    instances: 2
+    memory: 1G
+    no-route: true
+    services:
+      - orders-messaging
+  - name: order-worker
+    instances: 3
+    memory: 1G
+    no-route: true
+    services:
+      - orders-messaging
+      - store-hana
+  - name: search-indexer
+    instances: 1
+    memory: 4G
+    no-route: true
+    services:
+      - store-hana

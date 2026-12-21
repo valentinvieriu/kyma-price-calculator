@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/react/agent';
-import type { ListItemStandardDomRef } from '@ui5/webcomponents-react/ListItemStandard';
 import { createStore, Provider } from 'jotai';
 import { afterEach, expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { modeAtom } from '../../state/modeState';
@@ -30,43 +29,26 @@ afterEach(() => {
   history.replaceState(null, '', '/');
 });
 
-test('only the two Guided origins and Advanced are offered at Home', async () => {
+test('Home opens the application list in one history entry', async () => {
   const store = openHome();
-  const [choice, advanced] = agent.snapshot();
+  const [guided, advanced] = agent.snapshot();
   expect(agent.snapshot().map((item) => item.label)).toEqual([
-    'Starting point',
+    'Open Guided',
     'Open Advanced',
   ]);
-  expect(choice.items?.map((item) => item.value)).toEqual([
-    'cloud-foundry',
-    'new',
-  ]);
-  const select = (value: string) =>
-    agent.act({
-      steps: [{ ref: choice.ref, action: 'setValue', args: [value] }],
-    });
-  expect((await select('explain-examples')).ok).toBe(false);
-  expect(store.get(modeAtom)).toBe('home');
+  expect(screen.queryByText(/Cloud Foundry/)).toBeNull();
+  expect(guided.actions).toEqual(['press']);
   expect(advanced.actions).toEqual(['press']);
   const before = history.length;
-  expect((await select('cloud-foundry')).ok).toBe(true);
+  expect(
+    await agent.act({
+      steps: [{ ref: guided.ref, action: 'press', args: [] }],
+    }),
+  ).toMatchObject({ ok: true });
   expect(store.get(modeAtom)).toBe('simple');
-  expect(store.get(guidedAnswersAtom)).toEqual(
-    startingAnswers('cloud-foundry'),
-  );
+  expect(store.get(guidedAnswersAtom)).toEqual(startingAnswers('new'));
   expect(location.hash).toContain('#mode=simple&guide=');
   expect(history.length).toBe(before + 1);
-});
-
-test('Enter on a Guided row starts that workload', async () => {
-  const store = openHome();
-  const row = screen
-    .getByLabelText('Starting point')
-    .querySelector<ListItemStandardDomRef>('ui5-li[data-value="new"]')!;
-  await row.focus();
-  fireEvent.keyDown(row.getFocusDomRef()!, { key: 'Enter' });
-  expect(store.get(guidedAnswersAtom)).toEqual(startingAnswers('new'));
-  expect(store.get(modeAtom)).toBe('simple');
 });
 
 test('Open Advanced skips the questions', async () => {

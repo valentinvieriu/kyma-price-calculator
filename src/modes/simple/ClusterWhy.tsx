@@ -2,52 +2,52 @@ import Disclosure from '../../components/common/Disclosure';
 import config from '../../config.json';
 import { formatNumber, plural } from '../../utils/format';
 import {
-  ClusterPlan,
-  clusterBandGib,
-  KymaModules,
+  type ClusterPlan,
+  CPU_RESERVE_PERCENT,
+  type KymaModules,
   clusterReservedGib,
 } from '../../calculatorFunctions/sizing/planCluster';
 
-const MIN_MACHINES = config.nodeConfig.AutoScalerMin.Min;
+const MIN_NODES = config.nodeConfig.AutoScalerMin.Min;
+
 // The Istio sidecar proxy's request, per pod in an injected namespace.
 const SIDECAR_MIB = 192;
-const MIN_SIZE_GIB =
-  config.nodeConfig.MachineTypes[0].VMSizeOptions[0].memoryGib;
 
-// The rules behind the picture in plain words, with the numbers of this
-// cluster, so the sizing can be checked instead of trusted.
 export default function ClusterWhy({
   plan,
-  modules = 'default',
+  modules,
+  cpu,
 }: {
   plan: ClusterPlan;
-  modules?: KymaModules;
+  modules: KymaModules;
+  cpu: boolean;
 }) {
-  const size = plan.vmSize.memoryGib;
+  const dedicated = plan.servicesGib === 0;
   const istio = modules === 'default';
-
   return (
     <Disclosure className="cluster-why" title="Why This Cluster">
       <ul className="cluster-why-list">
         <li>
-          We size the cluster by memory with a minimum of {MIN_MACHINES} nodes.
-          Actual placement can vary with CPU requests and scheduling rules.
+          A node is a machine you pay for while it runs. Kyma needs at least{' '}
+          {plural(MIN_NODES, 'node')}.
+          {dedicated
+            ? ` These stay dedicated to Kyma. We allow about ${formatNumber(clusterReservedGib(MIN_NODES, modules), 2)} GiB for its services and system. The application pool starts with at least one node per zone.`
+            : ' Your apps share these nodes with Kyma.'}
         </li>
         <li>
-          On each {size} GiB node we allow {formatNumber(plan.reservedGib, 2)}{' '}
-          GiB for Kubernetes and the system{istio && ', including Istio CNI'}.
-          That leaves {formatNumber(plan.allocatableGib, 2)} GiB for pods.
+          {cpu &&
+            `We set aside ${formatNumber(CPU_RESERVE_PERCENT)}% of each node’s CPU as a planning allowance. `}
+          Each node keeps about {formatNumber(plan.reservedGib, 2)} GiB of
+          memory for the system{istio && ' and Istio networking'}.
+          {!dedicated &&
+            ` Kyma and cluster services use about ${formatNumber(plan.servicesGib, 2)} GiB across all nodes.`}
         </li>
         <li>
-          We allow about {formatNumber(clusterBandGib(modules), 2)} GiB for Kyma
-          modules and cluster services and divide it evenly across the{' '}
-          {plural(plan.nodes, 'node')}.
-        </li>
-        <li>
-          That is {formatNumber(clusterReservedGib(plan.nodes, modules), 2)} GiB
-          of {formatNumber(plan.memoryGib)} GiB for infrastructure. SAP
-          estimates about 40 % on its smallest cluster of {MIN_MACHINES} nodes
-          with {MIN_SIZE_GIB} GiB each.
+          We compare node sizes and counts at normal load.
+          {plan.fits
+            ? ` The lowest-cost fit we found for the apps is ${plural(plan.nodes, 'node')} with ${formatNumber(plan.vmSize.vcpus)} vCPU and ${formatNumber(plan.vmSize.memoryGib)} GiB each.`
+            : ' The requested workload exceeds the largest pool we can size.'}{' '}
+          Actual placement depends on scheduling rules.
         </li>
         {istio && (
           <li>
@@ -56,11 +56,6 @@ export default function ClusterWhy({
             excludes sidecars.
           </li>
         )}
-        <li>
-          {plan.fits
-            ? `The lowest-cost option we found is ${plural(plan.nodes, 'node')} with ${plan.vmSize.vcpus} vCPU and ${size} GiB each.`
-            : 'The requested workload exceeds the largest cluster we can size.'}
-        </li>
       </ul>
     </Disclosure>
   );

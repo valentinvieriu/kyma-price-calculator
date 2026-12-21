@@ -106,10 +106,6 @@ export function ApplicationIllustration() {
             className="home-code"
             d="m40 40-13 12 13 12m36-24 13 12-13 12m-12-29L52 69"
           />
-          <path
-            className="home-cloud"
-            d="M42 67a12 12 0 0 1-1-24 17 17 0 0 1 32 2 11 11 0 0 1 1 22Z"
-          />
           <path className="home-new" d="M42 52h32M58 36v32" />
         </g>
       </g>

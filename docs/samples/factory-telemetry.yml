@@ -1,0 +1,30 @@
+applications:
+  - name: device-ingest
+    instances: 6
+    memory: 2G
+    services:
+      - sensor-messaging
+  - name: event-filter
+    instances: 4
+    memory: 4G
+    no-route: true
+    services:
+      - sensor-messaging
+  - name: anomaly-detector
+    instances: 3
+    memory: 8G
+    no-route: true
+    services:
+      - sensor-messaging
+  - name: metrics-api
+    instances: 3
+    memory: 2G
+    services:
+      - metrics-postgresql
+  - name: archive-spool
+    instances: 1
+    memory: 2G
+    no-route: true
+    services:
+      - sensor-objectstore
+      - sensor-messaging

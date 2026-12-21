@@ -17,11 +17,12 @@ import {
 } from './modeState';
 import { buildHash, parseHash } from './urlState';
 import {
-  decodeAnswers,
   encodeAnswers,
   guidedAnswersAtom,
   guidedSnapshot,
+  readGuidedLink,
   restoreGuidedAnswersAtom,
+  startingAnswers,
 } from '../modes/simple/guidedState';
 import { scrollPageToTop } from '../utils/pageScroller';
 import { parseUsage, UsageStatementV1 } from '../modes/explain/usageStatement';
@@ -74,7 +75,12 @@ export function syncConfigWithUrl(store: Store) {
     const { mode, usage, config, guide } = parseHash(window.location.hash);
     const link = config ? readConfigLink(config) : null;
     const decoded = link?.snapshot;
-    const answers = mode === 'simple' && guide ? decodeAnswers(guide) : null;
+    const guided = mode === 'simple' && guide ? readGuidedLink(guide) : null;
+    // A configuration on its own has no applications we can infer.
+    const answers =
+      mode === 'simple' && !guide && !config
+        ? startingAnswers()
+        : (guided?.answers ?? null);
 
     // Whatever cannot be read is said, never silently replaced by defaults:
     // an explanation of the default cluster would pass for someone's bill.
@@ -96,9 +102,9 @@ export function syncConfigWithUrl(store: Store) {
     } else if (link?.error) {
       problem = 'invalid';
       details = [link.error];
-    } else if (guide && mode === 'simple' && !answers) {
+    } else if (guided?.error) {
       problem = 'invalid';
-      details = ['The answers in the link could not be read.'];
+      details = [guided.error];
     } else if (mode === 'explain' && !config) {
       problem = 'missing';
     }

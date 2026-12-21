@@ -35,7 +35,9 @@ Open the [local homepage](http://localhost:3000/). If you run multiple developme
 
 The calculator has three modes over one shared configuration. The mode and configuration live in the URL hash, so you can share an estimate without sending anything to a server.
 
-On the home page, choose **Migrate from Cloud Foundry** or **Plan a New Workload** to size a cluster from your applications. Guided keeps applications, busy times, data and modules on one page. Choose **Open Advanced** to configure node pools directly. In Guided, **Fine-Tune in Advanced** beside the live estimate opens the same cluster and pricing. Select the Kyma logo to return home.
+Choose **Open Guided** to start with CPU, memory and storage per application. Compare **Lower Cost** and **Higher Resilience**, then choose when your apps get busy. **Import** reads Cloud Foundry manifests and `cf apps` output. AI suggestions for descriptions, repository URLs and a sample voice transcript are simulated locally. The app uses no microphone or repository access.
+
+For a migration walkthrough, open **Advanced → Share → Explain Examples → Application Migrations in Guided** and choose **Open in Guided**. **Fine-Tune in Advanced** carries the calculated pools, storage and pricing into the configurator. Select the Kyma logo to return home.
 
 Open **Settings → Pricing** or select **Edit Pricing** beside an estimate to set running hours and the price per CU. Both values are included in shared links.
 

@@ -25,8 +25,8 @@ after(async () => {
 const preset = 'Running time presets';
 const baseMachine = 'Base Pool Machine';
 const load = 'Base Pool Estimated Load';
-// Guided puts the data on one volume; Advanced adds rows with Add.
 const storage = 'Persistent Volume 1 Size';
+const firstVolume = 'Storage for application 1 in GiB';
 
 async function calculator(t, mode = 'advanced') {
   const page = await browser.newPage({
@@ -41,7 +41,7 @@ async function calculator(t, mode = 'advanced') {
 
   async function discover(label = baseMachine) {
     await page
-      .getByRole(label === baseMachine ? 'combobox' : 'listbox', {
+      .getByRole(label === baseMachine ? 'combobox' : 'button', {
         name: label,
       })
       .waitFor();
@@ -107,7 +107,13 @@ async function calculator(t, mode = 'advanced') {
   }
 
   await page.goto(mode === 'home' ? '/' : '/#mode=' + mode);
-  await discover(mode === 'advanced' ? baseMachine : 'Starting point');
+  await discover(
+    mode === 'home'
+      ? 'Open Guided'
+      : mode === 'simple'
+        ? 'Add Application'
+        : baseMachine,
+  );
   return {
     page,
     discover,
@@ -126,15 +132,15 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
       t,
       'home',
     );
-    const start = 'Starting point';
+    const start = 'Open Guided';
     const home = page.getByRole('heading', {
       name: 'What Are You Starting With?',
     });
     await home.waitFor();
     assert.deepEqual((await snapshot()).map(({ label }) => label).toSorted(), [
       'Open Advanced',
-      'Settings',
       start,
+      'Settings',
     ]);
     await press('Open Advanced');
     await discover();
@@ -148,28 +154,30 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
       .getByRole('button', { name: 'Open Advanced' })
       .boundingBox();
     assert.ok(open && open.y >= 0 && open.y + open.height <= 844);
-    await page
-      .getByRole('option', { name: /Migrate from Cloud Foundry/ })
-      .press('Enter');
-    await page
-      .getByRole('button', { name: 'Paste from Cloud Foundry' })
-      .waitFor();
+    await page.getByRole('button', { name: start }).press('Enter');
+    await discover('Add Application');
     assert.match(page.url(), /#mode=simple&guide=/);
     const controls = await snapshot();
-    assert.ok(
-      controls.some(({ label }) => label === 'Instances of application 1'),
-    );
+    assert.ok(controls.some(({ label }) => label === 'CPU for application 1'));
     assert.ok(
       !controls.some(({ label }) =>
-        ['Review', 'Start Over', 'Reset', start].includes(label),
+        [
+          'Review',
+          'Start Over',
+          'Reset',
+          'Samples',
+          'Copies of application 1',
+          start,
+        ].includes(label),
       ),
     );
     assert.ok(controls.some(({ label }) => label === 'Load'));
-    assert.ok(
-      controls.some(
-        ({ label }) => label === 'Data Your Applications Keep on Disk',
-      ),
-    );
+    assert.ok(controls.some(({ label }) => label === firstVolume));
+    assert.equal(await page.getByText('Total Memory').count(), 0);
+    const charts = page.locator('.guided-list-choice .kpc-line-micro-chart');
+    assert.equal(await charts.count(), 4);
+    const chart = await charts.last().boundingBox();
+    assert.ok(chart && chart.width > 0 && chart.x + chart.width <= 390);
     assert.equal(await page.locator('ui5-wizard').count(), 0);
     assert.equal(
       await page.locator('ui5-dynamic-page[show-footer]').count(),
@@ -199,10 +207,160 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     assert.equal(new URL(page.url()).hash, '#mode=advanced');
   });
 
+  await test('Guided keeps separate application volumes through keyboard edits, reload and Advanced', async (t) => {
+    const { page, find, set, press, total, discover } = await calculator(
+      t,
+      'simple',
+    );
+    await total('778');
+    const input = page.locator('#guided-app-0-volume input');
+    await input.press('ArrowUp');
+    await t.waitFor(async () => assert.equal(await input.inputValue(), '32'));
+    await input.press('Enter');
+    await t.waitFor(async () =>
+      assert.equal((await find(firstVolume)).value, 32),
+    );
+    await total('792');
+    await set(firstVolume, 16);
+    assert.equal(await input.inputValue(), '16');
+    await set('Storage for application 2 in GiB', 16);
+    await total('806');
+    await page.getByRole('radio', { name: /Steady/ }).press('ArrowDown');
+    await t.waitFor(async () => assert.equal((await find('Load')).value, '12'));
+    await set('Load', 'Business hours');
+    await page
+      .getByRole('radio', { name: /Business hours/, checked: true })
+      .waitFor();
+    await total('806');
+    await page.reload();
+    await discover('Add Application');
+    assert.equal(await input.inputValue(), '16');
+    assert.equal((await find('Load')).value, '30');
+    await total('806');
+    await press('Fine-Tune in Advanced');
+    await discover();
+    assert.equal((await find(storage)).value, 16);
+    assert.equal((await find('Persistent Volume 2 Size')).value, 16);
+    await total('806');
+    await page.goBack();
+    await discover('Add Application');
+    await press('Add Application');
+    await page.locator('#guided-app-2-name:focus-within').waitFor();
+    await set('Storage for application 3 in GiB', 33);
+    await total('835');
+    await page
+      .getByRole('button', { name: 'Remove application 2' })
+      .press('Enter');
+    await page.locator('#guided-app-1-name:focus-within').waitFor();
+    assert.equal((await find('Storage for application 2 in GiB')).value, 33);
+    await total('821');
+  });
+
+  await test('Guided keeps AI import drafts private and applies only the reviewed suggestion', async (t) => {
+    const { page, discover, snapshot, total, find } = await calculator(
+      t,
+      'simple',
+    );
+    const original = page.url();
+    const button = (name) => page.getByRole('button', { name, exact: true });
+    const open = button('Import Applications with AI');
+    await open.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Import Applications' });
+    await dialog.waitFor();
+    assert.deepEqual(await snapshot(), []);
+    const text = page.locator('#guided-import-text textarea');
+    for (const [label, pattern, title] of [
+      ['Cloud Foundry', /applications:/, 'Employee Leave Requests'],
+      ['Repository URL', /^https:/, 'Online Store'],
+      ['Insert Sample Dictation', /sensors/, 'Factory Telemetry'],
+      ['Description', /invoices/, 'Invoice Processing'],
+    ]) {
+      await button(label).press('Enter');
+      await page.getByText(title, { exact: true }).waitFor();
+      assert.match(await text.inputValue(), pattern);
+      assert.equal(page.url(), original);
+    }
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    await total('778');
+    await open.press('Enter');
+    await dialog.waitFor();
+    assert.equal(await text.inputValue(), '');
+    await button('Description').press('Enter');
+    await button('Use These Applications').press('Enter');
+    await dialog.waitFor({ state: 'hidden' });
+    await total('1,163');
+    assert.equal((await find('Storage for application 2 in GiB')).value, 48);
+    assert.doesNotMatch(
+      JSON.stringify(await snapshot()),
+      /invoice-api|document-inbox|ERP|extraction-worker/,
+    );
+    await page.goBack();
+    await discover('Add Application');
+    assert.equal(page.url(), original);
+    await total('778');
+  });
+
+  await test('Guided compares real pools and opens a migration from Explain Examples', async (t) => {
+    const { page, press, set, find, total, discover } = await calculator(
+      t,
+      'simple',
+    );
+    await total('778');
+    assert.equal(await page.getByText('Samples').count(), 0);
+    await set('Sizing priority', 'Higher Resilience');
+    await total('1,555');
+    await page.getByText('Kyma Base Pool').waitFor();
+    await page
+      .getByRole('radio', { name: /Higher Resilience/ })
+      .press('ArrowLeft');
+    await t.waitFor(async () =>
+      assert.equal((await find('Sizing priority')).value, 'cost'),
+    );
+    await total('778');
+    await page
+      .getByRole('combobox', { name: 'CPU for application 1' })
+      .press('ArrowDown');
+    await t.waitFor(async () =>
+      assert.equal((await find('CPU for application 1')).value, '0.5'),
+    );
+    await set('CPU for application 1', '2 vCPU');
+    await total('1,037');
+    await page.goto('/#mode=explain-examples');
+    const invoice = 'Open example Invoice Processing';
+    await discover(invoice);
+    await press(invoice);
+    await discover('Add Application');
+    assert.equal((await find('Storage for application 2 in GiB')).value, 48);
+    assert.equal((await find('Storage for application 4 in GiB')).value, 16);
+    assert.equal((await find('Load')).value, '12');
+    await total('1,163');
+    await set('Sizing priority', 'Higher Resilience');
+    await total('1,982');
+    await page.reload();
+    await discover('Add Application');
+    await total('1,982');
+    assert.equal((await find('Sizing priority')).value, 'resilience');
+    await press('Fine-Tune in Advanced');
+    await discover();
+    assert.equal(
+      (await find('Additional Pool 1 Availability Zones')).value,
+      'three',
+    );
+    assert.equal((await find('Additional Pool 1 Minimum Nodes')).value, 3);
+    assert.equal((await find('Additional Pool 1 Maximum Nodes')).value, 6);
+    await total('1,982');
+    await page.goBack();
+    await discover('Add Application');
+    await total('1,982');
+    await page.goBack();
+    await discover(invoice);
+  });
+
   await test('The live Guided estimate survives handoff, Back and a read-only Explain link', async (t) => {
     const { page, discover, set, setOpen, press, total, snapshot } =
       await calculator(t, 'home');
-    await set('Starting point', 'Plan a New Workload');
+    await press('Open Guided');
     await page
       .getByRole('heading', { name: 'Applications', exact: true })
       .waitFor();
@@ -210,8 +368,8 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
       await page.getByRole('listbox', { name: 'Starting point' }).count(),
       0,
     );
-    await set('Instances of application 1', 15);
-    await set('Data Your Applications Keep on Disk', '50 GiB');
+    await set('CPU for application 1', '1 vCPU');
+    await set(firstVolume, 50);
     assert.doesNotMatch(page.url(), /view=/);
     assert.equal(
       await page

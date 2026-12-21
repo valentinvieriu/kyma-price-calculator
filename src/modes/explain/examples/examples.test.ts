@@ -9,8 +9,18 @@ import {
   modeAtom,
 } from '../../../state/modeState';
 import { syncConfigWithUrl } from '../../../state/urlSync';
+import { totalCostsAtom } from '../../../state/costState';
+import {
+  guidedAnswersAtom,
+  guidedInSyncAtom,
+  withPriority,
+  workloadDemand,
+  guidedVolumes,
+} from '../../simple/guidedState';
+import { MIGRATION_SAMPLES } from '../../simple/migrationSamples';
 import { EXAMPLE_GROUPS, EXAMPLES, ExplainExample } from './examples';
 import {
+  type Scenario,
   billRangeOf,
   checkConfig,
   checkUsage,
@@ -34,7 +44,7 @@ const ofGroup = <G extends ExplainExample['group']>(group: G) =>
   );
 
 // Opens the link the way the page does, in a store of its own.
-function open(example: ExplainExample) {
+function open(example: Scenario) {
   window.scrollTo = vi.fn();
   window.history.replaceState(null, '', `/${exampleHash(example)}`);
   const store = createStore();
@@ -56,6 +66,44 @@ describe('the examples page', () => {
     expect(window.location.hash).toBe('#mode=explain-examples');
     stop();
   });
+});
+
+describe('migration samples', () => {
+  test.each([
+    ['leave-requests', 3, 5, 1.5, 3, [], 30],
+    ['invoice-processing', 4, 7, 4.5, 16, [48, 16], 12],
+    ['online-store', 6, 17, 7.5, 25, [96], 60],
+    ['factory-telemetry', 5, 17, 15, 60, [256], 0],
+  ] as const)(
+    '%s opens editable app requests and scales the dedicated pool',
+    (id, count, normal, vcpus, memoryGib, storage, load) => {
+      const sample = MIGRATION_SAMPLES.find((entry) => entry.id === id)!;
+      const store = open(sample);
+      const answers = store.get(guidedAnswersAtom)!;
+      expect(store.get(modeAtom)).toBe('simple');
+      expect(store.get(linkProblemAtom)).toBeNull();
+      expect(store.get(guidedInSyncAtom)).toBe(true);
+      expect(answers).toEqual(sample.answers);
+      expect(answers.apps).toHaveLength(count);
+      expect(answers.apps.every((app) => !!app.vcpus)).toBe(true);
+      expect(workloadDemand(answers)).toMatchObject({
+        normal,
+        vcpus,
+        memoryGib,
+      });
+      expect(guidedVolumes(answers)).toEqual(storage);
+      expect(answers.loadPercent).toBe(load);
+      const shared = store.get(totalCostsAtom).CU;
+      expect(shared).toBeGreaterThan(0);
+      store.set(guidedAnswersAtom, withPriority(answers, 'resilience'));
+      expect(store.get(guidedInSyncAtom)).toBe(true);
+      expect(store.get(configSnapshotAtom).pools).toMatchObject([
+        { nodes: 3, maxNodes: 3 },
+        { haZones: true, loadPercent: load },
+      ]);
+      expect(store.get(totalCostsAtom).CU).toBeGreaterThan(shared);
+    },
+  );
 });
 
 describe('the examples', () => {

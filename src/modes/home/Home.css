@@ -57,35 +57,19 @@
   margin-bottom: var(--ds-space-5);
 }
 
-.home-path .kpc-list-choice {
-  align-self: stretch;
-  margin-top: auto;
-  border-top: 1px solid var(--ds-rule);
-}
-
-.home-advanced ui5-button {
+.home-path ui5-button {
   margin-top: auto;
 }
 
-/* Echo the active choice without adding focus targets to the artwork. */
-.home-cloud,
 .home-new {
   display: none;
 }
 
-.home-path:has(ui5-li:is(:hover, :focus-within)) .home-code {
+.home-path:has(ui5-button:is(:hover, :focus-within)) .home-code {
   display: none;
 }
 
-/* A pointer over the other row takes priority over keyboard focus. */
-.home-path:has(ui5-li[data-value='cloud-foundry']:hover) .home-cloud,
-.home-path:has(ui5-li[data-value='new']:hover) .home-new,
-.home-path:not(:has(ui5-li:hover)):has(
-    ui5-li[data-value='cloud-foundry']:focus-within
-  )
-  .home-cloud,
-.home-path:not(:has(ui5-li:hover)):has(ui5-li[data-value='new']:focus-within)
-  .home-new {
+.home-path:has(ui5-button:is(:hover, :focus-within)) .home-new {
   display: inline;
 }
 
@@ -157,12 +141,11 @@
   }
 
   .home-path p,
-  .home-path .kpc-list-choice,
-  .home-advanced ui5-button {
+  .home-path ui5-button {
     grid-column: 1 / -1;
   }
 
-  .home-advanced ui5-button {
+  .home-path ui5-button {
     justify-self: start;
   }
 

@@ -312,6 +312,6 @@ This is an **estimate**, not an invoice. SAP's official billing is the final wor
 
 - **Linear load approximation.** Each autoscaling pool is modelled with a single share of running hours at its maximum node count (`min + (max − min) × share`), rather than a minute-by-minute scaling trace. Fixed-size pools bill at their constant node count.
 - **What isn't priced.** The calculator has no separate lines for network traffic, taxes or other cloud services. That doesn't mean they are free in reality.
-- **You size things yourself.** Modules and applications aren't priced individually — you account for them by choosing machine sizes and storage amounts.
-- **Totals are rounded once per kind.** For persistent volumes, NFS and snapshots, the calculator rounds the **total** you enter once, not each volume separately.
+- **Application sizing.** Guided estimates the node pools required for the selected priority and demand. Apps and Kyma modules affect the resources needed. Pricing uses those pools, storage and selected services. See [Guided sizing assumptions](./guided-links.md#what-the-answers-become).
+- **Storage rounds per item.** Each persistent volume, NFS share and snapshot rounds up independently to a whole block. The included operational volume is separate from application storage.
 - **Some rules are still being validated** against SAP's documentation (for example, how extra node disk, snapshots and Redis are rounded or priced). These are tracked in the [pricing discrepancy tracker](./pricing-discrepancies.md).

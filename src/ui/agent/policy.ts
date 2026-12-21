@@ -23,6 +23,7 @@ const buttons = new Set([
   'Pricing Settings',
   'Assumptions and Notes',
   'Add Application',
+  'Open Guided',
   'Open Advanced',
   'Fine-Tune in Advanced',
   'Use my answers again',

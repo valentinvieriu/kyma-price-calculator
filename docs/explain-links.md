@@ -159,9 +159,10 @@ https://<host>/#mode=explain&usage=eyJ2IjoxLCJydW50aW1lIjp7Im5hbWUiOiJwcm9kLWV1M
 
 ## Examples and link builder
 
-`#mode=explain-examples` (for example http://localhost:3000/#mode=explain-examples) opens a page of ready-made Explain links for people building or testing them. The page is available only through its address.
+`#mode=explain-examples` (for example http://localhost:3000/#mode=explain-examples) opens a page of ready-made Explain links for people building or testing them. It is also available through **Advanced → Share → Explain Examples**.
 
-- **Scenarios** lists the examples in five groups: bills, bills with the configuration of their cluster, estimates, estimates to edit, and links the page must refuse. An estimate to edit opens in Advanced (`#config=`) instead of Explain, to try editing a configuration such as several volumes, shares, snapshots and Redis caches. **Open** shows the Explain page in the same tab (Back returns), **Copy Link** copies the link, **Edit** loads it into the builder.
+- **Application Migrations in Guided** opens [sample workloads](./guided-links.md#application-migrations) through **Open in Guided**. **Copy Link** copies their Guided answers. These rows have no Explain JSON to edit. Back returns to the scenarios with the builder draft intact.
+- **Scenarios** also lists five Explain and Advanced groups covering bills, bills with the configuration of their cluster, estimates, estimates to edit, and links the page must refuse. An estimate to edit opens in Advanced (`#config=`) instead of Explain, to try editing a configuration such as several volumes, shares, snapshots and Redis caches. **Open** shows the Explain page in the same tab (Back returns), **Copy Link** copies the link, **Edit** loads it into the builder.
 - **Link Builder** edits the usage statement and the configuration as JSON, each optional, and checks them with the parser Explain uses: a refused payload shows the page's reasons word for word. Text that is not JSON is sent as it is, so a broken link can be tried too. Quick controls set the price per CU and the billing period, scale every pool's node-hours, and set the charged total to the calculator's sum, 3 % above it, or none. The edits are kept for the browser tab.
 - **Result** is the link, its length, and the Explain page it opens in a frame, updated as you type.
 

@@ -10,7 +10,7 @@ import useMediaQuery from '../../components/common/useMediaQuery';
 import { useDocumentTitle } from '../../utils/documentTitle';
 import GuidedEstimate, { CompactEstimate } from './GuidedEstimate';
 import Provisioning from '../../components/common/Provisioning';
-import { ExamplePreview, GuidedStart } from './GuidedStart';
+import GuidedStart from './GuidedStart';
 import GuidedForm from './GuidedForm';
 import {
   type GuidedAnswers,
@@ -65,13 +65,9 @@ export default function SimpleMode() {
               <GuidedStart />
             )}
           </div>
-          {!compact && (
+          {!compact && answers && (
             <aside className="guided-aside">
-              {answers ? (
-                <GuidedEstimate answers={answers} />
-              ) : (
-                <ExamplePreview />
-              )}
+              <GuidedEstimate answers={answers} />
             </aside>
           )}
           {answers && <LegalDisclaimer />}

@@ -1,29 +1,17 @@
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useSetAtom } from 'jotai';
 import { DynamicPage } from '@ui5/webcomponents-react/DynamicPage';
 import { Title } from '@ui5/webcomponents-react/Title';
 import FloorplanFrame from '../../components/PageLayout/FloorplanFrame';
 import config from '../../config.json';
 import { modeAtom } from '../../state/modeState';
 import Button from '../../ui/actions/Button';
-import ListChoice from '../../ui/fields/ListChoice';
 import { useDocumentTitle } from '../../utils/documentTitle';
-import { chooseOriginAtom } from '../simple/guidedActions';
-import { guidedAnswersAtom } from '../simple/guidedState';
+import { startApplicationsAtom } from '../simple/guidedActions';
 import { ApplicationIllustration, ClusterIllustration } from './Illustrations';
 import './Home.css';
 
-const origins = [
-  {
-    value: 'cloud-foundry',
-    label: 'Migrate from Cloud Foundry',
-    icon: 'cloud',
-  },
-  { value: 'new', label: 'Plan a New Workload', icon: 'lightbulb' },
-] as const;
-
 export default function Home() {
-  const answers = useAtomValue(guidedAnswersAtom);
-  const chooseOrigin = useSetAtom(chooseOriginAtom);
+  const startApplications = useSetAtom(startApplicationsAtom);
   const setMode = useSetAtom(modeAtom);
   useDocumentTitle('Starting Point');
 
@@ -58,16 +46,16 @@ export default function Home() {
                 </Title>
               </div>
               <p>
-                Describe your applications and their memory needs. We’ll
-                recommend a cluster and estimate its cost.
+                Tell us how much CPU, memory and storage your apps need. Compare
+                the cost of shared and dedicated nodes.
               </p>
-              <ListChoice
-                accessibleName="Starting point"
-                navigates
-                options={origins}
-                value={answers?.origin ?? null}
-                onChange={chooseOrigin}
-              />
+              <Button
+                design="Emphasized"
+                endIcon="arrow-right"
+                onClick={startApplications}
+              >
+                Open Guided
+              </Button>
             </section>
             <section
               className="home-path home-advanced kpc-surface"

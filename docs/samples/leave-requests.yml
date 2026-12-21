@@ -1,0 +1,16 @@
+applications:
+  - name: leave-approuter
+    instances: 2
+    memory: 256M
+  - name: leave-srv
+    instances: 2
+    memory: 1G
+    services:
+      - hr-hana
+      - hr-messaging
+  - name: approval-worker
+    instances: 1
+    memory: 512M
+    no-route: true
+    services:
+      - hr-messaging
