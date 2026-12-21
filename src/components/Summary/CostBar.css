@@ -13,3 +13,19 @@
   fill: var(--ds-text);
   font-family: var(--ds-font-bold);
 }
+
+.free-services {
+  display: grid;
+  gap: var(--ds-gap-inline);
+  margin: var(--ds-space-3) 0 0;
+  padding: var(--ds-space-3) 0 0;
+  border-top: 1px solid var(--ds-rule);
+  list-style: none;
+}
+
+.free-services li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--ds-gap-inline);
+  align-items: center;
+}

@@ -167,6 +167,12 @@
   }
 }
 
+/* Horizon's success button fill gives white text under 4.5:1 on small tags. */
+:is(.network-service, .free-services) ui5-tag[design='Positive'] {
+  --sapButton_Success_Background: var(--ds-positive);
+  --sapButton_Success_BorderColor: var(--ds-positive);
+}
+
 /* Type roles. Bold text uses the bold family at normal weight. */
 .helper {
   font-size: var(--ds-size-body);

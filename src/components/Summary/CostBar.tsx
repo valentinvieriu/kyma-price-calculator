@@ -1,14 +1,50 @@
 import { CSSProperties } from 'react';
 import { useAtomValue } from 'jotai';
+import { Tag } from '@ui5/webcomponents-react/Tag';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
-import { formatCU, formatCurrency, formatPercent } from '../../utils/format';
+import { networkPreviewAtom, policyCount } from '../../state/architecture';
+import {
+  formatCU,
+  formatCurrency,
+  formatPercent,
+  plural,
+} from '../../utils/format';
 import { costCategoriesAtom } from '../../state/breakdown/costCategories';
 import { costPrecisionAtom } from '../../state/displaySettings';
 import { costLineCountAtom } from '../../state/breakdown/costLines';
+import { NETWORK_IDENTITY } from '../../state/breakdown/kindIdentity';
+import KindBadge from '../common/KindBadge';
 import CostSankey from './CostSankey';
 import './CostBar.css';
 
 const INLINE_FLOW_MIN_LINES = 3;
+
+function FreeServices() {
+  const { waf, peering } = useAtomValue(networkPreviewAtom);
+  if (!waf.enabled && !peering.enabled) return null;
+  return (
+    <ul className="free-services" aria-label="Free network services">
+      {waf.enabled && (
+        <li>
+          <KindBadge {...NETWORK_IDENTITY.waf} size="small" />
+          WAF · {policyCount(waf.count)}
+          <Tag design="Positive" hideStateIcon>
+            Free
+          </Tag>
+        </li>
+      )}
+      {peering.enabled && (
+        <li>
+          <KindBadge {...NETWORK_IDENTITY.peering} size="small" />
+          {plural(peering.count, 'VPC peering')}
+          <Tag design="Positive" hideStateIcon>
+            Free
+          </Tag>
+        </li>
+      )}
+    </ul>
+  );
+}
 
 export default function CostBar() {
   const categories = useAtomValue(costCategoriesAtom);
@@ -47,6 +83,7 @@ export default function CostBar() {
           </li>
         ))}
       </ul>
+      <FreeServices />
     </section>
   );
 }

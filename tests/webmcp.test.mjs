@@ -926,7 +926,72 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await calculation.waitFor();
   });
 
-  await test('Architecture shares the estimate and keeps previews local', async (t) => {
+  await test('Free services show their limits and peer connections on a phone', async (t) => {
+    const { page, set, find, press, total, setOpen } = await calculator(t);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await set('Configuration section', 'Services');
+    const url = page.url();
+    const services = page.getByRole('region', { name: 'Additional Services' });
+    assert.deepEqual(await services.locator('ui5-tag').allTextContents(), [
+      'Free',
+      'Free',
+    ]);
+    for (const [service, quantity] of [
+      ['Web Application Firewall (WAF)', 'WAF Policies'],
+      ['VPC Peering', 'VPC Peerings'],
+    ]) {
+      const group = services.getByRole('region', {
+        name: service,
+        exact: true,
+      });
+      await group.getByRole('listbox', { name: service }).waitFor();
+      await group.getByRole('option', { name: 'Off' }).press('ArrowRight');
+      await page.keyboard.press('Space');
+      const input = page.getByRole('textbox', { name: quantity });
+      await input.waitFor();
+      const { value, min, max, step } = await find(quantity);
+      assert.deepEqual([value, min, max, step], [1, 1, 10, 1]);
+      await set(quantity, 9);
+      await t.waitFor(async () => assert.equal(await input.inputValue(), '9'));
+      await input.press('ArrowUp');
+      await t.waitFor(async () => assert.equal(await input.inputValue(), '10'));
+      await input.press('Enter');
+      await t.waitFor(async () =>
+        assert.equal((await find(quantity)).value, 10),
+      );
+      await input.press('ArrowUp');
+      await input.press('Enter');
+      assert.equal(await input.inputValue(), '10');
+    }
+    assert.equal(
+      await services.getByText('10 of 10 · Limit reached').count(),
+      2,
+    );
+    assert.equal(page.url(), url);
+    await total('778');
+    await press('Cost Breakdown');
+    const figure = page.getByRole('figure', { name: 'Cluster architecture' });
+    await figure.getByText('10 policies').waitFor();
+    await figure.getByText('10 peer VPCs').waitFor();
+    assert.equal(
+      await figure.locator('.architecture-peers ui5-icon').count(),
+      10,
+    );
+    for (const area of [services, figure]) {
+      assert.ok(await area.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    }
+    await set('Estimate view', 'Pricing');
+    const free = page.getByRole('list', { name: 'Free network services' });
+    await free.getByText('WAF · 10 policies').waitFor();
+    await free.getByText('10 VPC peerings').waitFor();
+    assert.deepEqual(await free.locator('ui5-tag').allTextContents(), [
+      'Free',
+      'Free',
+    ]);
+    await setOpen('Cost Breakdown', false);
+  });
+
+  await test('Architecture shares the estimate and keeps free network settings local', async (t) => {
     const { page, discover, set, find, snapshot, press, total, setOpen } =
       await calculator(t);
     const url = page.url();
@@ -943,6 +1008,10 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await set('VPC Peering', 'On');
     await figure.getByText('WAF', { exact: true }).waitFor();
     await figure.getByText('VPC Peering', { exact: true }).waitFor();
+    await figure.getByText('1 policy', { exact: true }).waitFor();
+    await figure.getByText('1 peer VPC', { exact: true }).waitFor();
+    await set('WAF Policies', 4);
+    await set('VPC Peerings', 3);
     await figure.getByText('3 zones (HA)').waitFor();
     await figure.getByText(/^Zone C, 1–6 nodes/).waitFor();
     assert.equal(page.url(), url);
@@ -968,6 +1037,12 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await page.getByRole('dialog', { name: 'Cluster Architecture' }).waitFor();
     await dialog.getByText('1 NFS share').waitFor();
     await dialog.getByText('1 Redis cache').waitFor();
+    await dialog.getByText('4 policies').waitFor();
+    await dialog.getByText('3 peer VPCs').waitFor();
+    assert.equal(
+      await dialog.locator('.architecture-peers ui5-icon').count(),
+      3,
+    );
     assert.deepEqual(
       (await snapshot()).map((c) => c.component),
       ['dialog'],
@@ -986,6 +1061,10 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await set('Estimate view', 'Architecture');
     await figure.getByText('1 NFS share').waitFor();
     assert.equal(await figure.getByText('WAF', { exact: true }).count(), 0);
+    assert.equal(
+      await figure.getByText('VPC Peering', { exact: true }).count(),
+      0,
+    );
   });
 
   await test('Availability zones change one pool and preserve its price when limits already fit', async (t) => {

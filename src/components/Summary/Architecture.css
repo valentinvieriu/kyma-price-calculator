@@ -9,7 +9,7 @@
 
 .architecture strong,
 .architecture-root,
-.architecture-path > span:not(.visually-hidden),
+.architecture-sources,
 .pool-disk,
 .architecture-volumes > div,
 .node-key,
@@ -26,26 +26,69 @@
   font: normal var(--ds-size-body) var(--ds-font-bold);
 }
 
-.architecture-network,
 .shared-resources {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
 }
 
+.architecture-network {
+  display: flex;
+  gap: var(--ds-gap-inline);
+}
+
 .architecture-path {
   display: flex;
+  flex: 1;
+  min-width: 0;
   flex-direction: column;
   align-items: center;
   position: relative;
-  gap: var(--ds-space-3);
-  padding-bottom: var(--ds-space-3);
+  padding-bottom: var(--ds-gap-stack);
+}
+
+.architecture-peer {
+  flex-basis: 3rem;
+}
+
+.architecture-sources {
+  height: 1.5rem;
+}
+
+.architecture-peers {
+  max-width: 100%;
+}
+
+.architecture-peers .architecture-sources {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  justify-items: center;
+  gap: 0;
+}
+
+.architecture-peers ui5-icon {
+  width: min(1rem, 85%);
+  color: var(--kpc-cost-services-1);
+}
+
+.architecture-peers .architecture-links path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1;
+}
+
+.architecture-peers .architecture-links circle {
+  display: none;
+}
+
+.architecture-path > .architecture-sources {
+  margin-bottom: 1.25rem;
 }
 
 .architecture-hop {
   position: relative;
   padding: var(--ds-space-1) var(--ds-gap-inline);
-  border: 1px dashed var(--ds-neutral);
+  border: 1px solid var(--ds-rule-group);
   border-radius: var(--kpc-inner-radius);
   background: var(--ds-surface-raised);
 }
@@ -55,8 +98,13 @@
   position: absolute;
   left: 50%;
   bottom: 0;
-  top: 1.125rem;
+  top: 1.5rem;
   border-left: var(--line);
+}
+
+.architecture-peer::before {
+  top: auto;
+  height: var(--ds-gap-stack);
 }
 
 .architecture-path::after,
@@ -73,7 +121,7 @@
 }
 
 .architecture-peer .architecture-hop::before {
-  top: calc(-1 * var(--ds-gap-inline));
+  top: calc(100% + var(--ds-space-1));
   transform: translateX(-50%) rotate(225deg);
 }
 
@@ -449,7 +497,7 @@
     margin-top: var(--ds-gap-stack);
   }
 
-  .architecture-dialog .architecture-links {
+  .architecture-dialog .architecture-shared .architecture-links {
     height: 2rem;
   }
 

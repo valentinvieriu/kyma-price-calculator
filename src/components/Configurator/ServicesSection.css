@@ -1,40 +1,92 @@
-.network-preview {
+.network-service {
   border: 1px solid var(--ds-rule-group);
   border-radius: var(--kpc-inner-radius);
   overflow: clip;
 }
 
-.network-preview-head,
-.network-preview-row {
+.network-service-header,
+.network-quantity.field {
+  display: grid;
+  align-items: center;
+  gap: var(--ds-space-3);
   padding: var(--ds-space-3) var(--ds-space-4);
 }
 
-.network-preview-head {
+.network-service-header {
+  grid-template-columns: auto minmax(0, 1fr) 8rem 5rem;
   background: var(--ds-surface-header);
 }
 
-.network-preview-row {
-  display: grid;
-  grid-template-columns: auto 1fr 8rem;
-  align-items: center;
-  gap: var(--ds-space-3);
-  border-top: 1px solid var(--ds-rule-group);
-}
-
-.network-preview-name {
-  font-family: var(--ds-font-bold);
-}
-
-.network-preview p {
+.network-service-header p {
   margin: var(--ds-space-1) 0 0;
 }
 
-@container section (width < 30rem) {
-  .network-preview-row {
-    grid-template-columns: auto 1fr;
+.network-service-header ui5-tag {
+  justify-self: end;
+}
+
+.network-quantity.field {
+  grid-template-columns: 6.5rem 10rem minmax(0, 1fr);
+  border-top: 1px solid var(--ds-rule-group);
+}
+
+.network-quantity .field-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ds-gap-inline);
+  font-variant-numeric: tabular-nums;
+}
+
+.network-usage {
+  display: flex;
+  gap: var(--ds-space-1);
+  flex: 1 0 7rem;
+  max-width: 10rem;
+}
+
+.network-usage > span {
+  flex: 1;
+  height: var(--ds-gap-inline);
+  border-radius: var(--kpc-bar-radius);
+  background: var(--ds-rule-group);
+}
+
+.network-usage > [data-used='true'] {
+  background: var(--kpc-cost-services-1);
+}
+
+@container section (width < 34rem) {
+  .network-service-header {
+    grid-template-columns: auto minmax(0, 1fr) 8rem auto;
   }
 
-  .network-preview-row ui5-segmented-button {
-    grid-column: 2;
+  .network-quantity.field {
+    grid-template-columns: 5.5rem 9rem minmax(0, 1fr);
+  }
+}
+
+@container section (width < 30rem) {
+  .network-service-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .network-service-header ui5-segmented-button {
+    grid-area: 2 / 2 / auto / -1;
+    max-width: min(100%, 10rem);
+  }
+
+  .network-quantity.field {
+    grid-template-columns: 5.5rem minmax(0, 10rem);
+    column-gap: var(--ds-gap-inline);
+  }
+
+  .network-quantity .field-note {
+    grid-column: 1 / -1;
+  }
+
+  .network-usage {
+    flex-basis: 5rem;
   }
 }

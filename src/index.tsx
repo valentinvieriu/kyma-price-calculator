@@ -7,12 +7,12 @@ import { BrowserTools } from './ui/agent/bridge';
 import './index.css';
 import { ThemeProvider } from '@ui5/webcomponents-react';
 import '@ui5/webcomponents-icons/dist/AllIcons.js';
-// The SAP set has no machine, chip or disk glyph; these are the ones the
-// kind badges and Cluster Total use (see kindIdentity.ts).
+// Extra glyphs for the cluster resources and architecture diagram.
 import '@ui5/webcomponents-icons-business-suite/dist/multi-container.js';
 import '@ui5/webcomponents-icons-business-suite/dist/container.js';
 import '@ui5/webcomponents-icons-tnt/dist/system-2.js';
 import '@ui5/webcomponents-icons-tnt/dist/data-store.js';
+import '@ui5/webcomponents-icons-tnt/dist/private-cloud.js';
 import { getDefaultStore } from 'jotai';
 import App from './App';
 import { syncConfigWithUrl } from './state/urlSync';

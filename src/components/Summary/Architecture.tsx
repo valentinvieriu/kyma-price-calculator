@@ -6,6 +6,7 @@ import { FREE_STORAGE_GIB } from '../../calculatorFunctions/storageCosts/storage
 import { redisInstancesState } from '../../state/additionalConfig/redisState';
 import {
   networkPreviewAtom,
+  policyCount,
   type NetworkPreview,
 } from '../../state/architecture';
 import {
@@ -29,34 +30,49 @@ const gib = (value: number) => `${formatNumber(value)} GiB`;
 const total = (sizes: number[]) => gib(sizes.reduce((a, b) => a + b, 0));
 
 function NetworkPaths({ waf, peering }: NetworkPreview) {
-  if (!waf && !peering) return null;
+  if (!waf.enabled && !peering.enabled) return null;
   return (
     <div className="architecture-network">
-      {waf && (
+      {waf.enabled && (
         <div className="architecture-path">
-          <span>
+          <span className="architecture-sources">
             <Icon name="world" mode="Decorative" /> Web traffic
           </span>
-          <strong className="architecture-hop">
-            <KindBadge {...NETWORK_IDENTITY.waf} size="small" />
-            WAF
-          </strong>
+          <div className="architecture-hop">
+            <strong>
+              <KindBadge {...NETWORK_IDENTITY.waf} size="small" />
+              WAF
+            </strong>
+            <span>{policyCount(waf.count)}</span>
+          </div>
           <span className="visually-hidden">
             Web requests pass through the firewall to Kyma.
           </span>
         </div>
       )}
-      {peering && (
+      {peering.enabled && (
         <div className="architecture-path architecture-peer">
-          <span>
-            <Icon name="private" mode="Decorative" /> Peer VPC
-          </span>
-          <strong className="architecture-hop">
-            <KindBadge {...NETWORK_IDENTITY.peering} size="small" />
-            VPC Peering
-          </strong>
+          <div
+            className="architecture-peers"
+            style={{ width: `${peering.count * 2.25}rem` }}
+            aria-hidden="true"
+          >
+            <div className="architecture-sources">
+              {Array.from({ length: peering.count }, (_, i) => (
+                <Icon key={i} name="tnt/private-cloud" mode="Decorative" />
+              ))}
+            </div>
+            <Connections columns={peering.count} />
+          </div>
+          <div className="architecture-hop">
+            <strong>
+              <KindBadge {...NETWORK_IDENTITY.peering} size="small" />
+              VPC Peering
+            </strong>
+            <span>{plural(peering.count, 'peer VPC')}</span>
+          </div>
           <span className="visually-hidden">
-            The peer VPC and Kyma network are connected in both directions.
+            Each peer VPC connects to Kyma in both directions.
           </span>
         </div>
       )}
@@ -64,8 +80,7 @@ function NetworkPaths({ waf, peering }: NetworkPreview) {
   );
 }
 
-// The graph always joins the pools before branching to the shared services.
-// Align the ports with the centres of the grid columns in both views.
+// Align each connection with the centre of its pool, peer or shared service.
 function Connections({
   columns,
   outgoing,
@@ -228,8 +243,12 @@ function Diagram({ expand }: { expand?: () => void }) {
         {pools.length > 1 && nfs.length === 0 && (
           <div>No shared file storage (NFS) in this estimate.</div>
         )}
-        {(preview.waf || preview.peering) &&
-          'Network previews are excluded from pricing and shared links.'}
+        {(preview.waf.enabled || preview.peering.enabled) && (
+          <div>
+            Free network services use example limits. Shared links and exports
+            omit these settings.
+          </div>
+        )}
       </figcaption>
     </figure>
   );

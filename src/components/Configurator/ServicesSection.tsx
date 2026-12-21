@@ -1,9 +1,11 @@
 import { ANCHORS } from '../anchors';
 import { useEffect, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
+import { Tag } from '@ui5/webcomponents-react/Tag';
 import { Title } from '@ui5/webcomponents-react/Title';
 import SegmentedChoice from '../../ui/fields/SegmentedChoice';
 import {
+  networkLimits,
   networkPreviewAtom,
   previewNetworkAtom,
 } from '../../state/architecture';
@@ -26,10 +28,12 @@ import { timeConsumptionState } from '../../state/additionalConfig/timeConsumpti
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
 import { costPrecisionAtom } from '../../state/displaySettings';
 import { additionalCostsAtom, redisCostsAtom } from '../../state/costState';
-import { formatCurrency } from '../../utils/format';
+import { formatCurrency, formatNumber } from '../../utils/format';
 import scrollToElement from '../../utils/scrollTo';
+import Field from '../common/Field';
 import HelpLink from '../common/HelpLink';
 import { ItemGroup, ItemList, ItemRow } from '../common/ItemGroup';
+import NumberInput from '../common/NumberInput';
 import {
   NETWORK_IDENTITY,
   REDIS_IDENTITY,
@@ -43,16 +47,18 @@ import './ServicesSection.css';
 const ADD_ID = 'redis-add';
 const selectId = (index: number) => `redis-${index}-tier`;
 
-const previews = [
+const networkServices = [
   {
     key: 'waf',
     name: 'Web Application Firewall (WAF)',
-    detail: 'Route incoming web requests through a firewall.',
+    label: 'WAF Policies',
+    detail: 'policies for incoming web traffic',
   },
   {
     key: 'peering',
     name: 'VPC Peering',
-    detail: 'Connect the runtime network to another virtual private cloud.',
+    label: 'VPC Peerings',
+    detail: 'connections to other virtual private clouds',
   },
 ] as const;
 const choices = [
@@ -60,28 +66,24 @@ const choices = [
   { value: 'on', label: 'On' },
 ];
 
-function NetworkPreview() {
+function NetworkServices() {
   const openSettings = useOpenSettings();
   const preview = useAtomValue(networkPreviewAtom);
   const update = useSetAtom(previewNetworkAtom);
-  return (
-    <section className="network-preview" aria-label="Network preview">
-      <div className="network-preview-head">
-        <Title level="H4" size="H6">
-          Architecture Preview
-        </Title>
-        <p className="caption">
-          These examples change only the diagram. Prices and shared links stay
-          unchanged.
-        </p>
-      </div>
-      {previews.map(({ key, name, detail }) => (
-        <div className="network-preview-row" key={key}>
+  return networkServices.map(({ key, name, label, detail }) => {
+    const { enabled, count } = preview[key];
+    const max = networkLimits[key].MaxItems;
+    const id = `${key}-count`;
+    return (
+      <section className="network-service" key={key} aria-label={name}>
+        <div className="network-service-header">
           <KindBadge {...NETWORK_IDENTITY[key]} />
           <div>
-            <span className="network-preview-name">{name}</span>
+            <Title level="H4" size="H6" wrappingType="Normal">
+              {name}
+            </Title>
             <p className="caption">
-              {detail}
+              Try up to {formatNumber(max)} {detail}.
               {key === 'waf' && (
                 <>
                   {' '}
@@ -99,13 +101,46 @@ function NetworkPreview() {
           <SegmentedChoice
             accessibleName={name}
             options={choices}
-            value={preview[key] ? 'on' : 'off'}
+            value={enabled ? 'on' : 'off'}
             onChange={(value) => update(key, value === 'on')}
           />
+          <Tag design="Positive" hideStateIcon>
+            Free
+          </Tag>
         </div>
-      ))}
-    </section>
-  );
+        {enabled && (
+          <Field
+            className="network-quantity"
+            label={label}
+            htmlFor={id}
+            note={
+              <>
+                <span className="network-usage" aria-hidden="true">
+                  {Array.from({ length: max }, (_, i) => (
+                    <span key={i} data-used={i < count} />
+                  ))}
+                </span>
+                <span aria-live="polite">
+                  {formatNumber(count)} of {formatNumber(max)}
+                  {count === max && ' · Limit reached'}
+                </span>
+              </>
+            }
+          >
+            <NumberInput
+              id={id}
+              min={1}
+              max={max}
+              step={1}
+              centered
+              value={count}
+              setValue={(value) => update(key, value)}
+            />
+          </Field>
+        )}
+      </section>
+    );
+  });
 }
 
 export default function ServicesSection() {
@@ -150,7 +185,7 @@ export default function ServicesSection() {
       subtotal={subtotal}
       optional
     >
-      <NetworkPreview />
+      <NetworkServices />
       <p className="section-description">
         Only existing clusters with Kyma&apos;s legacy Redis cache need the
         estimate below. For new clusters, use the separately billed Redis

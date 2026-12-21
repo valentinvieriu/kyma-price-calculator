@@ -162,7 +162,9 @@ The estimator counts the extra disk once under **Storage**. It currently rounds 
 
 ---
 
-## 5. Managed services — Redis
+## 5. Additional services
+
+### Redis
 
 Redis is a ready-made cache that Kyma runs for you. You don't pick a machine; you pick a **tier** (Standard 1–8 or Premium 1–6) for each cache, and a cluster can have several. Each tier has a fixed size and is priced **like storage, by size — without rounding up**:
 
@@ -185,6 +187,10 @@ Redis cost = tier size ÷ 32 × 0.02 × hours   (per cache, then added up)
 _(Larger Standard and Premium tiers continue the same way: size × 0.45 CU per GiB per month.)_
 
 Standard vs Premium adds **no extra multiplier**; only the tier's size differs.
+
+### Free network services in Advanced
+
+The estimator treats Web Application Firewall (WAF) and VPC peering as free. You can try up to 10 policies on one firewall and 10 peerings. Both limits are illustrative. Neither service adds CU or changes the price of a Redis cache. Shared links and exports omit these settings.
 
 ---
 

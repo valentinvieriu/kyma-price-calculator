@@ -207,7 +207,7 @@ export const redisCostsAtom = atom<number[]>((get) => {
 });
 redisCostsAtom.debugLabel = 'redisCostsAtom';
 
-// Redis caches are currently the only additional service.
+// Redis caches are the only billable additional service.
 export const additionalCostsAtom = atom<number>((get) =>
   sum(get(redisCostsAtom)),
 );

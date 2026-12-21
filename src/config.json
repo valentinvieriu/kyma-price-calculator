@@ -221,6 +221,10 @@
     "Step": 32,
     "multiplier": 1
   },
+  "FreeNetworkServices": {
+    "waf": { "MaxItems": 10 },
+    "peering": { "MaxItems": 10 }
+  },
   "RedisCosts": {
     "MaxInstances": 10,
     "Tiers": [

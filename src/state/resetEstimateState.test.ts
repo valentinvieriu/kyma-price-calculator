@@ -38,23 +38,33 @@ describe('resetEstimateAtom', () => {
 });
 
 describe('undoing a reset', () => {
-  test('reset and undo work for an architecture preview alone', () => {
+  test('reset and undo restore free services and their individual counts', () => {
     const store = createStore();
     store.set(previewNetworkAtom, 'waf', true);
+    store.set(previewNetworkAtom, 'waf', 4);
+    store.set(previewNetworkAtom, 'peering', true);
+    store.set(previewNetworkAtom, 'peering', 10);
     expect(store.get(configSnapshotAtom)).toEqual(DEFAULT_SNAPSHOT);
 
     store.set(resetEstimateAtom);
     expect(store.get(hasNetworkPreviewAtom)).toBe(false);
+    expect(store.get(networkPreviewAtom).waf.count).toBe(1);
+    expect(store.get(networkPreviewAtom).peering.count).toBe(1);
     expect(store.get(canUndoResetAtom)).toBe(true);
     store.set(undoResetEstimateAtom);
     expect(store.get(networkPreviewAtom)).toEqual({
-      waf: true,
-      peering: false,
+      waf: { enabled: true, count: 4 },
+      peering: { enabled: true, count: 10 },
     });
 
     store.set(resetEstimateAtom);
     store.set(previewNetworkAtom, 'peering', true);
     expect(store.get(canUndoResetAtom)).toBe(false);
+    store.set(previewNetworkAtom, 'peering', 3);
+    store.set(previewNetworkAtom, 'peering', false);
+    expect(store.get(canUndoResetAtom)).toBe(false);
+    store.set(resetEstimateAtom);
+    expect(store.get(networkPreviewAtom).peering.count).toBe(1);
   });
 
   const customise = () => {

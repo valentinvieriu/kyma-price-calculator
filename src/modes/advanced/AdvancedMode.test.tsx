@@ -21,6 +21,7 @@ import {
   DEFAULT_SNAPSHOT,
 } from '../../state/configSnapshot';
 import { modeAtom } from '../../state/modeState';
+import { scenarioCategoriesAtom } from '../../state/costState';
 import {
   additionalMachineSetupState,
   baseMachineSetupState,
@@ -194,6 +195,68 @@ test('Architecture updates attachments and shared paths after external edits', a
   expect(agent.snapshot().some((c) => c.label === 'Autoscaling scenario')).toBe(
     true,
   );
+});
+
+test('free services expose bounded counts and never change Redis or the estimate', async () => {
+  const store = openPage();
+  const set = (ref: string, value: string | number) =>
+    agent.act({ steps: [{ ref, action: 'setValue', args: [value] }] });
+  const waf = 'Web Application Firewall (WAF)';
+  const vpc = 'VPC Peering';
+  const control = (name: string) =>
+    agent.snapshot().find(({ label }) => label === name);
+  const services = within(document.getElementById('services-section')!);
+  expect(services.getAllByText('Free')).toHaveLength(2);
+  expect(control('WAF Policies')).toBeUndefined();
+  expect(control('VPC Peerings')).toBeUndefined();
+  expect(
+    await agent.act({ steps: [{ ref: 'Add Redis Cache', action: 'press' }] }),
+  ).toMatchObject({ ok: true });
+  const before = store.get(scenarioCategoriesAtom);
+  const original = location.hash;
+  for (const [service, quantity] of [
+    [waf, 'WAF Policies'],
+    [vpc, 'VPC Peerings'],
+  ]) {
+    const on = control(service)?.items?.find(({ label }) => label === 'On');
+    expect(on).toBeDefined();
+    expect((await set(service, on!.value)).ok).toBe(true);
+    expect(control(quantity)).toMatchObject({
+      component: 'number-input',
+      value: 1,
+      min: 1,
+      max: 10,
+      step: 1,
+    });
+    expect((await set(quantity, 0)).ok).toBe(false);
+    expect((await set(quantity, 10)).ok).toBe(true);
+    expect((await set(quantity, 11)).ok).toBe(false);
+    expect(control(quantity)?.value).toBe(10);
+  }
+  expect(services.getAllByText('10 of 10 · Limit reached')).toHaveLength(2);
+  const graph = within(
+    screen.getByRole('figure', { name: 'Cluster architecture' }),
+  );
+  expect(graph.getByText('10 policies')).toBeTruthy();
+  expect(graph.getByText('10 peer VPCs')).toBeTruthy();
+
+  expect((await set(waf, 'off')).ok).toBe(true);
+  expect(control('WAF Policies')).toBeUndefined();
+  expect(graph.queryByText('WAF')).toBeNull();
+  expect(graph.getByText('10 peer VPCs')).toBeTruthy();
+  expect((await set(waf, 'on')).ok).toBe(true);
+  expect(control('WAF Policies')?.value).toBe(10);
+  expect((await set('Estimate view', 'pricing')).ok).toBe(true);
+  expect((await set('WAF Policies', 1)).ok).toBe(true);
+  expect((await set('VPC Peerings', 3)).ok).toBe(true);
+  const free = within(
+    screen.getByRole('list', { name: 'Free network services' }),
+  );
+  expect(free.getByText('WAF · 1 policy')).toBeTruthy();
+  expect(free.getByText('3 VPC peerings')).toBeTruthy();
+  expect(free.getAllByText('Free')).toHaveLength(2);
+  expect(store.get(scenarioCategoriesAtom)).toEqual(before);
+  expect(location.hash).toBe(original);
 });
 
 test('three zones preview the real pool cost and commit placement and limits together', async () => {
