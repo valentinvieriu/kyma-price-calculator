@@ -153,7 +153,7 @@ const devUs10 = (rate: number): UsageStatementV1 => ({
 // every pool at its minimum and 4.40 CU at its maximum, so 1440 CU and
 // 3168 CU over November's 720 hours.
 const scalingCluster: ConfigSnapshot = {
-  v: 2,
+  v: 3,
   pools: [
     {
       machineType: 'General Purpose',
@@ -168,6 +168,7 @@ const scalingCluster: ConfigSnapshot = {
       machineType: 'Memory Intensive',
       vmSize: '4 CPU - 32GiB RAM',
       autoscaling: true,
+      haZones: false,
       nodes: 1,
       maxNodes: 3,
       extraVolumeGib: 0,
@@ -491,7 +492,7 @@ export const EXAMPLES: ExplainExample[] = [
     exercises:
       'Both pools autoscale under load, with extra node disk, two volumes, NFS, two snapshots, two Redis caches and 0.85 EUR per CU.',
     config: {
-      v: 2,
+      v: 3,
       pools: [
         {
           machineType: 'General Purpose',
@@ -506,6 +507,7 @@ export const EXAMPLES: ExplainExample[] = [
           machineType: 'Compute Optimized',
           vmSize: '8 CPU - 16GiB RAM',
           autoscaling: true,
+          haZones: false,
           nodes: 2,
           maxNodes: 6,
           extraVolumeGib: 0,
@@ -526,7 +528,7 @@ export const EXAMPLES: ExplainExample[] = [
     exercises:
       'Four nodes that never scale: the note on a fixed size instead of a cost range.',
     config: {
-      v: 2,
+      v: 3,
       pools: [
         {
           machineType: 'General Purpose',
@@ -561,7 +563,7 @@ export const EXAMPLES: ExplainExample[] = [
     exercises:
       'Four volumes, two shares, three snapshots and three Redis caches: each item rounds up to blocks on its own, so 172 GiB of volumes bill 8 blocks, not 6.',
     config: {
-      v: 2,
+      v: 3,
       pools: [
         {
           machineType: 'General Purpose',
@@ -591,7 +593,7 @@ export const EXAMPLES: ExplainExample[] = [
     exercises:
       'One volume with seven retained snapshots: more items than a formula lists one by one, so it gives their total blocks.',
     config: {
-      v: 2,
+      v: 3,
       pools: [
         {
           machineType: 'General Purpose',
@@ -618,7 +620,7 @@ export const EXAMPLES: ExplainExample[] = [
     group: 'estimate',
     title: 'Link from Before Item Lists',
     exercises:
-      'A version 1 configuration with one total per storage kind and one Redis tier: read as one item each, at the same price, and written back as version 2.',
+      'A version 1 configuration with one total per storage kind and one Redis tier: read as one item each, at the same price, and written back as version 3.',
     // standardGib included the cluster's own free 32 GiB.
     sends: {
       pools: [
@@ -638,7 +640,7 @@ export const EXAMPLES: ExplainExample[] = [
       conversionRate: 1,
     },
     config: {
-      v: 2,
+      v: 3,
       pools: [
         {
           machineType: 'General Purpose',
@@ -681,7 +683,7 @@ export const EXAMPLES: ExplainExample[] = [
     group: 'edit',
     title: 'Mixed Pools with Shared Storage',
     exercises:
-      'Open Architecture to see a fixed base pool and larger nodes that scale from two to six. Both pools can use the same NFS share and Redis cache. Try Availability Zones in Services.',
+      'Open Architecture to see a fixed base pool and larger nodes that scale from two to six. Both pools can use the same NFS share and Redis cache. Use Availability Zones in Additional Pool 1 to compare the cost of three zones.',
     config: {
       ...DEFAULT_SNAPSHOT,
       pools: [
@@ -695,6 +697,7 @@ export const EXAMPLES: ExplainExample[] = [
           machineType: 'Memory Intensive',
           vmSize: '16 CPU - 128GiB RAM',
           autoscaling: true,
+          haZones: false,
           nodes: 2,
           maxNodes: 6,
           extraVolumeGib: 64,
@@ -716,7 +719,7 @@ export const EXAMPLES: ExplainExample[] = [
     exercises:
       'Three services with a database volume each, a shared media store, nightly snapshots and a session cache: change a size, add or remove a row.',
     config: {
-      v: 2,
+      v: 3,
       pools: [
         {
           machineType: 'General Purpose',
@@ -745,7 +748,7 @@ export const EXAMPLES: ExplainExample[] = [
     exercises:
       'Two pools, six volumes, two shares, four snapshots and two Redis caches: numbered rows, card subtotals and the Storage Total split.',
     config: {
-      v: 2,
+      v: 3,
       pools: [
         {
           machineType: 'General Purpose',
@@ -760,6 +763,7 @@ export const EXAMPLES: ExplainExample[] = [
           machineType: 'Memory Intensive',
           vmSize: '8 CPU - 64GiB RAM',
           autoscaling: false,
+          haZones: false,
           nodes: 2,
           maxNodes: 2,
           extraVolumeGib: 64,
@@ -783,7 +787,7 @@ export const EXAMPLES: ExplainExample[] = [
     exercises:
       'Nineteen volumes of 8 GiB: Add Volume adds the twentieth, then turns off and says why.',
     config: {
-      v: 2,
+      v: 3,
       pools: [
         {
           machineType: 'General Purpose',

@@ -11,7 +11,7 @@
       "Default": 3,
       "DefaultWorkerNodes": 1,
       "Min": 3,
-      "MinWorkerNodes": 1,
+      "MinWorkerNodes": 0,
       "Max": 300,
       "Step": 1
     },
@@ -246,6 +246,7 @@
     "redis": "https://help.sap.com/docs/btp/sap-business-technology-platform/redis",
     "nfs": "https://help.sap.com/docs/btp/sap-business-technology-platform/nfs",
     "worker-node-pools": "https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#additional-worker-node-pools",
+    "availability-zones": "https://help.sap.com/docs/btp/sap-business-technology-platform/availability-zones-in-kyma-environment",
     "workload-assignment": "https://help.sap.com/docs/btp/sap-business-technology-platform/assigning-workloads-to-worker-node-pools",
     "machine-types": "https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#machine-type",
     "additional-machine-types": "https://help.sap.com/docs/btp/sap-business-technology-platform/provisioning-and-update-parameters-in-kyma-environment#loioe2e13bfaa2f54a4fb179f0f1f840353a__mts_in_additional_wnp",

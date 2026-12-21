@@ -1,13 +1,17 @@
 import type { KymaModules } from '../../calculatorFunctions/sizing/planCluster';
-import config from '../../config.json';
 import { formatNumber } from '../../utils/format';
 import { poolName } from '../breakdown/costLines';
-import { extraDiskError, type MachineSetup } from './machineSetupState';
+import {
+  extraDiskError,
+  nodeRangeError,
+  type MachineSetup,
+} from './machineSetupState';
 import { nodeLimitWarning } from './nodeLimits';
 import {
   PROVISIONING_PLANS,
   provisioningMachine,
   supportsExtraDisk,
+  zoneSupport,
   type ProvisioningTarget,
 } from './provisioningPlans';
 
@@ -84,18 +88,13 @@ function poolSettings(
     maxAutoscaler: autoScalerMax,
     additionalVolumeGib,
   } = machine;
-  const { AutoScalerMin, AutoScalerMax } = config.nodeConfig;
-  const minimum = base ? AutoScalerMin.Min : AutoScalerMin.MinWorkerNodes;
-  if (
-    !Number.isInteger(autoScalerMin) ||
-    !Number.isInteger(autoScalerMax) ||
-    autoScalerMin < minimum ||
-    autoScalerMax < autoScalerMin ||
-    autoScalerMax > AutoScalerMax.Max
-  )
-    return fail(
-      `Choose a node range between ${formatNumber(minimum)} and ${formatNumber(AutoScalerMax.Max)}.`,
-    );
+  const rangeError = nodeRangeError(
+    base,
+    machine.haZones,
+    autoScalerMin,
+    autoScalerMax,
+  );
+  if (rangeError) return fail(rangeError);
 
   const diskError = extraDiskError(additionalVolumeGib);
   if (diskError) return fail(diskError);
@@ -123,15 +122,21 @@ export function workerParameters(
   const pool = poolSettings(machine, index, target);
   if (!pool.ok) return pool;
 
-  // Milan has fewer than three zones for compute-intensive machines.
-  const singleZone =
-    target.region === 'eu-south-1' &&
-    machine.machineType.value === 'Compute Optimized';
+  if (typeof machine.haZones !== 'boolean')
+    return {
+      ok: false,
+      error: `${poolName(index)} — Choose Availability Zones before creating this pool.`,
+    };
+  if (machine.haZones && zoneSupport(machine, target) === 'single')
+    return {
+      ok: false,
+      error: `${poolName(index)} — Three zones are unavailable for this machine in ${target.region}. Choose 1 Zone, another machine or another region.`,
+    };
   return {
     ok: true,
     parameters: {
       name: `worker-${index}`,
-      haZones: machine.minAutoscaler >= 3 && !singleZone,
+      haZones: machine.haZones,
       ...pool.parameters,
     },
   };

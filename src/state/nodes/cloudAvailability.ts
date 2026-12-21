@@ -1,6 +1,6 @@
 import type { MachineSetup } from './machineSetupState';
 import {
-  provisioningMachine,
+  zoneSupport,
   supportsExtraDisk,
   type ProvisioningTarget,
 } from './provisioningPlans';
@@ -30,8 +30,13 @@ export function availability(
 ) {
   const issues: string[] = [];
   machines.forEach((machine, index) => {
-    if (!provisioningMachine(machine, target))
+    const support = zoneSupport(machine, target);
+    if (support === 'no-match')
       issues.push(`${poolName(index)} has no matching machine`);
+    else if (index && machine.haZones && support === 'single')
+      issues.push(`${poolName(index)} needs three zones`);
+    else if (index && machine.haZones && support === 'unconfirmed')
+      issues.push(`${poolName(index)} three-zone support unconfirmed`);
     if (machine.additionalVolumeGib && !supportsExtraDisk(target))
       issues.push(`${poolName(index)} needs extra disk`);
   });

@@ -8,6 +8,7 @@ import {
   DEFAULT_SNAPSHOT,
   encodeSnapshot,
   isDefaultSnapshot,
+  readConfigLink,
 } from './configSnapshot';
 import { totalCostsAtom } from './costState';
 import {
@@ -18,7 +19,7 @@ import {
 const [generalPurpose, computeOptimized] = config.nodeConfig.MachineTypes;
 
 const custom: ConfigSnapshot = {
-  v: 2,
+  v: 3,
   pools: [
     {
       machineType: generalPurpose.value,
@@ -31,6 +32,7 @@ const custom: ConfigSnapshot = {
     },
     {
       machineType: computeOptimized.value,
+      haZones: null,
       vmSize: computeOptimized.VMSizeOptions[2].value,
       autoscaling: false,
       nodes: 5,
@@ -47,7 +49,7 @@ const custom: ConfigSnapshot = {
 
 // The same estimate as a link from before item lists (version 1).
 const legacyCustom = {
-  pools: custom.pools,
+  pools: custom.pools.map(({ haZones: _, ...pool }) => pool),
   storage: { standardGib: 160, nfsGib: 160, snapshotGib: 0 },
   redisTier: 'Standard4',
   hoursPerMonth: 720,
@@ -209,8 +211,73 @@ describe('links from version 1', () => {
   test('decode, unlike versions this page does not know', () => {
     expect(decodeSnapshot(encodeSnapshot(legacyCustom))).toEqual(legacyCustom);
     expect(
-      decodeSnapshot(encodeSnapshot({ ...custom, v: 3 } as never)),
+      decodeSnapshot(encodeSnapshot({ ...custom, v: 4 } as never)),
     ).toBeNull();
+  });
+});
+
+describe('shared placement', () => {
+  const [base, extra] = custom.pools;
+  test('v2 keeps lists and the old one-node floor without claiming three zones', () => {
+    const legacy = {
+      ...custom,
+      v: 2,
+      pools: [
+        ...legacyCustom.pools,
+        { ...base, nodes: 0, maxNodes: 1, autoscaling: true },
+      ],
+    };
+    const read = readConfigLink(encodeSnapshot(legacy as ConfigSnapshot));
+    if (!read.snapshot) throw new Error(read.error);
+    store.set(configSnapshotAtom, read.snapshot);
+    expect(store.get(configSnapshotAtom)).toEqual({
+      ...custom,
+      pools: [
+        base,
+        extra,
+        { ...base, haZones: false, nodes: 1, maxNodes: 1, autoscaling: true },
+      ],
+    });
+  });
+
+  test('explicit one and three zones round-trip independently of count', () => {
+    const snapshot = {
+      ...custom,
+      pools: [
+        base,
+        { ...extra, haZones: false },
+        { ...extra, haZones: true },
+        { ...extra, haZones: false, nodes: 0, maxNodes: 1, autoscaling: true },
+      ],
+    };
+    store.set(
+      configSnapshotAtom,
+      readConfigLink(encodeSnapshot(snapshot)).snapshot!,
+    );
+    expect(store.get(configSnapshotAtom)).toEqual(snapshot);
+  });
+
+  test('refuses contradictory placements and invalid ranges before clamping', () => {
+    for (const [pool, reason] of [
+      [{ haZones: 'false' }, /haZones/],
+      [{ haZones: undefined }, /haZones/],
+      [{ haZones: true, nodes: 2 }, /three zones/],
+      [{ haZones: false, nodes: 0, maxNodes: 0 }, /Maximum nodes/],
+      [{ haZones: false, nodes: 0, maxNodes: 1 }, /fixed pool/],
+      [{ haZones: false, autoscaling: 'false' }, /autoscaling/],
+      [{ haZones: false, nodes: 0.5 }, /Minimum nodes/],
+    ] as const) {
+      const payload = {
+        ...custom,
+        pools: [base, { ...extra, ...pool }],
+      } as ConfigSnapshot;
+      expect(readConfigLink(encodeSnapshot(payload)).error).toMatch(reason);
+    }
+    expect(
+      readConfigLink(
+        encodeSnapshot({ ...custom, pools: [{ ...base, haZones: true }] }),
+      ).error,
+    ).toMatch(/base pool/);
   });
 });
 

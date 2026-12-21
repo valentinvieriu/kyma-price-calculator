@@ -14,6 +14,7 @@ import {
   STORAGE_IDENTITY,
 } from '../../state/breakdown/kindIdentity';
 import { canScaleAtom, machineSetupsAtom } from '../../state/costState';
+import { provisioningTargetAtom } from '../../state/nodes/provisioningState';
 import { storageSizesAtom } from '../../state/storage/storageItems';
 import Button from '../../ui/actions/Button';
 import Dialog from '../../ui/overlays/Dialog';
@@ -99,6 +100,7 @@ function Connections({
 
 function Diagram({ expand }: { expand?: () => void }) {
   const pools = useAtomValue(machineSetupsAtom);
+  const target = useAtomValue(provisioningTargetAtom);
   const canScale = useAtomValue(canScaleAtom);
   const { persistent, nfs, snapshot } = useAtomValue(storageSizesAtom);
   const caches = useAtomValue(redisInstancesState);
@@ -115,12 +117,6 @@ function Diagram({ expand }: { expand?: () => void }) {
         <div className="architecture-root">
           <img src="./kyma-logo.png" alt="" width="24" height="24" />
           <strong>Kyma Runtime</strong>
-          {preview.zones && (
-            <span className="zone-example">
-              <KindBadge {...NETWORK_IDENTITY.zones} size="small" />3 zones ·
-              Preview
-            </span>
-          )}
           {expand && (
             <Button
               compact
@@ -145,7 +141,7 @@ function Diagram({ expand }: { expand?: () => void }) {
               pool={pool}
               index={index}
               count={pools.length}
-              showZones={preview.zones}
+              target={target}
               placement={placement[index]}
             />
           ))}
@@ -218,6 +214,11 @@ function Diagram({ expand }: { expand?: () => void }) {
           )}
           <span>CPU, RAM and disk per node</span>
         </div>
+        <div>
+          {target
+            ? 'Kyma selects the zones. Node placement is illustrative.'
+            : 'Example node placement on a plan with a three-zone base pool. Kyma selects the zones.'}
+        </div>
         {persistent.length > 0 && (
           <div>Volume badges show one possible placement at minimum size.</div>
         )}
@@ -227,8 +228,8 @@ function Diagram({ expand }: { expand?: () => void }) {
         {pools.length > 1 && nfs.length === 0 && (
           <div>No shared file storage (NFS) in this estimate.</div>
         )}
-        {(preview.waf || preview.peering || preview.zones) &&
-          'Network and zone previews are excluded from pricing and shared links.'}
+        {(preview.waf || preview.peering) &&
+          'Network previews are excluded from pricing and shared links.'}
       </figcaption>
     </figure>
   );

@@ -41,7 +41,6 @@ describe('undoing a reset', () => {
   test('reset and undo work for an architecture preview alone', () => {
     const store = createStore();
     store.set(previewNetworkAtom, 'waf', true);
-    store.set(previewNetworkAtom, 'zones', true);
     expect(store.get(configSnapshotAtom)).toEqual(DEFAULT_SNAPSHOT);
 
     store.set(resetEstimateAtom);
@@ -50,7 +49,6 @@ describe('undoing a reset', () => {
     store.set(undoResetEstimateAtom);
     expect(store.get(networkPreviewAtom)).toEqual({
       waf: true,
-      zones: true,
       peering: false,
     });
 
@@ -75,6 +73,11 @@ describe('undoing a reset', () => {
 
   test('restores the configuration and scenario from before the reset', () => {
     const store = customise();
+    const base = DEFAULT_SNAPSHOT.pools[0];
+    store.set(configSnapshotAtom, {
+      ...store.get(configSnapshotAtom),
+      pools: [base, { ...base, haZones: false }, { ...base, haZones: true }],
+    });
     const before = store.get(configSnapshotAtom);
 
     store.set(resetEstimateAtom);

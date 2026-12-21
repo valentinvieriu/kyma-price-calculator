@@ -89,6 +89,22 @@ export interface ProvisioningTarget {
 export const supportsExtraDisk = ({ plan, region }: ProvisioningTarget) =>
   plan !== 'alicloud' && region !== 'chinanorth3';
 
+// SAP's additional machine table flags C7i in Milan. The availability
+// guide does not confirm three zones on SAP Cloud Infrastructure.
+export function zoneSupport(
+  machine: MachineSetup,
+  target: ProvisioningTarget | null,
+) {
+  if (!target) return 'unspecified';
+  if (!provisioningMachine(machine, target)) return 'no-match';
+  if (
+    target.region === 'eu-south-1' &&
+    machine.machineType.value === 'Compute Optimized'
+  )
+    return 'single';
+  return target.plan === 'sap-converged-cloud' ? 'unconfirmed' : 'three';
+}
+
 interface MachineName {
   name: string;
   resolvedName?: string;

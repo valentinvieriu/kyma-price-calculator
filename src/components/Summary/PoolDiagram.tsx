@@ -7,6 +7,10 @@ import {
 } from '../../state/breakdown/kindIdentity';
 import { poolColor } from '../../state/nodes/clusterStats';
 import type { MachineSetup } from '../../state/nodes/machineSetupState';
+import {
+  zoneSupport,
+  type ProvisioningTarget,
+} from '../../state/nodes/provisioningPlans';
 import { formatNumber, plural } from '../../utils/format';
 import KindBadge from '../common/KindBadge';
 import type { PlacedVolume } from './volumePlacement';
@@ -19,7 +23,7 @@ function nodeRange(min: number, max: number) {
 }
 
 // Only the pool totals are known. Adding nodes round-robin gives a stable
-// example placement as the maximum changes, including empty zones.
+// example placement as the maximum changes.
 const zones = ['A', 'B', 'C'];
 const inZone = (nodes: number, index: number) =>
   Math.floor((nodes + zones.length - 1 - index) / zones.length);
@@ -121,7 +125,7 @@ interface Props {
   pool: MachineSetup;
   index: number;
   count: number;
-  showZones: boolean;
+  target: ProvisioningTarget | null;
   placement: PlacedVolume[][];
 }
 
@@ -129,13 +133,26 @@ export default function PoolDiagram({
   pool,
   index,
   count,
-  showZones,
+  target,
   placement,
 }: Props) {
   const { minAutoscaler: min, maxAutoscaler: max } = pool;
   const { vcpus, memoryGib, diskGib } = nodeResources(pool);
   const color = poolColor(index, count);
   const grouped = max > 20;
+  const support = zoneSupport(pool, target);
+  const base = index === 0;
+  const spread = base
+    ? support === 'three' || support === 'unspecified'
+    : pool.haZones;
+  const conflict = support === 'no-match' || (spread && support === 'single');
+  const placementLabel = spread
+    ? '3 zones (HA)'
+    : base
+      ? 'Managed by Kyma'
+      : pool.haZones === false
+        ? '1 zone'
+        : 'Zones unspecified';
   // VM sizes mostly double between steps. Keep the smallest mark legible
   // and the largest one within the same row.
   const style = {
@@ -155,13 +172,24 @@ export default function PoolDiagram({
         {poolName(index)}
       </strong>
       <span>{nodeRange(min, max)}</span>
-      {showZones ? (
+      <span className="zone-summary">
+        {placementLabel}
+        {conflict && ' · Estimate only'}
+        {support === 'unconfirmed' && (base || spread) && ' · Check support'}
+      </span>
+      {spread ? (
         <div className="pool-zones">
           {zones.map((zone, i) => {
             const low = inZone(min, i);
             const high = inZone(max, i);
             return (
               <div key={zone}>
+                <span className="zone-label">
+                  Zone {zone}
+                  <span className="visually-hidden">
+                    , {nodeRange(low, high)}
+                  </span>
+                </span>
                 <Nodes
                   min={low}
                   max={high}
@@ -169,16 +197,18 @@ export default function PoolDiagram({
                   placement={placement}
                   zone={i}
                 />
-                Zone {zone}
-                <span className="visually-hidden">
-                  , {nodeRange(low, high)}
+                <span aria-hidden="true" className="zone-count">
+                  {formatNumber(low)}
+                  {high > low && `–${formatNumber(high)}`}
                 </span>
               </div>
             );
           })}
         </div>
       ) : (
-        <Nodes min={min} max={max} grouped={grouped} placement={placement} />
+        <div className="pool-single-group">
+          <Nodes min={min} max={max} grouped={grouped} placement={placement} />
+        </div>
       )}
       <span>
         {formatNumber(vcpus)} vCPU · {formatNumber(memoryGib)} GiB RAM

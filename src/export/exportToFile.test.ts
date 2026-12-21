@@ -42,7 +42,9 @@ function reportFromStore() {
     ...store.get(baseMachineSetupState),
     loadPercent: 0,
   });
-  store.set(additionalMachineSetupState, [createMachineSetup('pool-1', 2)]);
+  store.set(additionalMachineSetupState, [
+    { ...createMachineSetup('pool-1', 2), haZones: false },
+  ]);
   store.set(storageItemsState, {
     persistent: [{ id: 'v1', gib: 32 }],
     nfs: [],
@@ -96,6 +98,10 @@ describe('buildExportRows', () => {
   test('writes one block per node pool with its compute cost', () => {
     const labels = rows.map((row) => row[0]);
     expect(labels).toContain('Base Pool');
+    expect(rows.filter((row) => row[0] === 'Availability zones')).toEqual([
+      ['Availability zones', 'Managed by Kyma'],
+      ['Availability zones', '1 zone'],
+    ]);
     expect(labels).toContain('Additional Pool 1');
 
     const poolCosts = rows.filter((row) => row[0] === 'Pool cost');

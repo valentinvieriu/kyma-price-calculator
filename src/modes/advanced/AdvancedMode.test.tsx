@@ -131,7 +131,10 @@ test('Architecture updates attachments and shared paths after external edits', a
   expect(agent.snapshot().some((c) => c.label === 'Autoscaling scenario')).toBe(
     false,
   );
-  expect((await choose('Availability Zones', 'on')).ok).toBe(true);
+  expect(graph.getByText('3 zones (HA)')).toBeTruthy();
+  expect(
+    agent.snapshot().some(({ label }) => label === 'Availability Zones'),
+  ).toBe(false);
   expect(location.hash).toBe(original);
 
   const base = DEFAULT_SNAPSHOT.pools[0];
@@ -143,6 +146,7 @@ test('Architecture updates attachments and shared paths after external edits', a
         {
           ...base,
           nodes: 1,
+          haZones: false,
           maxNodes: 6,
           vmSize: '8 CPU - 32GiB RAM',
           extraVolumeGib: 32,
@@ -158,9 +162,12 @@ test('Architecture updates attachments and shared paths after external edits', a
   expect(fixed.textContent).toContain('80 GiB local disk');
   expect(scaling.textContent).toContain('1–6 nodes');
   expect(scaling.textContent).toContain('112 GiB local disk');
-  expect(scaling.textContent).toContain('Zone C, 0–2 nodes');
+  expect(fixed.textContent).toContain('Zone C, 1 fixed node');
+  expect(scaling.textContent).toContain('1 zone');
+  expect(scaling.textContent).not.toContain('Zone C');
   expect(scaling.textContent).not.toContain('-0');
-  expect(scaling.querySelectorAll('.node-mark.scale-out')).toHaveLength(5);
+  expect(scaling.querySelectorAll('.node-mark.scale-out')).toHaveLength(1);
+  expect(scaling.querySelector('.unmounted-nodes')?.textContent).toBe('×5');
   expect(fixed.querySelectorAll('.node-mark.scale-out')).toHaveLength(0);
   expect(scaling.style.getPropertyValue('--node-height')).not.toBe(
     fixed.style.getPropertyValue('--node-height'),
@@ -187,6 +194,95 @@ test('Architecture updates attachments and shared paths after external edits', a
   expect(agent.snapshot().some((c) => c.label === 'Autoscaling scenario')).toBe(
     true,
   );
+});
+
+test('three zones preview the real pool cost and commit placement and limits together', async () => {
+  const store = openPage();
+  const zones = 'Additional Pool 1 Availability Zones';
+  const press = (ref: string) =>
+    agent.act({ steps: [{ ref, action: 'press' }] });
+  const set = (ref: string, value: string | number) =>
+    agent.act({ steps: [{ ref, action: 'setValue', args: [value] }] });
+  expect((await press('Add Pool')).ok).toBe(true);
+  expect((await set('Additional Pool 1 Maximum Nodes', 6)).ok).toBe(true);
+  expect((await set('Additional Pool 1 Extra Disk per Node', 32)).ok).toBe(
+    true,
+  );
+  expect((await set('Additional Pool 1 Estimated Load', '30')).ok).toBe(true);
+  const range = () => store.get(configSnapshotAtom).pools[1];
+  const original = location.hash;
+  expect((await set(zones, 'three')).ok).toBe(true);
+  expect(location.hash).toBe(original);
+  expect(range()).toMatchObject({ haZones: false, nodes: 1, maxNodes: 6 });
+  const review = 'Enable Three Zones for Additional Pool 1';
+  const confirm = 'Apply Three Zones to Additional Pool 1';
+  expect(agent.snapshot().map((c) => c.label)).toEqual([review, confirm]);
+  // 1.4 more average nodes at 0.36 CU/h plus 0.02 CU/h extra disk.
+  expect(screen.getByText(/383 EUR · 383 CU per month/)).toBeTruthy();
+  expect(
+    (
+      await agent.act({
+        steps: [{ ref: review, action: 'setOpen', args: [false] }],
+      })
+    ).ok,
+  ).toBe(true);
+  expect(location.hash).toBe(original);
+  expect((await set(zones, 'three')).ok).toBe(true);
+  expect((await press(confirm)).ok).toBe(true);
+  expect(range()).toMatchObject({
+    haZones: true,
+    nodes: 3,
+    maxNodes: 6,
+    loadPercent: 30,
+  });
+  expect(location.hash).not.toBe(original);
+  const diagram = screen.getByRole('group', { name: 'Additional Pool 1' });
+  expect(diagram.textContent).toContain('Zone C, 1–2 nodes');
+  expect(diagram.querySelectorAll('.node-mark.scale-out')).toHaveLength(3);
+  expect((await set(zones, 'one')).ok).toBe(true);
+  expect(range()).toMatchObject({ haZones: false, nodes: 3, maxNodes: 6 });
+  expect(diagram.textContent).not.toContain('Zone C');
+  expect((await set('Additional Pool 1 Minimum Nodes', 0)).ok).toBe(true);
+  expect(range()).toMatchObject({ haZones: false, nodes: 0, maxNodes: 6 });
+  expect(diagram.querySelectorAll('.node-mark.scale-out')).toHaveLength(6);
+});
+
+test('a region change keeps incompatible placement visible until explicitly resolved', async () => {
+  const store = openPage();
+  const base = DEFAULT_SNAPSHOT.pools[0];
+  const worker = {
+    ...base,
+    machineType: 'Compute Optimized',
+    vmSize: '2 CPU - 4GiB RAM',
+    haZones: true,
+  };
+  act(() =>
+    store.set(configSnapshotAtom, {
+      ...DEFAULT_SNAPSHOT,
+      pools: [base, worker],
+    }),
+  );
+  const hash = location.hash;
+  const ref = 'Additional Pool 1 Availability Zones';
+  const choose = (value: string) =>
+    agent.act({ steps: [{ ref, action: 'setValue', args: [value] }] });
+  await chooseRegion('eu-south-1');
+  expect(screen.getByText('3 zones unavailable')).toBeTruthy();
+  expect(location.hash).toBe(hash);
+  expect(store.get(configSnapshotAtom).pools[1]).toEqual(worker);
+  await setProvisioning(true);
+  expect(
+    screen.getByText(/Three zones are unavailable for this machine/),
+  ).toBeTruthy();
+  expect((await choose('one')).ok).toBe(true);
+  expect((await choose('three')).ok).toBe(false);
+  expect(store.get(configSnapshotAtom).pools[1]).toEqual({
+    ...worker,
+    haZones: false,
+  });
+  await chooseRegion('eu-central-1');
+  expect((await choose('three')).ok).toBe(true);
+  expect(store.get(configSnapshotAtom).pools[1]).toEqual(worker);
 });
 
 test('the third charge replaces the category rows with a flow even within one category', async () => {
@@ -319,6 +415,7 @@ test('a base pool refuses worker-only choices and the picker reflects a restored
         base,
         {
           ...base,
+          haZones: true,
           machineType: 'Memory Intensive',
           vmSize: '8 CPU - 64GiB RAM',
           extraVolumeGib: 45,
@@ -350,6 +447,7 @@ test('a base pool refuses worker-only choices and the picker reflects a restored
   ).toBe(true);
   expect(store.get(configSnapshotAtom).pools[1]).toEqual({
     ...base,
+    haZones: true,
     vmSize: '16 CPU - 64GiB RAM',
     extraVolumeGib: 45,
     loadPercent: 60,
@@ -433,7 +531,7 @@ test('a pool clones after itself and collapses without losing its fields', async
   await user.click((await clone.getFocusDomRefAsync())!);
   const [copy] = store.get(additionalMachineSetupState);
   const base = store.get(baseMachineSetupState);
-  expect(copy).toEqual({ ...base, id: copy.id });
+  expect(copy).toEqual({ ...base, haZones: true, id: copy.id });
 
   const content = document.getElementById('base-pool-content')!;
   const toggle = document.querySelector<ButtonDomRef>(
@@ -535,7 +633,10 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
   act(() =>
     store.set(configSnapshotAtom, {
       ...DEFAULT_SNAPSHOT,
-      pools: [pool, { ...pool, nodes: 1, maxNodes: 4, extraVolumeGib: 33 }],
+      pools: [
+        pool,
+        { ...pool, haZones: false, nodes: 1, maxNodes: 4, extraVolumeGib: 33 },
+      ],
       redis: ['Standard1'],
       storage: { volumes: [64], shares: [32], snapshots: [32] },
     }),

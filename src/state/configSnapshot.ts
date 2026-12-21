@@ -7,6 +7,9 @@ import {
   additionalMachineSetupState,
   baseMachineSetupState,
   extraDiskError,
+  minimumMaxNodes,
+  minimumNodes,
+  nodeRangeError,
   MachineSetup,
   MachineType,
 } from './nodes/machineSetupState';
@@ -31,6 +34,8 @@ import { CONFIG_UNREADABLE } from './modeState';
 export interface PoolSnapshot {
   machineType: string;
   vmSize: string;
+  // Additional pools only. Null preserves a legacy estimate awaiting a choice.
+  haZones?: boolean | null;
   // Absent in links from before the toggle existed: scaling then meant a
   // maximum above the minimum.
   autoscaling?: boolean;
@@ -42,9 +47,9 @@ export interface PoolSnapshot {
   loadPercent: number;
 }
 
-// Version 2 lists every volume, share, snapshot and Redis cache, since each is
-// billed on its own. Links without `v` are version 1, with one total per kind.
-export const CONFIG_VERSION = 2;
+// Version 3 adds placement. Version 2 introduced item lists. Links without
+// a version have one total per storage kind.
+export const CONFIG_VERSION = 3;
 
 export interface StorageSnapshot {
   // Requested GiB of each persistent volume of the applications; the
@@ -97,10 +102,11 @@ export const DEFAULT_SNAPSHOT: ConfigSnapshot = {
   conversionRate: config.ConversionRate.Default,
 };
 
-function toPoolSnapshot(machine: MachineSetup): PoolSnapshot {
+function toPoolSnapshot(machine: MachineSetup, index: number): PoolSnapshot {
   return {
     machineType: machine.machineType.value,
     vmSize: machine.VMSize.value,
+    ...(index > 0 && { haZones: machine.haZones ?? null }),
     autoscaling: machine.autoscaling,
     nodes: machine.minAutoscaler,
     maxNodes: machine.maxAutoscaler,
@@ -116,6 +122,7 @@ function toMachineSetup(pool: PoolSnapshot, id: string): MachineSetup {
   return {
     id,
     machineType,
+    ...(typeof pool.haZones === 'boolean' && { haZones: pool.haZones }),
     VMSize:
       machineType.VMSizeOptions.find(({ value }) => value === pool.vmSize) ??
       machineType.VMSizeOptions[0],
@@ -228,7 +235,7 @@ function sanitizeStorage(
   snapshot: Partial<ConfigSnapshot> & LegacyFields,
 ): StorageSnapshot {
   const storage = snapshot.storage as Partial<StorageSnapshot> | undefined;
-  if (snapshot.v !== CONFIG_VERSION) return legacyStorage(snapshot.storage);
+  if (snapshot.v === undefined) return legacyStorage(snapshot.storage);
   return {
     volumes: sanitizeItems(storage?.volumes, 'persistent'),
     shares: sanitizeItems(storage?.shares, 'nfs'),
@@ -241,7 +248,7 @@ function sanitizeRedis(
   snapshot: Partial<ConfigSnapshot> & LegacyFields,
 ): string[] {
   const tiers =
-    snapshot.v === CONFIG_VERSION
+    snapshot.v !== undefined
       ? Array.isArray(snapshot.redis)
         ? snapshot.redis
         : []
@@ -261,18 +268,20 @@ function sanitizeSnapshot(
 ): ConfigSnapshot {
   const pools = Array.isArray(snapshot.pools) ? snapshot.pools : [];
   const [base = DEFAULT_SNAPSHOT.pools[0], ...additional] = pools;
-  const nodeBounds = (isBase: boolean) => ({
-    ...AutoScalerMin,
-    Min: isBase ? AutoScalerMin.Min : AutoScalerMin.MinWorkerNodes,
-  });
   const sanitizePool = (pool: PoolSnapshot, isBase: boolean) => {
-    const nodes = clamp(pool.nodes, nodeBounds(isBase));
+    const legacy = snapshot.v !== CONFIG_VERSION;
+    const haZones = !isBase && !legacy ? pool.haZones : undefined;
+    // Older estimates always billed at least one node per additional pool.
+    const nodes = clamp(pool.nodes, {
+      ...AutoScalerMin,
+      Min: legacy && !isBase ? 1 : minimumNodes(isBase, haZones ?? undefined),
+    });
     // Links from before the maximum existed: Kyma's default for the base
     // pool, a fixed size for worker node pools (they have no default).
     const maxNodes = clamp(pool.maxNodes, {
       ...AutoScalerMax,
       Default: isBase ? Math.max(nodes, AutoScalerMax.Default) : nodes,
-      Min: nodes,
+      Min: minimumMaxNodes(nodes),
     });
     const autoscaling =
       typeof pool.autoscaling === 'boolean'
@@ -281,10 +290,15 @@ function sanitizeSnapshot(
     return {
       machineType: isBase ? machineTypes[0].value : String(pool.machineType),
       vmSize: String(pool.vmSize),
+      // Below three nodes only single-zone placement was ever possible.
+      ...(!isBase && {
+        haZones:
+          legacy && nodes < AutoScalerMin.Min ? false : (haZones ?? null),
+      }),
       autoscaling,
       nodes,
       // A fixed-size pool has no room to scale, whatever the link said.
-      maxNodes: autoscaling ? maxNodes : nodes,
+      maxNodes: autoscaling ? maxNodes : minimumMaxNodes(nodes),
       extraVolumeGib: clamp(pool.extraVolumeGib, AdditionalNodeVolume),
       // Links from before load profiles assumed no scaling; keep their total.
       loadPercent: clamp(pool.loadPercent, {
@@ -316,21 +330,72 @@ export const encodeSnapshot = (snapshot: ConfigSnapshot) =>
 export function decodeSnapshot(encoded: string): ConfigSnapshot | null {
   const decoded = decodeJson(encoded) as { v?: unknown } | null;
   if (!decoded || typeof decoded !== 'object') return null;
-  if (decoded.v !== undefined && decoded.v !== CONFIG_VERSION) return null;
+  if (
+    decoded.v !== undefined &&
+    decoded.v !== 2 &&
+    decoded.v !== CONFIG_VERSION
+  )
+    return null;
   return decoded as ConfigSnapshot;
 }
 
-// Reject an unprovisionable disk request before the editor can clamp it and
-// show a different cluster. The Examples builder uses the same check.
+// Validate placement, node counts and disk before the editor can clamp
+// them and show a different cluster. The Examples builder uses the same check.
 export function readConfigLink(encoded: string) {
   const snapshot = decodeSnapshot(encoded);
   if (!snapshot) return { snapshot: null, error: CONFIG_UNREADABLE };
+  if (
+    snapshot.v === CONFIG_VERSION &&
+    (!Array.isArray(snapshot.pools) || !snapshot.pools.length)
+  )
+    return { snapshot: null, error: 'The configuration needs a base pool.' };
   if (Array.isArray(snapshot.pools)) {
-    for (const pool of snapshot.pools) {
+    for (const [index, pool] of snapshot.pools.entries()) {
       if (!pool) return { snapshot: null, error: CONFIG_UNREADABLE };
-      if (pool.extraVolumeGib === undefined) continue;
-      const error = extraDiskError(pool.extraVolumeGib);
-      if (error) return { snapshot: null, error };
+      if (pool.extraVolumeGib !== undefined) {
+        const error = extraDiskError(pool.extraVolumeGib);
+        if (error) return { snapshot: null, error };
+      }
+      if (snapshot.v !== CONFIG_VERSION) {
+        if (pool.haZones !== undefined)
+          return {
+            snapshot: null,
+            error: 'Availability zones require a version 3 configuration.',
+          };
+        continue;
+      }
+      const { haZones, nodes, maxNodes, autoscaling } = pool;
+      if (!index && haZones !== undefined)
+        return {
+          snapshot: null,
+          error: 'Kyma manages availability zones for the base pool.',
+        };
+      if (index && haZones !== null && typeof haZones !== 'boolean')
+        return {
+          snapshot: null,
+          error: `Additional Pool ${index} needs a valid haZones setting.`,
+        };
+      const reason = nodeRangeError(
+        !index,
+        haZones ?? undefined,
+        nodes,
+        maxNodes,
+      );
+      if (reason)
+        return {
+          snapshot: null,
+          error: `${index ? `Additional Pool ${index}` : 'Base Pool'} — ${reason}`,
+        };
+      if (autoscaling !== undefined && typeof autoscaling !== 'boolean')
+        return {
+          snapshot: null,
+          error: 'The autoscaling setting must be true or false.',
+        };
+      if (autoscaling === false && nodes !== maxNodes)
+        return {
+          snapshot: null,
+          error: 'A fixed pool needs equal minimum and maximum node counts.',
+        };
     }
   }
   return { snapshot, error: null };

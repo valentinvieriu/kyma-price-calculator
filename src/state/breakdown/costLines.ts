@@ -168,7 +168,9 @@ function poolLines(
         scaleOut: true,
       });
     }
-    return lines;
+    // At a zero minimum the only possible charge is scale-out. A zero
+    // line would count as a charge when choosing rows or a cost flow.
+    return lines.filter(({ cu }) => cu > 1e-9);
   });
 }
 

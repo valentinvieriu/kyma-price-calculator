@@ -9,6 +9,7 @@ import {
   addPoolAtom,
   clonePoolAtom,
   removePoolAtom,
+  setPoolZonesAtom,
   updatePoolAtom,
 } from './poolActions';
 
@@ -26,6 +27,7 @@ describe('pool actions', () => {
       config.nodeConfig.AutoScalerMin.DefaultWorkerNodes,
     );
     expect(pools[1].autoscaling).toBe(false);
+    expect(pools[1].haZones).toBe(false);
   });
 
   test('updates only the pool with the matching id', () => {
@@ -59,7 +61,7 @@ describe('pool actions', () => {
 
   test('clones a pool right after its source under a new id', () => {
     const store = createStore();
-    const a = { ...createMachineSetup('a', 1), minAutoscaler: 4 };
+    const a = { ...createMachineSetup('a', 4), haZones: false };
     const b = createMachineSetup('b', 1);
     store.set(additionalMachineSetupState, [a, b]);
     store.set(clonePoolAtom, { source: a, id: 'a2' });
@@ -70,6 +72,16 @@ describe('pool actions', () => {
     ]);
   });
 
+  test('an old confirmation cannot overwrite a replaced or edited pool', () => {
+    const store = createStore();
+    store.set(addPoolAtom, 'worker');
+    const [original] = store.get(additionalMachineSetupState);
+    const edited = { ...original, loadPercent: 30 };
+    store.set(updatePoolAtom, edited);
+    store.set(setPoolZonesAtom, original, true);
+    expect(store.get(additionalMachineSetupState)).toEqual([edited]);
+  });
+
   test('clones the base pool as the first additional pool', () => {
     const store = createStore();
     const b = createMachineSetup('b', 1);
@@ -77,7 +89,7 @@ describe('pool actions', () => {
     const base = { ...createMachineSetup('base', 3), minAutoscaler: 5 };
     store.set(clonePoolAtom, { source: base, id: 'copy' });
     expect(store.get(additionalMachineSetupState)).toEqual([
-      { ...base, id: 'copy' },
+      { ...base, id: 'copy', haZones: true },
       b,
     ]);
   });

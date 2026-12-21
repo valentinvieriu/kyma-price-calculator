@@ -166,9 +166,13 @@ function ProvisioningForm({
         )}
       {result?.ok && result.parameters.additionalWorkerNodePools && (
         <p className="helper">
-          Review <code>haZones</code> before creation. Additional pools use
-          three zones if the machine supports them and the minimum is at least
-          three nodes. Otherwise they use one zone. This setting is permanent.
+          Review <code>haZones</code> for each additional pool before creation.
+          Changing availability zones later requires recreating the pool.
+          {target?.plan === 'sap-converged-cloud' &&
+            result.parameters.additionalWorkerNodePools.some(
+              (pool) => pool.haZones,
+            ) &&
+            ' Confirm three-zone support in the cockpit for SAP Cloud Infrastructure.'}
         </p>
       )}
       <p className="helper">

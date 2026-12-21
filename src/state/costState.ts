@@ -86,27 +86,31 @@ export function poolScenarioCosts(
   };
 }
 
-export const poolCostsAtom = atom<PoolCosts[]>((get) => {
-  const timeConsumption = get(timeConsumptionState);
-
-  return get(machineSetupsAtom).map((machine) => {
-    const { minAutoscaler: min, maxAutoscaler: max, loadPercent } = machine;
-    const scenarios = {
-      min: poolScenarioCosts(machine, min, timeConsumption),
-      estimated: poolScenarioCosts(
-        machine,
-        averageNodes(min, max, loadPercent),
-        timeConsumption,
-      ),
-      max: poolScenarioCosts(machine, Math.max(min, max), timeConsumption),
-    };
-    return {
+export function poolCosts(
+  machine: MachineSetup,
+  timeConsumption: number,
+): PoolCosts {
+  const { minAutoscaler: min, maxAutoscaler: max, loadPercent } = machine;
+  const scenarios = {
+    min: poolScenarioCosts(machine, min, timeConsumption),
+    estimated: poolScenarioCosts(
       machine,
-      computeCosts: scenarios.estimated.compute,
-      volumeCosts: scenarios.estimated.volume,
-      scenarios,
-    };
-  });
+      averageNodes(min, max, loadPercent),
+      timeConsumption,
+    ),
+    max: poolScenarioCosts(machine, Math.max(min, max), timeConsumption),
+  };
+  return {
+    machine,
+    computeCosts: scenarios.estimated.compute,
+    volumeCosts: scenarios.estimated.volume,
+    scenarios,
+  };
+}
+
+export const poolCostsAtom = atom<PoolCosts[]>((get) => {
+  const hours = get(timeConsumptionState);
+  return get(machineSetupsAtom).map((machine) => poolCosts(machine, hours));
 });
 poolCostsAtom.debugLabel = 'poolCostsAtom';
 

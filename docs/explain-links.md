@@ -16,11 +16,11 @@ The configuration (`ConfigSnapshot`) is described in [configSnapshot.ts](../src/
 
 ## Configuration
 
-Version 2 (`"v": 2`) lists every storage resource and Redis cache, because each one is billed on its own:
+Version 3 adds availability zones to each additional pool. Advanced and Explain read the same configuration. The usage statement retains its own version.
 
 ```ts
 interface ConfigSnapshot {
-  v: 2;
+  v: 3;
   pools: PoolSnapshot[]; // the first is the base pool
   storage: {
     volumes: number[]; // GiB of each application persistent volume
@@ -33,10 +33,13 @@ interface ConfigSnapshot {
 }
 ```
 
+- Omit `haZones` from the base pool. Each additional pool requires `haZones` in version 3. Use `false` for one zone and `true` for three. Reserve `null` for an older estimate awaiting a choice. The user must choose before generating provisioning JSON.
+- `nodes` and `maxNodes` are whole numbers for the entire pool. The minimum is 3 for the base pool or three zones and 0 for one zone. The maximum must be at least 1 and at least the minimum. With `autoscaling: false`, both counts must match. Invalid version 3 placement or ranges are refused with a reason.
 - Each pool's `extraVolumeGib` is the requested disk above the machine default per node. Use a whole number from 0 to 100. The page refuses out-of-range values and fractions with a reason.
 - Each storage entry is rounded up to 32 GiB blocks on its own, then the entries are added. The cluster's own free 32 GiB volume is never listed.
-- A configuration is kept in range rather than refused: sizes are clamped, entries that are not numbers or not a tier (including `"None"`) are left out, and each list keeps at most `MaxItems` (20) storage entries or `MaxInstances` (10) caches from [config.json](../src/config.json).
-- **Version 1** (no `v`) is still read: `storage: { standardGib, nfsGib, snapshotGib }` and `redisTier`. Each total becomes one entry; `standardGib` included the free 32 GiB, so it becomes one volume of `standardGib − 32` (none at 32 or less). Prices stay the same. The page writes version 2 back.
+- Storage sizes are clamped. Entries that are not numbers or not a tier (including `"None"`) are left out. Each list keeps at most `MaxItems` (20) storage entries or `MaxInstances` (10) caches from [config.json](../src/config.json).
+- **Version 2** keeps the same lists for storage and Redis. **Version 1** (no `v`) uses `storage: { standardGib, nfsGib, snapshotGib }` and `redisTier`. Each total becomes one entry. The old `standardGib` included the free 32 GiB, so it becomes one volume of `standardGib − 32` (none at 32 or less).
+- Both older formats omit `haZones` and keep the original one-node floor for additional pools. A minimum below three implies one zone. At three or more, either layout is possible, so placement remains unspecified. Re-sharing writes version 3 and preserves the price.
 - Any other `v` cannot be read, so the link is refused with "The configuration in the link could not be read."
 
 ## A bill with its cluster's configuration

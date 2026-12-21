@@ -54,11 +54,6 @@ const previews = [
     name: 'VPC Peering',
     detail: 'Connect the runtime network to another virtual private cloud.',
   },
-  {
-    key: 'zones',
-    name: 'Availability Zones',
-    detail: 'Show one possible spread of nodes across three zones.',
-  },
 ] as const;
 const choices = [
   { value: 'off', label: 'Off' },

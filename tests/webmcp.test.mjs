@@ -941,10 +941,10 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     );
     await set('Web Application Firewall (WAF)', 'On');
     await set('VPC Peering', 'On');
-    await set('Availability Zones', 'On');
     await figure.getByText('WAF', { exact: true }).waitFor();
     await figure.getByText('VPC Peering', { exact: true }).waitFor();
-    await figure.getByText('3 zones · Preview').waitFor();
+    await figure.getByText('3 zones (HA)').waitFor();
+    await figure.getByText(/^Zone C, 1–6 nodes/).waitFor();
     assert.equal(page.url(), url);
     await total('778');
     for (const count of [1, 2]) {
@@ -979,10 +979,68 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await page.reload();
     await discover();
     assert.equal((await find('Estimate view')).value, 'pricing');
-    assert.equal((await find('Availability Zones')).value, 'off');
+    assert.equal(
+      (await find('Additional Pool 1 Availability Zones')).value,
+      'one',
+    );
     await set('Estimate view', 'Architecture');
     await figure.getByText('1 NFS share').waitFor();
     assert.equal(await figure.getByText('WAF', { exact: true }).count(), 0);
+  });
+
+  await test('Availability zones change one pool and preserve its price when limits already fit', async (t) => {
+    const { page, discover, set, find, press, total } = await calculator(t);
+    const zones = 'Additional Pool 1 Availability Zones';
+    const min = 'Additional Pool 1 Minimum Nodes';
+    const max = 'Additional Pool 1 Maximum Nodes';
+    const figure = page.getByRole('figure', { name: 'Cluster architecture' });
+    const worker = figure.getByRole('group', { name: 'Additional Pool 1' });
+    await press('Add Pool');
+    await set(max, 6);
+    const original = page.url();
+    await page.getByRole('listbox', { name: zones }).waitFor();
+    await page.getByRole('option', { name: '1 Zone' }).press('ArrowRight');
+    await page.keyboard.press('Space');
+    const dialog = page.getByRole('dialog', {
+      name: 'Enable Three Zones for Additional Pool 1',
+    });
+    await dialog.waitFor();
+    await page.getByText(/518 EUR · 518 CU/).waitFor();
+    await page.locator('ui5-dialog [id$="-cancel"]:focus-within').waitFor();
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal(page.url(), original);
+    assert.equal((await find(zones)).value, 'one');
+    await total('1,037');
+    await set(zones, '3 Zones');
+    await press('Apply Three Zones to Additional Pool 1');
+    await dialog.waitFor({ state: 'hidden' });
+    await total('1,555');
+    assert.equal((await find(min)).value, 3);
+    assert.equal((await find(max)).value, 6);
+    assert.equal((await find(min)).min, 3);
+    await worker.getByText('3 zones (HA)').waitFor();
+    assert.equal(await worker.locator('.pool-zones > div').count(), 3);
+    await page.reload();
+    await discover();
+    assert.equal((await find(zones)).value, 'three');
+    await set(zones, '1 Zone');
+    await total('1,555');
+    await worker.getByText('1 zone', { exact: true }).waitFor();
+    assert.equal(await worker.locator('.pool-zones').count(), 0);
+    await set(min, 0);
+    await total('778');
+    assert.equal((await find(max)).min, 1);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await press('Cost Breakdown');
+    await worker.getByText('0–6 nodes').waitFor();
+    await figure.getByText('3 zones (HA)').waitFor();
+    assert.equal(
+      await figure.evaluate((el) => el.scrollWidth > el.clientWidth),
+      false,
+    );
+    await page.keyboard.press('Escape');
+    await figure.waitFor({ state: 'hidden' });
   });
 
   await test('Load and storage change the cost flow on desktop and phone', async (t) => {

@@ -123,8 +123,13 @@
 }
 
 .pool-fields .kpc-select,
+.pool-placement-value,
 .pool-node-counts ui5-step-input {
   width: 100%;
+}
+
+.pool-placement-conflict {
+  color: var(--ds-critical);
 }
 
 .pool-fields .field-note,
@@ -245,6 +250,7 @@
   }
 
   .pool-node-counts,
+  .pool-placement-value,
   .pool-machine .kpc-select {
     grid-column: choice / suffix;
   }
@@ -268,6 +274,7 @@
 
   .pool-fields .field-note > :last-child,
   .pool-fields .pool-machine .field-note,
+  .pool-fields .pool-placement .field-note,
   .pool-fields .pool-node-range .field-note,
   .pool-fields .pool-load-custom .field-note {
     grid-column: result;
@@ -284,7 +291,7 @@
   }
 
   .pool-fields > .field {
-    grid-template-columns: minmax(7rem, 9rem) var(--pool-controls);
+    grid-template-columns: minmax(7rem, 10rem) var(--pool-controls);
   }
 
   .pool-fields .field-label {

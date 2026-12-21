@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vite-plus/test';
 import config from '../../config.json';
 import { createMachineSetup } from './machineSetupState';
 import {
+  withAvailabilityZones,
   withMachineType,
   withMaxNodes,
   withMinNodes,
@@ -11,6 +12,37 @@ import {
 const { MachineTypes } = config.nodeConfig;
 
 describe('node range', () => {
+  test('placement changes only raise limits that need to move', () => {
+    const base = createMachineSetup('base', 3, 10);
+    expect(withMinNodes(base, 2, true)).toBe(base);
+    const fixed = { ...createMachineSetup('a', 1), haZones: false };
+    expect(withMinNodes(fixed, 0)).toMatchObject({
+      minAutoscaler: 0,
+      maxAutoscaler: 1,
+      autoscaling: true,
+    });
+    expect(withAvailabilityZones(fixed, true)).toMatchObject({
+      minAutoscaler: 3,
+      maxAutoscaler: 3,
+      autoscaling: false,
+    });
+    const scaled = {
+      ...fixed,
+      minAutoscaler: 0,
+      maxAutoscaler: 6,
+      loadPercent: 30,
+      autoscaling: true,
+    };
+    const ha = withAvailabilityZones(scaled, true);
+    expect(ha).toEqual({ ...scaled, minAutoscaler: 3, haZones: true });
+    expect(withMinNodes(ha, 2)).toEqual(ha);
+    expect(withAvailabilityZones(ha, false)).toEqual({
+      ...scaled,
+      minAutoscaler: 3,
+    });
+    expect(withMinNodes(fixed, 5).haZones).toBe(false);
+  });
+
   test('changing a fixed count moves both bounds up or down', () => {
     const machine = createMachineSetup('a', 3);
     const larger = withMinNodes(machine, 5);

@@ -52,7 +52,9 @@ describe('autoscaler max', () => {
     expect(max.Default).toBeGreaterThanOrEqual(min.Default);
     expect(max.Default).toBeLessThanOrEqual(max.Max);
     expect(max.Min).toBe(min.Min);
-    expect(max.MinWorkerNodes).toBe(min.MinWorkerNodes);
+    // A single-zone worker can scale down to zero but needs room to start.
+    expect(min.MinWorkerNodes).toBe(0);
+    expect(max.MinWorkerNodes).toBe(1);
     expect(max.Max).toBe(min.Max);
   });
 });

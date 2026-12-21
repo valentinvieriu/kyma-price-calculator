@@ -70,6 +70,8 @@ flowchart TD
 
 A **worker node** is one machine. A **pool** is a group of identical machines. You always have a **Base Pool** (3 machines by default); you can add more pools (**Additional Pool 1**, **Additional Pool 2** and so on) with different machine types. Each pool is either **Fixed size** (always the same number of machines) or **Autoscaling** (between a minimum and a maximum).
 
+**Availability Zones** determines where the nodes run. Kyma manages the base pool. An additional pool in **1 Zone** can scale down to zero, with a maximum of at least one. **3 Zones (HA)** requires at least three nodes in total. The estimator has no separate charge for zones. Changing a 3–6 node pool to three zones leaves its cost unchanged. Moving a 1–6 node pool to three zones raises the minimum to 3, which can increase node-hours and extra disk charges. See [Kyma availability zones](https://help.sap.com/docs/btp/sap-business-technology-platform/availability-zones-in-kyma-environment) and [metering](https://help.sap.com/docs/btp/sap-business-technology-platform/service-plans-and-metering-for-kyma-runtime).
+
 Every machine size carries a **size tag in points**. Bigger machine → more points. Each point costs **0.12 CU per hour**.
 
 ```text

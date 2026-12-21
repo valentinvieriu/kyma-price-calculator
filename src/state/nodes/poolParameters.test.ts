@@ -12,11 +12,11 @@ const target = {
 } as const;
 const base = createMachineSetup('base', 3, 20);
 const compute = withMachineType(
-  createMachineSetup('private-id', 1, 6),
+  { ...createMachineSetup('private-id', 1, 6), haZones: false },
   'Compute Optimized',
 );
 const memory = withMachineType(
-  createMachineSetup('other', 3),
+  { ...createMachineSetup('other', 3), haZones: true },
   'Memory Intensive',
 );
 
@@ -120,9 +120,41 @@ describe('Kyma creation parameters', () => {
     expect(
       workerParameters({ ...compute, minAutoscaler: 3 }, 1, milan),
     ).toMatchObject({ parameters: { haZones: false } });
-    expect(workerParameters(base, 2, milan)).toMatchObject({
+    expect(
+      workerParameters({ ...base, haZones: true }, 2, milan),
+    ).toMatchObject({
       parameters: { haZones: true },
     });
+    const ha = { ...compute, minAutoscaler: 3, haZones: true };
+    for (const result of [
+      workerParameters(ha, 1, milan),
+      provisionParameters([base, ha], milan),
+    ]) {
+      expect(result).toMatchObject({
+        ok: false,
+        error: expect.stringMatching(
+          /Additional Pool 1.*Three zones.*eu-south-1/,
+        ),
+      });
+    }
+    expect(workerParameters(ha, 1, target)).toMatchObject({
+      parameters: { haZones: true },
+    });
+  });
+
+  test('placement is explicit, including a one-zone pool with many nodes or zero at minimum', () => {
+    for (const minAutoscaler of [0, 3, 5]) {
+      const pool = { ...compute, minAutoscaler };
+      expect(workerParameters(pool, 1, target)).toMatchObject({
+        parameters: { haZones: false, autoScalerMin: minAutoscaler },
+      });
+    }
+    for (const invalid of [
+      { ...compute, haZones: true },
+      { ...compute, minAutoscaler: 0, maxAutoscaler: 0 },
+      { ...compute, haZones: undefined },
+    ])
+      expect(workerParameters(invalid, 1, target).ok).toBe(false);
   });
 
   // SAP's machine tables give different default disks at the same vCPU count.
@@ -134,7 +166,10 @@ describe('Kyma creation parameters', () => {
   ] as const)(
     'counts the included disk for %s and exports only the extra disk',
     (machineType, pool, size, includedDiskGib) => {
-      const machine = withVMSize({ ...pool, additionalVolumeGib: 48 }, size);
+      const machine = withVMSize(
+        { haZones: false, ...pool, additionalVolumeGib: 48 },
+        size,
+      );
       expect(nodeResources(machine)).toMatchObject({
         includedDiskGib,
         diskGib: includedDiskGib + 48,

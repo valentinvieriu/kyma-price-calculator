@@ -1,5 +1,11 @@
 import config from '../../config.json';
-import { canScaleOut, MachineSetup, MachineType } from './machineSetupState';
+import {
+  canScaleOut,
+  MachineSetup,
+  MachineType,
+  minimumMaxNodes,
+  minimumNodes,
+} from './machineSetupState';
 
 const machineTypes: MachineType[] = config.nodeConfig.MachineTypes;
 
@@ -10,7 +16,7 @@ function withNodeRange(
 ): MachineSetup {
   const range = {
     minAutoscaler,
-    maxAutoscaler: Math.max(minAutoscaler, maximum),
+    maxAutoscaler: Math.max(minimumMaxNodes(minAutoscaler), maximum),
   };
   return { ...machine, ...range, autoscaling: canScaleOut(range) };
 }
@@ -19,12 +25,24 @@ function withNodeRange(
 export const withMinNodes = (
   machine: MachineSetup,
   minimum: number,
+  base = false,
 ): MachineSetup =>
-  withNodeRange(
-    machine,
-    minimum,
-    canScaleOut(machine) ? machine.maxAutoscaler : minimum,
-  );
+  minimum < minimumNodes(base, machine.haZones)
+    ? machine
+    : withNodeRange(
+        machine,
+        minimum,
+        canScaleOut(machine) ? machine.maxAutoscaler : minimum,
+      );
+
+export function withAvailabilityZones(
+  machine: MachineSetup,
+  haZones: boolean,
+): MachineSetup {
+  const next = { ...machine, haZones };
+  const floor = minimumNodes(false, haZones);
+  return machine.minAutoscaler < floor ? withMinNodes(next, floor) : next;
+}
 
 export const withMaxNodes = (
   machine: MachineSetup,

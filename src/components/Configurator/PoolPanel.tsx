@@ -23,6 +23,8 @@ import { CostFlowInput } from '../../state/breakdown/costFlow';
 import config from '../../config.json';
 import {
   canScaleOut,
+  minimumNodes,
+  minimumMaxNodes,
   type MachineSetup,
 } from '../../state/nodes/machineSetupState';
 import { CostScenario, PoolCosts } from '../../state/costState';
@@ -43,6 +45,7 @@ import HelpLink from '../common/HelpLink';
 import NumberInput from '../common/NumberInput';
 import LoadProfileField from './LoadProfileField';
 import MachineField from './MachineField';
+import AvailabilityZonesField from './AvailabilityZonesField';
 import KindBadge from '../common/KindBadge';
 import { POOL_ICON } from '../../state/breakdown/kindIdentity';
 import './PoolPanel.css';
@@ -146,6 +149,10 @@ export default function PoolPanel({
           <span className="pool-header-summary">
             {!open && `${header.machineType} · `}
             {header.summary}
+            {!open &&
+              !isBase &&
+              machine.haZones !== undefined &&
+              (machine.haZones ? ' · 3 zones (HA)' : ' · 1 zone')}
           </span>
         </div>
         {/* The answer to how the price is reached sits right after it, the
@@ -206,6 +213,13 @@ export default function PoolPanel({
           machine={machine}
           updateMachine={updateMachine}
         />
+        <AvailabilityZonesField
+          id={`${id}-zones`}
+          title={title}
+          base={isBase}
+          pool={pool}
+          target={target}
+        />
 
         <Field
           label="Nodes"
@@ -220,8 +234,10 @@ export default function PoolPanel({
               centered
               accessibleName={`${title} Minimum Nodes`}
               value={machine.minAutoscaler}
-              setValue={(min) => updateMachine(withMinNodes(machine, min))}
-              min={isBase ? AutoScalerMin.Min : AutoScalerMin.MinWorkerNodes}
+              setValue={(min) =>
+                updateMachine(withMinNodes(machine, min, isBase))
+              }
+              min={minimumNodes(isBase, machine.haZones)}
               max={AutoScalerMin.Max}
               step={AutoScalerMin.Step}
             />
@@ -232,7 +248,7 @@ export default function PoolPanel({
               accessibleName={`${title} Maximum Nodes`}
               value={machine.maxAutoscaler}
               setValue={(max) => updateMachine(withMaxNodes(machine, max))}
-              min={machine.minAutoscaler}
+              min={minimumMaxNodes(machine.minAutoscaler)}
               max={AutoScalerMax.Max}
               step={AutoScalerMax.Step}
             />

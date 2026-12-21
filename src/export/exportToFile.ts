@@ -51,6 +51,16 @@ export function buildExportRows(
       [index === 0 ? 'Base Pool' : `Additional Pool ${index}`],
       ['Machine type', machine.machineType.value],
       ['VM size', machine.VMSize.value],
+      [
+        'Availability zones',
+        index === 0
+          ? 'Managed by Kyma'
+          : machine.haZones === undefined
+            ? 'Unspecified'
+            : machine.haZones
+              ? '3 zones (HA)'
+              : '1 zone',
+      ],
       ['Minimum nodes', machine.minAutoscaler],
       ['Maximum nodes', machine.maxAutoscaler],
       [

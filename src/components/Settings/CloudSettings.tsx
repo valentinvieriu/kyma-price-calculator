@@ -33,7 +33,8 @@ const providers = [
   ...PROVISIONING_PLANS,
 ];
 const explanation = {
-  estimate: 'Checks machines, extra disk, NFS and snapshots in your estimate.',
+  estimate:
+    'Checks machines, availability zones, extra disk, NFS and snapshots in your estimate.',
   nfs: 'NFS requires Cloud Manager on AWS or Google Cloud.',
   snapshot:
     'Volume snapshots cover persistent volumes on AWS, Azure and Google Cloud.',

@@ -94,12 +94,6 @@
   margin-right: auto;
 }
 
-.zone-example {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-1);
-}
-
 .architecture-pools {
   display: grid;
   gap: var(--ds-gap-inline);
@@ -140,8 +134,9 @@
 
 .architecture-pool {
   position: relative;
+  container: pool / inline-size;
   display: grid;
-  grid-template-rows: auto auto 1fr auto auto;
+  grid-template-rows: auto auto auto 1fr auto auto;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ds-space-1);
   padding: var(--ds-gap-inline) var(--ds-space-1);
@@ -150,20 +145,83 @@
   border-radius: var(--kpc-inner-radius);
 }
 
+.zone-summary {
+  font-family: var(--ds-font-bold);
+  color: var(--ds-text);
+}
+
 .pool-zones {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-space-1);
 }
 
-.pool-zones > div + div {
-  border-left: 1px dashed var(--ds-neutral);
+.zone-label {
+  color: var(--ds-text-accent);
+  font-family: var(--ds-font-bold);
+  white-space: nowrap;
 }
 
+.pool-single-group,
 .pool-zones > div {
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
+  background: var(--ds-surface-subtle);
+  border-radius: var(--ds-radius-small);
+  padding-block: var(--ds-space-1);
+}
+
+.pool-zones > div {
+  background: var(--ds-selected);
+}
+
+.pool-zones .pool-nodes,
+.pool-zones .mounted-nodes {
+  flex: 1;
+  align-content: center;
+  min-height: 1.625rem;
+  margin-bottom: 0;
+}
+
+/* A narrow pool shows one lane per zone. The range stays legible even
+   for hundreds of nodes, when the marks become proportional bars. */
+@container pool (width < 15rem) {
+  .pool-zones {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pool-zones > div {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--ds-space-1);
+    padding: var(--ds-space-1);
+  }
+
+  .pool-zones .pool-nodes {
+    height: auto;
+    min-height: 1.25rem;
+    padding: 0;
+  }
+}
+
+@container pool (width < 9rem) {
+  .pool-zones > div {
+    grid-template-columns: auto 1fr;
+  }
+
+  .zone-count {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: end;
+  }
+
+  .pool-zones .pool-nodes,
+  .pool-zones .mounted-nodes {
+    grid-column: 1 / -1;
+  }
 }
 
 .mounted-nodes,
@@ -182,11 +240,6 @@
 
 .pool-zones .mounted-nodes {
   column-gap: var(--ds-space-1);
-}
-
-/* Leave room for an attached volume beside an outlined node in narrow zones. */
-.pool-zones .node-mark {
-  max-width: 40cqw;
 }
 
 .mounted-node,
@@ -322,10 +375,6 @@
 
   .pool-zones .mounted-nodes {
     column-gap: 1px;
-  }
-
-  .zone-example .kind-badge {
-    display: none;
   }
 }
 

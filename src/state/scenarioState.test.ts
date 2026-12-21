@@ -1,6 +1,10 @@
 import { createStore } from 'jotai';
 import { beforeEach, describe, expect, test } from 'vite-plus/test';
-import { baseMachineSetupState } from './nodes/machineSetupState';
+import {
+  additionalMachineSetupState,
+  baseMachineSetupState,
+  createMachineSetup,
+} from './nodes/machineSetupState';
 import { clusterSizeAtom } from './costState';
 import {
   activeClusterSizeAtom,
@@ -25,6 +29,31 @@ beforeEach(() => {
 });
 
 describe('scenario state', () => {
+  test('a pool that scales to zero contributes only active scale-out charges', () => {
+    store.set(additionalMachineSetupState, [
+      {
+        ...createMachineSetup('worker', 0, 4),
+        haZones: false,
+        additionalVolumeGib: 32,
+        loadPercent: 25,
+      },
+    ]);
+    store.set(selectedScenarioAtom, 'min');
+    const [nodes, storage] = store.get(costLineGroupsAtom);
+    expect(nodes.lines.map(({ text }) => text)).toEqual(['Base Pool']);
+    expect(storage.lines).toHaveLength(0);
+    store.set(selectedScenarioAtom, 'estimated');
+    const [active, disk] = store.get(costLineGroupsAtom);
+    const worker = active.lines.filter(({ text }) =>
+      text.startsWith('Additional Pool'),
+    );
+    expect(worker).toMatchObject([
+      { text: 'Additional Pool 1 Scale-Out', scaleOut: true },
+    ]);
+    expect(worker[0].cu).toBeCloseTo(259.2);
+    expect(disk.lines[0].cu).toBeCloseTo(14.4);
+  });
+
   test('switches summary totals, categories and breakdown lines between min, estimated and max', () => {
     expect(store.get(effectiveScenarioAtom)).toBe('estimated');
     expect(store.get(activeScenarioCategoriesAtom).totalCosts.CU).toBeCloseTo(

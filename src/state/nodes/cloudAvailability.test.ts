@@ -74,4 +74,38 @@ describe('Cloud & Region', () => {
       matches: false,
     });
   });
+
+  test('three zones are an explicit requirement for the selected machine', () => {
+    const milan = { ...aws, region: 'eu-south-1' };
+    const worker = { ...compute, minAutoscaler: 3, haZones: true };
+    const check = (target: typeof milan, haZones: boolean) =>
+      availability(
+        target,
+        'estimate',
+        [base, { ...worker, haZones }],
+        EMPTY_STORAGE,
+      );
+    expect(check(milan, true)).toMatchObject({
+      matches: false,
+      text: 'Additional Pool 1 needs three zones',
+    });
+    expect(check(milan, false).matches).toBe(true);
+    expect(check(aws, true).matches).toBe(true);
+  });
+
+  test('SAP Cloud Infrastructure flags unconfirmed three-zone requests', () => {
+    const target = { plan: 'sap-converged-cloud', region: 'eu-de-1' } as const;
+    const check = (haZones: boolean) =>
+      availability(
+        target,
+        'estimate',
+        [base, { ...base, id: 'worker', haZones }],
+        EMPTY_STORAGE,
+      );
+    expect(check(false).matches).toBe(true);
+    expect(check(true)).toMatchObject({
+      matches: false,
+      text: 'Additional Pool 1 three-zone support unconfirmed',
+    });
+  });
 });

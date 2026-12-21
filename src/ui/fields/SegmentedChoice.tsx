@@ -3,6 +3,7 @@ import { usePart, usePrimitive } from '@ui-sdk/react/primitive';
 import { SegmentedButton } from '@ui5/webcomponents-react/SegmentedButton';
 import { SegmentedButtonItem } from '@ui5/webcomponents-react/SegmentedButtonItem';
 import { segmentedChoice } from './choicePrimitive';
+import { useField } from './fieldContext';
 
 interface Props<T extends string> {
   id?: string;
@@ -28,6 +29,7 @@ export default function SegmentedChoice<T extends string>({
   value,
   onChange,
 }: Props<T>) {
+  const field = useField(id);
   const enabled = options.filter((item) => !item.disabled);
   const handle = usePrimitive(segmentedChoice, {
     value,
@@ -42,14 +44,15 @@ export default function SegmentedChoice<T extends string>({
     },
   });
 
-  // UI5 Single always selects an item. Allow an empty group for custom
-  // hours only until the first preset is chosen.
+  // UI5 Single always selects an item. Allow an empty group until an
+  // explicit choice is made, including placement in older estimates.
   const button = (
     <SegmentedButton
       id={id}
       slot={slot}
       className={className}
       accessibleName={accessibleName}
+      accessibleDescriptionRef={field?.description}
       selectionMode={value === null ? 'Multiple' : 'Single'}
       onSelectionChange={(event) => {
         const next = event.detail.selectedItems[0]?.dataset.value;
