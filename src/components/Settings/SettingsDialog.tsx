@@ -8,6 +8,10 @@ import Dialog from '../../ui/overlays/Dialog';
 import useMediaQuery from '../common/useMediaQuery';
 import DisplaySettings from './DisplaySettings';
 import PricingSettings from './PricingSettings';
+import type { AvailabilityTopic } from '../../state/nodes/cloudAvailability';
+import { providerNames } from '../../state/nodes/cloudRegions';
+import { provisioningTargetAtom } from '../../state/nodes/provisioningState';
+import CloudSettings from './CloudSettings';
 import './SettingsDialog.css';
 
 interface SettingsSection {
@@ -43,8 +47,10 @@ const sections: Sections = [
   },
 ];
 
-type SettingsPage = 'display' | 'pricing';
-const OpenSettings = createContext<((page: SettingsPage) => void) | null>(null);
+type SettingsPage = 'display' | 'pricing' | 'cloud';
+const OpenSettings = createContext<
+  ((page: SettingsPage, topic?: AvailabilityTopic) => void) | null
+>(null);
 
 export function useOpenSettings() {
   const open = useContext(OpenSettings);
@@ -54,17 +60,43 @@ export function useOpenSettings() {
 
 // The shell and the estimate open the same dialog from different places.
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [page, setPage] = useState<SettingsPage | null>(null);
+  const [request, setRequest] = useState<{
+    page: SettingsPage;
+    topic: AvailabilityTopic;
+  } | null>(null);
   const mode = useAtomValue(modeAtom);
+  const target = useAtomValue(provisioningTargetAtom);
   const editable = mode === 'simple' || mode === 'advanced';
+  const close = () => setRequest(null);
+  const available: Sections = editable
+    ? [
+        ...sections,
+        {
+          value: 'cloud',
+          label: 'Cloud & Region',
+          description: target
+            ? `${providerNames[target.plan]} · ${target.region}`
+            : 'Check availability',
+          icon: 'globe',
+          content: (
+            <CloudSettings
+              initialTopic={request?.topic ?? 'estimate'}
+              onClose={close}
+            />
+          ),
+        },
+      ]
+    : displayOnly;
   return (
-    <OpenSettings value={setPage}>
+    <OpenSettings
+      value={(page, topic = 'estimate') => setRequest({ page, topic })}
+    >
       {children}
       <SettingsDialog
-        open={page !== null}
-        initialSection={page ?? undefined}
-        items={editable ? sections : displayOnly}
-        onClose={() => setPage(null)}
+        open={request !== null}
+        initialSection={request?.page}
+        items={available}
+        onClose={close}
       />
     </OpenSettings>
   );

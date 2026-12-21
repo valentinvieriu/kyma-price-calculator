@@ -9,22 +9,27 @@ import {
 } from './provisioningPlans';
 
 type Plan = ProvisioningTarget['plan'];
-export const cloudProviderAtom = atom<Plan | null>(null);
+const currentTargetAtom = atom<ProvisioningTarget | null>(null);
 // Comparing providers should preserve the last region for each without
 // putting an export setting in the price or a shared estimate.
-const regionsAtom = atom<Partial<Record<Plan, string>>>({});
+export const regionsAtom = atom<Partial<Record<Plan, string>>>({});
 
-export const provisioningTargetAtom = atom((get): ProvisioningTarget | null => {
-  const plan = get(cloudProviderAtom);
-  const provider = PROVISIONING_PLANS.find((item) => item.value === plan);
-  if (!plan || !provider) return null;
-  return { plan, region: get(regionsAtom)[plan] ?? provider.regions[0] };
-});
-
-export const setClusterRegionAtom = atom(null, (get, set, region: string) => {
-  const plan = get(cloudProviderAtom);
-  if (plan) set(regionsAtom, (regions) => ({ ...regions, [plan]: region }));
-});
+export const provisioningTargetAtom = atom(
+  (get) => get(currentTargetAtom),
+  (_get, set, target: ProvisioningTarget | null) => {
+    if (target) {
+      const { plan, region } = target;
+      if (
+        !PROVISIONING_PLANS.some(
+          (p) => p.value === plan && p.regions.some((code) => code === region),
+        )
+      )
+        return;
+      set(regionsAtom, (regions) => ({ ...regions, [plan]: region }));
+    }
+    set(currentTargetAtom, target);
+  },
+);
 
 // Guided answers can still be present after an Advanced edit. Only use
 // their module choice while they describe the current cluster.

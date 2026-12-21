@@ -17,7 +17,9 @@ import {
 import { nodeLimitWarningAtom } from '../../state/nodes/nodeLimits';
 import { poolCostsAtom } from '../../state/costState';
 import { activeScenarioCategoriesAtom } from '../../state/scenarioState';
-import CloudProviderFields from '../common/CloudProviderFields';
+import { useOpenSettings } from '../Settings/SettingsDialog';
+import { provisioningTargetAtom } from '../../state/nodes/provisioningState';
+import { providerNames } from '../../state/nodes/cloudRegions';
 import Section from '../common/Section';
 import scrollToElement from '../../utils/scrollTo';
 import ClusterResources from './ClusterResources';
@@ -25,6 +27,8 @@ import PoolPanel from './PoolPanel';
 import { poolColor } from '../../state/nodes/clusterStats';
 
 export default function NodePoolsSection() {
+  const openSettings = useOpenSettings();
+  const target = useAtomValue(provisioningTargetAtom);
   const setBase = useSetAtom(baseMachineSetupState);
   const additional = useAtomValue(additionalMachineSetupState);
   const [basePool, ...additionalPools] = useAtomValue(poolCostsAtom);
@@ -67,11 +71,22 @@ export default function NodePoolsSection() {
     <Section
       id={ANCHORS.nodePools}
       title="Worker Node Pools"
+      actions={
+        <Button
+          compact
+          design="Transparent"
+          icon="globe"
+          accessibleName="Cloud & Region"
+          title="Cloud & Region"
+          onClick={() => openSettings('cloud')}
+        >
+          {target
+            ? `${providerNames[target.plan]} · ${target.region}`
+            : 'All Providers'}
+        </Button>
+      }
       subtotal={subtotal}
     >
-      <div className="provisioning-fields pool-provider-fields">
-        <CloudProviderFields />
-      </div>
       <PoolPanel
         id="base-pool"
         index={0}

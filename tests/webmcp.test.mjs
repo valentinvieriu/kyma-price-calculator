@@ -345,6 +345,49 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await total('778', 'month', '622');
   });
 
+  await test('Cloud discovery keeps the estimate and separates service warnings from cluster export', async (t) => {
+    const { page, find, set, setOpen, press } = await calculator(t);
+    const dialog = page.getByRole('dialog', { name: 'Settings' });
+    const copy = page.getByRole('button', { name: 'Copy JSON' });
+    await press('Add Shared File Storage');
+    await page.getByLabel('Shared File Storage 1 Size').first().waitFor();
+    const url = page.url();
+    await press('Settings');
+    await set('Settings section', 'Cloud & Region');
+    await page.getByRole('button', { name: 'Explore Australia' }).click();
+    await t.waitFor(async () =>
+      assert.equal((await find('Map Area')).value, 'Australia'),
+    );
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    await setOpen('Provision This Cluster', true);
+    await copy.waitFor();
+    assert.ok(await copy.isDisabled());
+
+    await press('Check NFS Availability');
+    assert.equal((await find('Availability For')).value, 'nfs');
+    await page
+      .getByRole('option', { name: /Frankfurt · Azure/ })
+      .press('Enter');
+    await dialog.waitFor({ state: 'hidden' });
+    await page
+      .getByText(/NFS unavailable in germanywestcentral/)
+      .first()
+      .waitFor();
+    await page.getByText(/NFS is unavailable here/).waitFor();
+    assert.ok(await copy.isEnabled());
+    await press('View WAF Rollout');
+    assert.equal((await find('Availability For')).value, 'waf');
+    await setOpen('Settings', false);
+    await dialog.waitFor({ state: 'hidden' });
+    await press('Check Snapshot Availability');
+    assert.equal((await find('Availability For')).value, 'snapshot');
+    await press('Use All Providers');
+    await dialog.waitFor({ state: 'hidden' });
+    assert.ok(await copy.isDisabled());
+    assert.equal(page.url(), url);
+  });
+
   await test('Provisioning opens on demand and keeps the name and JSON private', async (t) => {
     const { page, find, set, setOpen, press, snapshot, total } =
       await calculator(t);
@@ -359,8 +402,7 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     const plan = page.getByRole('combobox', { name: 'Cloud Provider' });
     await header.scrollIntoViewIfNeeded();
     assert.equal((await find(panel)).open, false);
-    assert.equal(await plan.count(), 1);
-    assert.equal((await find('Cloud Provider')).value, 'all');
+    assert.equal(await plan.count(), 0);
     assert.equal(await json.count(), 0);
     await set('Configuration section', 'Provisioning');
     await page.locator('#provision-section:focus').waitFor();
@@ -375,7 +417,8 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
         heading.y < strip.y + 2 * strip.height,
     );
     await press('Provider Settings');
-    await page.locator('#provision-plan:focus-within').waitFor();
+    await plan.waitFor();
+    assert.equal((await find('Cloud Provider')).value, 'all');
     await plan.press('ArrowDown');
     await t.waitFor(async () =>
       assert.equal((await find('Cloud Provider')).value, 'aws'),
@@ -384,7 +427,9 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await t.waitFor(async () =>
       assert.equal((await find('Cloud Provider')).value, 'azure'),
     );
-    await set('Cluster Region', 'eastus');
+    await set('Map Area', 'US East');
+    await set('Cluster Region', 'Virginia · Azure');
+    await plan.waitFor({ state: 'hidden' });
     await name.fill('private cluster');
     await t.waitFor(async () => assert.ok(await copy.isDisabled()));
     assert.equal(await json.count(), 0);
@@ -411,7 +456,7 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
       /private-cluster|Cluster Name|Copy JSON|Provisioning JSON|kyma\.accounts\.ondemand\.com/,
     );
     assert.equal(page.url(), url);
-    for (const control of [name, plan, json, copy]) {
+    for (const control of [name, json, copy]) {
       const bounds = await control.boundingBox();
       assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 375);
     }
@@ -419,19 +464,20 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await header.press('Space');
     await json.waitFor({ state: 'detached' });
     assert.equal((await find(panel)).open, false);
-    assert.equal((await find('Cloud Provider')).value, 'azure');
     await setOpen(panel, true);
     assert.equal(await name.inputValue(), 'private-cluster');
     assert.equal(await json.inputValue(), beforeCollapse);
     assert.equal(page.url(), url);
+    await press('Provider Settings');
     await set('Cloud Provider', 'Google Cloud');
+    await set('Cluster Region', 'Frankfurt · Google Cloud');
     await t.waitFor(async () =>
       assert.equal(
         JSON.parse(await json.inputValue()).machineType,
         'n2-standard-2',
       ),
     );
-    assert.equal((await find('Cluster Region')).value, 'europe-west3');
+    assert.equal(JSON.parse(await json.inputValue()).region, 'europe-west3');
     const disk = 'Base Pool Extra Disk per Node';
     const input = page.getByRole('textbox', { name: disk });
     const range = await find(disk);
@@ -460,7 +506,9 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
       JSON.parse(await json.inputValue()).additionalVolumeSizeGi,
       99,
     );
+    await press('Provider Settings');
     await set('Cloud Provider', 'Alibaba Cloud');
+    await set('Cluster Region', 'Shanghai · Alibaba Cloud');
     await page.getByText(/Base Pool.*unavailable in cn-shanghai/).waitFor();
     await t.waitFor(async () => assert.ok(await copy.isDisabled()));
     assert.equal(await input.inputValue(), '99');
@@ -515,6 +563,15 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
 
   await test('Machine compares families at one CPU count and keeps the selected pair across plan changes', async (t) => {
     const { page, find, set, press, setOpen, total } = await calculator(t);
+    const choose = async (provider, region, area) => {
+      await press('Cloud & Region');
+      await set('Cloud Provider', provider);
+      if (area) await set('Map Area', area);
+      await set('Cluster Region', region);
+      await page
+        .getByRole('dialog', { name: 'Settings' })
+        .waitFor({ state: 'hidden' });
+    };
     const original = page.url();
     await setOpen(baseMachine, true);
     const baseOptions = page.getByRole('option', { name: /vCPU · .* GiB RAM/ });
@@ -527,9 +584,16 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await page
       .getByRole('listbox', { name: baseMachine })
       .waitFor({ state: 'hidden' });
-    await set('Cloud Provider', 'Amazon Web Services');
+    await choose('Amazon Web Services', 'Frankfurt · AWS');
     assert.equal(page.url(), original);
-    assert.equal((await find('Cluster Region')).value, 'eu-central-1');
+    await page.getByText('AWS · eu-central-1', { exact: true }).waitFor();
+    const priceEdges = await page
+      .locator('.section-head .section-subtotal')
+      .evaluateAll((prices) =>
+        prices.map((price) => price.getBoundingClientRect().right),
+      );
+    assert.equal(priceEdges.length, 3);
+    assert.ok(Math.max(...priceEdges) - Math.min(...priceEdges) < 1);
     await press('Add Pool');
     const worker = 'Additional Pool 1 Machine';
     const picker = page.getByRole('combobox', { name: worker });
@@ -562,13 +626,13 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await set(worker, '8 vCPU · 16 GiB RAM · Compute Optimized');
     await list.waitFor({ state: 'hidden' });
     await total('1,469');
-    await set('Cluster Region', 'eu-west-2');
+    await choose('Amazon Web Services', 'London · AWS', 'Western Europe');
     await press('About Additional Pool 1 Machine');
     const details = page.locator('#machine-setup-0 .pool-machine .field-hint');
     await details.filter({ hasText: 'Sapphire Rapids' }).waitFor();
     const selected = (await find(worker)).value;
     const newUrl = page.url();
-    await set('Cloud Provider', 'Google Cloud');
+    await choose('Google Cloud', 'Frankfurt · Google Cloud');
     await details.filter({ hasText: 'AMD EPYC Milan 7B13' }).waitFor();
     await setOpen(worker, true);
     await page
@@ -585,7 +649,7 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     assert.equal((await find(worker)).value, selected);
     assert.equal(page.url(), newUrl);
     await total('1,469');
-    await set('Cluster Region', 'me-west1');
+    await choose('Google Cloud', 'Tel Aviv', 'Middle East');
     assert.equal((await find(worker)).value, selected);
     await page
       .locator('#machine-setup-0 .pool-machine .field-note')
@@ -595,9 +659,10 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     assert.ok(
       await page.getByRole('button', { name: 'Copy JSON' }).isDisabled(),
     );
-    await set('Cloud Provider', 'All Providers');
-    await set('Cloud Provider', 'Amazon Web Services');
-    assert.equal((await find('Cluster Region')).value, 'eu-west-2');
+    await press('Cloud & Region');
+    await press('Use All Providers');
+    await choose('Amazon Web Services', 'London · AWS');
+    await page.getByText('AWS · eu-west-2', { exact: true }).waitFor();
     assert.equal((await find(worker)).value, selected);
     await details.filter({ hasText: 'Sapphire Rapids' }).waitFor();
     await t.waitFor(async () =>
@@ -605,8 +670,8 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
         await page.getByRole('button', { name: 'Copy JSON' }).isEnabled(),
       ),
     );
-    await set('Cloud Provider', 'Google Cloud');
-    assert.equal((await find('Cluster Region')).value, 'me-west1');
+    await choose('Google Cloud', 'Tel Aviv');
+    await page.getByText('Google Cloud · me-west1', { exact: true }).waitFor();
     assert.equal((await find(worker)).value, selected);
     await details.filter({ hasText: 'No match in me-west1' }).waitFor();
     assert.equal(page.url(), newUrl);

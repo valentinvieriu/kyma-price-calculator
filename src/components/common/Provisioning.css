@@ -9,28 +9,7 @@
   gap: var(--ds-gap-stack);
 }
 
-.pool-provider-fields {
-  gap: var(--ds-space-2) var(--ds-gap-stack);
-}
-
-@container section (min-width: 41rem) {
-  .pool-provider-fields {
-    grid-template-columns: 1.15fr 1fr;
-  }
-
-  .pool-provider-fields > .field {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-  }
-
-  .pool-provider-fields .field-hint {
-    grid-column: 1 / -1;
-  }
-}
-
 .provisioning-fields ui5-input,
-.provisioning-fields .kpc-select,
 .provisioning-json {
   width: 100%;
 }

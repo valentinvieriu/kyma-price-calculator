@@ -108,6 +108,16 @@ async function setProvisioning(open: boolean) {
   ).toMatchObject({ ok: true });
 }
 
+async function chooseRegion(region: string, area = 'Central Europe') {
+  for (const step of [
+    { ref: 'Cloud & Region', action: 'press', args: [] },
+    { ref: 'Map Area', action: 'setValue', args: [area] },
+    { ref: 'Cluster Region', action: 'setValue', args: [region] },
+  ]) {
+    expect(await agent.act({ steps: [step] })).toMatchObject({ ok: true });
+  }
+}
+
 test('Architecture updates attachments and shared paths after external edits', async () => {
   const store = openPage();
   const original = location.hash;
@@ -321,19 +331,7 @@ test('a base pool refuses worker-only choices and the picker reflects a restored
   const control = screen.getByLabelText<SelectDomRef>(worker);
   await waitFor(() => expect(control.selectedOption?.value).toBe(choice));
   expect(control.selectedOption?.textContent).not.toContain('AWS');
-  expect(
-    (
-      await agent.act({
-        steps: [
-          {
-            ref: 'Cloud Provider',
-            action: 'setValue',
-            args: ['aws'],
-          },
-        ],
-      })
-    ).ok,
-  ).toBe(true);
+  await chooseRegion('eu-central-1');
   await waitFor(() =>
     expect(control.selectedOption?.textContent).toContain('AWS R8i'),
   );
@@ -478,7 +476,7 @@ test('both pool editors limit the request to 100 GiB and keep whole GiB below th
   expect(pools()).toEqual([100, 100]);
   expect((await set(worker, 97)).ok).toBe(true);
   expect(pools()).toEqual([100, 97]);
-  expect((await set('Cloud Provider', 'aws')).ok).toBe(true);
+  await chooseRegion('eu-central-1');
   await setProvisioning(true);
   const preview = document.querySelector<TextAreaDomRef>('.provisioning-json')!;
   expect(JSON.parse(preview.value)).toMatchObject({
@@ -497,9 +495,7 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
     document.querySelector<TextAreaDomRef>('.provisioning-json');
   expect(preview()).toBeNull();
   expect(screen.queryByText('Copy JSON')).toBeNull();
-  expect(
-    agent.snapshot().find((item) => item.label === 'Cloud Provider')?.value,
-  ).toBe('all');
+  expect(screen.getByText('All Providers')).toBeTruthy();
   await setProvisioning(true);
   const copy = screen.getByText<ButtonDomRef>('Copy JSON');
   expect(preview()).toBeNull();
@@ -509,6 +505,9 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
   );
 
   const hash = location.hash;
+  expect(
+    await agent.act({ steps: [{ ref: 'Provider Settings', action: 'press' }] }),
+  ).toMatchObject({ ok: true });
   const plan = agent
     .snapshot()
     .find((item) => item.label === 'Cloud Provider')!;
@@ -518,6 +517,14 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
   expect(
     await agent.act({
       steps: [{ ref: plan.ref, action: 'setValue', args: [azure.value] }],
+    }),
+  ).toMatchObject({ ok: true });
+  expect(preview()).toBeNull();
+  expect(
+    await agent.act({
+      steps: [
+        { ref: 'Cluster Region', action: 'setValue', args: ['westeurope'] },
+      ],
     }),
   ).toMatchObject({ ok: true });
   expect(location.hash).toBe(hash);
@@ -563,13 +570,7 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
   await user.click((await menuItem('Copy Pool JSON')!.getFocusDomRefAsync())!);
   expect(JSON.parse(write.mock.calls[1][0])).toEqual(worker);
 
-  expect(
-    await agent.act({
-      steps: [
-        { ref: 'Cluster Region', action: 'setValue', args: ['chinanorth3'] },
-      ],
-    }),
-  ).toMatchObject({ ok: true });
+  await chooseRegion('chinanorth3', 'China');
   expect(preview()).toBeNull();
   expect(copy.disabled).toBe(true);
   expect(

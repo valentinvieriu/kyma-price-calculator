@@ -15,13 +15,17 @@ import {
   provisioningTargetAtom,
 } from '../../state/nodes/provisioningState';
 import { copyText } from '../../utils/clipboard';
-import scrollToElement from '../../utils/scrollTo';
+import { useOpenSettings } from '../Settings/SettingsDialog';
+import { storageItemsState } from '../../state/storage/storageItems';
+import {
+  supportsNfs,
+  supportsSnapshots,
+} from '../../state/nodes/cloudAvailability';
 import Button from '../../ui/actions/Button';
 import Link from '../../ui/actions/Link';
 import Toast from '../../ui/overlays/Toast';
 import Disclosure from './Disclosure';
 import Field from './Field';
-import CloudProviderFields from './CloudProviderFields';
 import HelpLink from './HelpLink';
 import './Provisioning.css';
 
@@ -44,28 +48,23 @@ export default function Provisioning({ guided, open, onOpenChange }: Props) {
       open={open}
       onOpenChange={onOpenChange}
     >
-      <ProvisioningForm
-        guided={guided}
-        name={name}
-        setName={setName}
-        modules={modules}
-      />
+      <ProvisioningForm name={name} setName={setName} modules={modules} />
     </Disclosure>
   );
 }
 
 function ProvisioningForm({
-  guided,
   name,
   setName,
   modules,
 }: {
-  guided?: boolean;
   name: string;
   setName: (name: string) => void;
   modules?: KymaModules;
 }) {
   const machines = useAtomValue(machineSetupsAtom);
+  const openSettings = useOpenSettings();
+  const storage = useAtomValue(storageItemsState);
   const target = useAtomValue(provisioningTargetAtom);
   const [message, setMessage] = useState<string | null>(null);
   const plan = PROVISIONING_PLANS.find(({ value }) => value === target?.plan);
@@ -97,23 +96,18 @@ function ProvisioningForm({
         <HelpLink docKey="provisioning">Kyma provisioning parameters</HelpLink>
       </p>
       <div className="provisioning-fields">
-        {guided ? (
-          <CloudProviderFields />
-        ) : (
-          <div className="field">
-            <span className="caption">Kyma Plan and Region</span>
-            <span>
-              {target && `${plan?.label} · ${target.region} · `}
-              <Link
-                onClick={() =>
-                  scrollToElement('provision-plan', { focus: true })
-                }
-              >
-                Provider Settings
-              </Link>
-            </span>
-          </div>
-        )}
+        <div className="field">
+          <span className="caption">Cloud Provider and Region</span>
+          <span>
+            {target && `${plan?.label} · ${target.region} · `}
+            <Link
+              accessibleName="Provider Settings"
+              onClick={() => openSettings('cloud')}
+            >
+              {target ? 'Change Location' : 'Choose Provider and Region'}
+            </Link>
+          </span>
+        </div>
         <Field label="Cluster Name" htmlFor="provision-name">
           <Input
             id="provision-name"
@@ -136,8 +130,8 @@ function ProvisioningForm({
         </div>
         {!result ? (
           <p className="helper">
-            Choose a cloud provider {guided ? 'above' : 'in Worker Node Pools'}{' '}
-            to prepare the JSON.
+            Choose a provider and cluster region to prepare the JSON. You can
+            keep estimating without them.
           </p>
         ) : result.ok ? (
           <TextArea
@@ -155,6 +149,21 @@ function ProvisioningForm({
           </MessageStrip>
         )}
       </div>
+      {target &&
+        result?.ok &&
+        ((storage.nfs.length > 0 && !supportsNfs(target)) ||
+          (storage.snapshot.length > 0 && !supportsSnapshots(target))) && (
+          <MessageStrip design="Critical" hideCloseButton>
+            Cluster JSON only.{' '}
+            {storage.nfs.length > 0 &&
+              !supportsNfs(target) &&
+              'NFS is unavailable here. '}
+            {storage.snapshot.length > 0 &&
+              !supportsSnapshots(target) &&
+              'Snapshots are unavailable here. '}
+            Your estimate still includes these items.
+          </MessageStrip>
+        )}
       {result?.ok && result.parameters.additionalWorkerNodePools && (
         <p className="helper">
           Review <code>haZones</code> before creation. Additional pools use

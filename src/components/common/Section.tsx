@@ -21,9 +21,8 @@ interface Props {
   children: ReactNode;
 }
 
-// A configuration area: one surface with a compact title bar (title, what it
-// adds to the total, its actions) ruled off from the content, so each area
-// reads as its own panel. The description opens the content, not the bar.
+// Reserve the trailing edge for prices so they line up across sections,
+// even when a location or another action changes its label.
 export default function Section({
   id,
   title,
@@ -37,6 +36,15 @@ export default function Section({
   const precision = useAtomValue(costPrecisionAtom);
   const period = describeBillingPeriod(useAtomValue(timeConsumptionState));
   const titleId = useId();
+  const toolbar = actions && (
+    <div
+      className="section-toolbar kpc-inline"
+      role="group"
+      aria-label={`${title} actions`}
+    >
+      {actions}
+    </div>
+  );
   return (
     <section
       id={id}
@@ -45,13 +53,14 @@ export default function Section({
       aria-labelledby={titleId}
     >
       <div className="section-head">
-        <div className="section-head-text">
+        <div className="section-head-text kpc-inline">
           <Title id={titleId} level="H3" size="H4">
             {title}
           </Title>
+          {subtotal !== undefined && toolbar}
         </div>
         <div className="section-head-side">
-          {subtotal !== undefined && (
+          {subtotal !== undefined ? (
             <span className="section-action">
               <span
                 className={`section-subtotal${subtotal === 0 ? ' section-subtotal--zero' : ''}`}
@@ -61,15 +70,8 @@ export default function Section({
               </span>
               {optional && <span className="caption">Optional</span>}
             </span>
-          )}
-          {actions && (
-            <div
-              className="section-toolbar kpc-inline"
-              role="group"
-              aria-label={`${title} actions`}
-            >
-              {actions}
-            </div>
+          ) : (
+            toolbar
           )}
         </div>
       </div>

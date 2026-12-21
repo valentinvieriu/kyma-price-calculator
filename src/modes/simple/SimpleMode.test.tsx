@@ -167,7 +167,10 @@ test('Guided edits update one live estimate and transfer it directly to Advanced
     }),
   ).toMatchObject({ ok: true });
   expect(document.querySelector('.provisioning-json')).toBeNull();
+  await change('Provider Settings');
   await change('Cloud Provider', 'aws');
+  expect(document.querySelector('.provisioning-json')).toBeNull();
+  await change('Cluster Region', 'eu-central-1');
   const preview = document.querySelector<TextAreaDomRef>('.provisioning-json')!;
   const [base] = store.get(configSnapshotAtom).pools;
   expect(JSON.parse(preview.value)).toEqual({

@@ -1,0 +1,96 @@
+.settings-dialog--multiple:not([stretch]):has(.cloud-settings) {
+  width: min(60rem, 94vw);
+}
+.cloud-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ds-space-3);
+}
+.cloud-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--ds-gap-stack);
+}
+.cloud-settings .kpc-select {
+  width: 100%;
+}
+.cloud-map-wrap {
+  background: color-mix(in srgb, var(--ds-selected) 65%, var(--ds-surface));
+  border-radius: var(--ds-radius-control);
+}
+.cloud-map {
+  position: relative;
+  aspect-ratio: 360/146;
+}
+.cloud-map::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ds-accent) 15%, var(--ds-rule));
+  mask: url('./land.svg') center/contain no-repeat;
+}
+.cloud-map .cloud-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 1.125rem;
+  height: 1.125rem;
+  min-width: 0;
+  padding: 0;
+}
+.cloud-map .cloud-pin::after,
+.cloud-legend span:nth-child(-n + 2)::before {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--ds-radius-round);
+  background: var(--ds-surface);
+  border: 2px solid var(--ds-text-muted);
+}
+.cloud-map .cloud-pin::after {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  margin: auto;
+}
+.cloud-map .cloud-pin--match::after,
+.cloud-legend span:first-child::before {
+  background: var(--ds-text-accent);
+  border-color: var(--ds-surface);
+}
+.cloud-map .cloud-pin--active::after,
+.cloud-map .cloud-pin:hover::after {
+  outline: 2px solid var(--ds-text-accent);
+  box-shadow: 0 0 0 var(--ds-gap-inline)
+    color-mix(in srgb, var(--ds-accent) 20%, transparent);
+}
+.cloud-legend,
+.cloud-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-gap-stack);
+}
+.cloud-legend {
+  font-size: var(--ds-size-small);
+  color: var(--ds-text-muted);
+  padding: var(--ds-gap-inline) var(--ds-space-3);
+}
+.cloud-legend span,
+.cloud-area .field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--ds-gap-inline);
+}
+.cloud-legend span:last-child,
+.cloud-area ui5-link {
+  margin-inline-start: auto;
+}
+.cloud-area .field-label {
+  flex: none;
+}
+.cloud-area .field {
+  flex: 1 1 17rem;
+  max-width: 23rem;
+}

@@ -2,17 +2,25 @@
 
 **Provision This Cluster** starts collapsed in Guided and Advanced. Expand the heading when you need the JSON for a new Kyma runtime instance. In Advanced, choosing **Provisioning** in the navigation opens it directly. You can close the panel, edit the estimate and reopen it to see updated JSON with the same plan, region and cluster name. Changing the export fields leaves the estimate, price and shared link alone. Copying sends no request to SAP.
 
-In Advanced, choose **Cloud Provider** and **Cluster Region** above the worker pools. **Provider Settings** in the preview takes you back there. In Guided, choose them inside **Provision This Cluster**. Start with **All Providers** if you only need a cost estimate. A specific target is required to copy JSON.
+Start with **All Providers** if you only need a cost estimate. In Guided or Advanced, open **Settings → Cloud & Region** or use **Choose Provider and Region** in **Provision This Cluster**. The globe above the worker pools in Advanced opens the same settings. You need a specific location to generate JSON.
 
 [Open the example JSON](./kyma.json) for AWS in `eu-central-1`. It uses three to twenty `mi.large` nodes and Kyma's default OpenID Connect (OIDC) settings. Match the plan, region and name to your subaccount before creating a cluster.
 
 ## SAP BTP cockpit
 
 1. In your subaccount, choose **Enable Kyma** or **Create**. In **Basic Info**, choose a plan and region available to the subaccount. Set the cluster name.
-2. In the estimator, match **Cloud Provider**, **Cluster Region** and **Cluster Name** to those choices. The first visit to a provider selects its first listed region. Switching back restores the last region you chose for it. Reloading or opening a shared estimate starts with **All Providers**.
+2. In the estimator, filter by **Cloud Provider** if needed. Choose a map pin or **Map Area**. Select the row matching the provider and region code in the cockpit, then enter the same **Cluster Name**. Switching filters only changes the list. Reloading or opening a shared estimate starts with **All Providers**.
 3. Review the preview and choose **Copy JSON**. Paste it in **Additional Parameters → JSON** and review the wizard summary before creating the cluster. See SAP's [Creating Kyma Instances](https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/50-administration-and-ops/creating-kyma-instances-09dd313.md#procedure).
 
 The pool menu's **Copy Pool JSON** copies only that pool's object for the selected target. Use **Copy JSON** in the provisioning section for the whole cluster.
+
+## Explore availability
+
+**Availability For → This estimate** checks machines, extra node disk, NFS shares and volume snapshots. A highlighted pin means at least one listed location matches. Open the list to check each region. You can select a location with a conflict without losing your settings. Choose **Use All Providers** to clear the location.
+
+**Check Availability** in Storage focuses the map on one service. The prototype uses provider-level rules for [Cloud Manager NFS](https://help.sap.com/docs/btp/sap-business-technology-platform/cloud-manager-module) and volume snapshots. If a location lacks one of these services, it stays in the estimate and a warning accompanies the cluster JSON. The WAF view illustrates a planned AWS-first rollout. It makes no claim of live availability.
+
+The [map](../src/state/nodes/cloudRegions.ts) groups the estimator's 47 plan and region pairs. Confirm current [Kyma regions](https://help.sap.com/docs/btp/sap-business-technology-platform/regions-for-kyma-environment) and your subaccount's entitlements in the cockpit. The catalog does not include Azure `eastus2` or Google Cloud `asia-south2`. Approximate area markers use rounded city coordinates from [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The offline land outline is simplified from public-domain Natural Earth data via [world-atlas](https://github.com/topojson/world-atlas).
 
 ## Sign-in
 

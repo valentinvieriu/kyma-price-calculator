@@ -13,7 +13,7 @@ interface GroupProps {
   // Icon and chart colour of the kind, before the title.
   identity: KindIdentity;
   // How the items are used, e.g. "Attached to one node at a time".
-  summary: string;
+  summary: ReactNode;
   // Behind an info button next to the title.
   description?: ReactNode;
   // The group's subtotal, formatted; in the pool header's cost column.

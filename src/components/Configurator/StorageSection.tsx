@@ -35,6 +35,13 @@ import scrollToElement from '../../utils/scrollTo';
 import HelpLink from '../common/HelpLink';
 import { ItemGroup, ItemList, ItemRow } from '../common/ItemGroup';
 import { STORAGE_IDENTITY } from '../../state/breakdown/kindIdentity';
+import { useOpenSettings } from '../Settings/SettingsDialog';
+import { provisioningTargetAtom } from '../../state/nodes/provisioningState';
+import {
+  supportsNfs,
+  supportsSnapshots,
+} from '../../state/nodes/cloudAvailability';
+import Link from '../../ui/actions/Link';
 import NumberInput from '../common/NumberInput';
 import Section from '../common/Section';
 import StatSummary from '../common/StatSummary';
@@ -56,7 +63,7 @@ interface KindProps {
   idPrefix: string;
   title: string;
   // How applications can use this storage, e.g. "Shared across nodes".
-  usage: string;
+  usage: ReactNode;
   description: ReactNode;
   // One item, in title case, e.g. "Persistent Volume".
   itemLabel: string;
@@ -185,6 +192,8 @@ function StorageKindGroup({
 }
 
 export default function StorageSection() {
+  const openSettings = useOpenSettings();
+  const target = useAtomValue(provisioningTargetAtom);
   const groups = useAtomValue(storageGroupsAtom);
   const stats = useAtomValue(storageStatsAtom);
   // Extra node disks follow the inspected autoscaling scenario.
@@ -241,7 +250,22 @@ export default function StorageSection() {
         kind="nfs"
         idPrefix="nfs-share"
         title="Shared File Storage (NFS)"
-        usage="Shared across nodes"
+        usage={
+          <>
+            {!target
+              ? 'Available on AWS and Google Cloud'
+              : supportsNfs(target)
+                ? 'Available with Cloud Manager'
+                : `NFS unavailable in ${target.region} · Estimate only`}
+            {' · '}
+            <Link
+              accessibleName="Check NFS Availability"
+              onClick={() => openSettings('cloud', 'nfs')}
+            >
+              Check Availability
+            </Link>
+          </>
+        }
         description={
           <>
             Volumes that applications on any node can mount at the same time;
@@ -260,7 +284,22 @@ export default function StorageSection() {
         kind="snapshot"
         idPrefix="volume-snapshot"
         title="Volume Snapshots"
-        usage="Copies, not live capacity"
+        usage={
+          <>
+            {!target
+              ? 'Available on AWS, Azure and Google Cloud'
+              : supportsSnapshots(target)
+                ? 'Available for persistent volumes'
+                : `Snapshots unavailable in ${target.region} · Estimate only`}
+            {' · '}
+            <Link
+              accessibleName="Check Snapshot Availability"
+              onClick={() => openSettings('cloud', 'snapshot')}
+            >
+              Check Availability
+            </Link>
+          </>
+        }
         description={
           <>
             Point-in-time copies of persistent volumes on AWS, Azure and Google

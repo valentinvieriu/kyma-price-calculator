@@ -176,7 +176,7 @@ For aligned comparisons, pass the whole noninteractive row as `content`. Keep th
 
 ### Settings
 
-Follow the [SAP Fiori Settings pattern](https://www.sap.com/design-system/fiori-design-web/v1-154/ui-elements/settings/component). The gear opens **Display**. The pencil next to the estimate opens **Pricing** in the same dialog. Changes take effect immediately. Close or Escape returns focus to the opener, including inside **Cost Breakdown** and **Your Estimate** on phones.
+Follow the [SAP Fiori Settings pattern](https://www.sap.com/design-system/fiori-design-web/v1-154/ui-elements/settings/component). The gear opens **Display**. The pencil next to the estimate opens **Pricing** in the same dialog. Both apply changes immediately. **Cloud & Region** lets people browse before choosing a location. Close or Escape returns focus to the opener, including inside **Cost Breakdown** and **Your Estimate** on phones.
 
 Add a section to [SettingsDialog](src/components/Settings/SettingsDialog.tsx) with its value, label, description, icon and panel. One section opens directly. With multiple sections, **Settings section** uses a list beside the active panel on desktop and a Select above it on phones. Only the active panel mounts. Each panel owns its values and persistence. The dialog owns navigation. Closing it clears the selected section.
 
@@ -187,6 +187,14 @@ Add a section to [SettingsDialog](src/components/Settings/SettingsDialog.tsx) wi
 Use `press` on **Edit Pricing** or choose **Pricing** in **Settings section**. Set **Running time presets**, **Running Hours** or **Price per CU**. Query the preview, dismiss Settings and check that the estimate and its shared link agree.
 
 In Guided or Advanced, `press` **Settings**, query **Estimate precision**, and `setValue` to the returned value (`full`, `1`, `5` or `10`). Dismiss **Settings** with `setOpen(false)`. Confirm the URL stays unchanged and the visible answer agrees with the estimate query after reload. Explain and Examples keep their existing limits on agent actions.
+
+#### Cloud & Region
+
+Start with **All Providers** in Guided and Advanced. [Cloud & Region](src/components/Settings/CloudSettings.tsx) shares one in-memory [provisioningTargetAtom](src/state/nodes/provisioningState.ts) with the machine picker, storage, pool menus and provisioning preview. Show the current location in Settings and beside the **Worker Node Pools** title. Reserve the right edge of each priced [section](src/components/common/Section.tsx) for its subtotal so the figures stay aligned as the location changes. **Check Availability** and **View Rollout** open the same panel filtered to the relevant service.
+
+Group nearby locations as in the [SAP GeoMap clustering example](https://ui5.sap.com/test-resources/sap/ui/vbm/sapapi_geomap_cluster.html). A pin explores one area. **Map Area** offers the same choices with text for keyboard and agent access. **Cloud Provider** filters the map and recalls the area of that provider’s last selection. **Availability For** highlights matches. Keep incompatible locations visible and explain the conflict in each row. Give planned coverage its own legend. Only choosing a **Cluster Region** row or **Use All Providers** applies a change and closes Settings. Escape discards browsing.
+
+In Advanced, `press` **Check NFS Availability** and query **Availability For**. Use **Map Area** or a pin to explore Australia. Escape and verify the original location. Reopen, select Central Europe and press Enter on the Frankfurt Azure row, or use WebMCP `setValue` on **Cluster Region**. Confirm that the NFS warning appears, the total and URL stay unchanged and **Use All Providers** restores the unrestricted picker.
 
 ### Answer
 
@@ -218,9 +226,9 @@ Use the same [Provision This Cluster disclosure](src/components/common/Provision
 
 Put **Copy JSON** beside the label of a read-only [UI5 text area](https://www.sap.com/design-system/fiori-design-web/v1-145/ui-elements/text-area-web-component) so the exact clipboard text can also be selected by hand. Stack the fields on phones. Clear invalid output, disable copying and show a message strip with the reason. Close the panel with Space and reopen with WebMCP `setOpen(true)`. Verify the draft name, plan and region survive and the preview reflects the latest estimate.
 
-The [provider and region fields](src/components/common/CloudProviderFields.tsx), pool menus and preview share [provisioningTargetAtom](src/state/nodes/provisioningState.ts) in memory. Advanced shows the fields once above the pools. Keep them on one line in wide sections and put SAP references in the **About** hints. **Provider Settings** in the preview returns focus to the same fields. Guided shows them in the preview itself.
+In both modes **Provider Settings** opens **Cloud & Region** from the preview. Require an explicit provider and region before generating JSON. A machine or extra disk conflict blocks cluster export. If an estimated NFS share or snapshot is unavailable, warn that the JSON covers the cluster only. These services are configured separately.
 
-Start with **All Providers** for estimates. Keep **Cluster Region** disabled until a provider is chosen. Changing **Cloud Provider** recalls that provider’s last region, using its first listed region on the first visit. Re-query **Cluster Region** after switching. Use the shared Select with keyboard arrows or WebMCP `setValue`. Keep the name draft local and keep the name, JSON and clipboard controls hidden from agents. Require a compatible target before copying. **Copy JSON** includes SAP's default OIDC list. **Copy Pool JSON** includes only the pool.
+Keep the name draft local and keep the name, JSON and clipboard controls hidden from agents. **Copy JSON** includes SAP's default OIDC list. **Copy Pool JSON** includes only the pool. Without a target it opens Settings. Copying still requires a separate manual action after selection.
 
 ### Advanced configuration and scenarios
 
@@ -241,7 +249,7 @@ On **Base Pool Estimated Load**, open with Alt+Down, move with the arrows and pr
 
 To check the range, add a pool. Press Arrow Up and Enter on **Additional Pool 1 Minimum Nodes**. Both counts should read 2. Use WebMCP `setValue` on **Additional Pool 1 Maximum Nodes** to set 4, choose a load, then set the maximum to 2. Reload and raise the maximum to 4 again. The load and estimate should return.
 
-With AWS selected, use WebMCP to set **Base Pool Extra Disk per Node** to 96 on the default base pool. Press Arrow Up and Enter. Verify 180 GiB per node and `additionalVolumeSizeGi` of 100. Arrow Down and Enter should return to 96. Change **Cloud Provider** to Alibaba Cloud. The request should stay at 96 and copying should be disabled. Setting the disk to zero restores the preview.
+With AWS selected, use WebMCP to set **Base Pool Extra Disk per Node** to 96 on the default base pool. Press Arrow Up and Enter. Verify 180 GiB per node and `additionalVolumeSizeGi` of 100. Arrow Down and Enter should return to 96. Choose Shanghai on Alibaba Cloud in **Cloud & Region**. The request should stay at 96 and copying should be disabled. Setting the disk to zero restores the preview.
 
 The pool header keeps its title, resource summary and cost. Collapsing the pool adds its machine type to the summary. The toggle uses `aria-expanded` and the open adapter. Keep collapse state local and use `hidden` so fields keep their drafts. A shared column width lines up pool prices. A second price line shows the maximum only when the pool can scale. On phones the summary and price share a row below the title.
 

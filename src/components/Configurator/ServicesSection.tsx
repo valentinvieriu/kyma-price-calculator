@@ -36,6 +36,8 @@ import {
 } from '../../state/breakdown/kindIdentity';
 import KindBadge from '../common/KindBadge';
 import Section from '../common/Section';
+import { useOpenSettings } from '../Settings/SettingsDialog';
+import Link from '../../ui/actions/Link';
 import './ServicesSection.css';
 
 const ADD_ID = 'redis-add';
@@ -64,6 +66,7 @@ const choices = [
 ];
 
 function NetworkPreview() {
+  const openSettings = useOpenSettings();
   const preview = useAtomValue(networkPreviewAtom);
   const update = useSetAtom(previewNetworkAtom);
   return (
@@ -82,7 +85,21 @@ function NetworkPreview() {
           <KindBadge {...NETWORK_IDENTITY[key]} />
           <div>
             <span className="network-preview-name">{name}</span>
-            <p className="caption">{detail}</p>
+            <p className="caption">
+              {detail}
+              {key === 'waf' && (
+                <>
+                  {' '}
+                  Planned first on AWS.{' '}
+                  <Link
+                    accessibleName="View WAF Rollout"
+                    onClick={() => openSettings('cloud', 'waf')}
+                  >
+                    View Rollout
+                  </Link>
+                </>
+              )}
+            </p>
           </div>
           <SegmentedChoice
             accessibleName={name}

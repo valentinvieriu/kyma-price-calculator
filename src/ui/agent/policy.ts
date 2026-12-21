@@ -32,6 +32,11 @@ const buttons = new Set([
   'How This Is Calculated',
   'Add Pool',
   'Provider Settings',
+  'Cloud & Region',
+  'Use All Providers',
+  'Check NFS Availability',
+  'Check Snapshot Availability',
+  'View WAF Rollout',
   // Adding is undone by setting a size or removing the row by hand; Remove
   // stays manual like Delete Pool.
   'Add Persistent Volume',

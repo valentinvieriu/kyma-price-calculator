@@ -14,6 +14,7 @@ import {
 } from '../../state/nodes/poolParameters';
 import { provisioningTargetAtom } from '../../state/nodes/provisioningState';
 import { supportsExtraDisk } from '../../state/nodes/provisioningPlans';
+import { useOpenSettings } from '../Settings/SettingsDialog';
 import HowCalculated from '../common/HowCalculated';
 import { CostRangeBlock } from '../Summary/CostRange';
 import CostSankey from '../Summary/CostSankey';
@@ -83,6 +84,7 @@ export default function PoolPanel({
   const isBase = index === 0;
   const title = poolName(index);
   const target = useAtomValue(provisioningTargetAtom);
+  const openSettings = useOpenSettings();
   const hours = useAtomValue(timeConsumptionState);
   const conversionRate = useAtomValue(applyConversionRateState);
   const precision = useAtomValue(costPrecisionAtom);
@@ -106,9 +108,7 @@ export default function PoolPanel({
   const contentId = `${id}-content`;
   const copy = async () => {
     if (!target) {
-      setToast(
-        'Choose a cloud provider in Worker Node Pools to copy pool JSON.',
-      );
+      openSettings('cloud');
       return;
     }
     const result = isBase
