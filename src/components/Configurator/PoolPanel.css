@@ -215,6 +215,20 @@
 }
 
 @container section (19rem <= width < 37rem) {
+  .pool-fields > .pool-placement {
+    grid-template-columns: 1fr auto;
+  }
+
+  .pool-placement .field-note {
+    grid-area: 1 / 2;
+  }
+
+  .pool-placement-value,
+  .pool-placement .field-description,
+  .pool-placement .field-hint {
+    grid-column: 1 / -1;
+  }
+
   .pool-fields .pool-load-custom {
     grid-template-columns: auto minmax(0, 1fr);
     column-gap: var(--ds-gap-inline);
@@ -280,6 +294,7 @@
     grid-column: result;
   }
 
+  .pool-fields .field-description,
   .pool-fields .field-hint {
     grid-column: choice / -1;
   }

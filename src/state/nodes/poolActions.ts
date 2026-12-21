@@ -32,8 +32,7 @@ export const updatePoolAtom = atom(null, (_get, set, machine: MachineSetup) => {
 });
 updatePoolAtom.debugLabel = 'updatePoolAtom';
 
-// Commit placement and both limits together, only for the pool that was
-// reviewed. Following another link while the dialog is open replaces it.
+// A restored estimate can replace the pool before an edit reaches the store.
 export const setPoolZonesAtom = atom(
   null,
   (get, set, machine: MachineSetup, haZones: boolean) => {

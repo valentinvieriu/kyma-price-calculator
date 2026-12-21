@@ -61,7 +61,6 @@ function supported(component: string, label: string, action: string) {
       return (
         action === 'activate' &&
         (buttons.has(label) ||
-          /^Apply Three Zones to Additional Pool [1-9]\d*$/.test(label) ||
           label.startsWith('About ') ||
           /^How .+ Is Priced$/.test(label))
       );

@@ -217,7 +217,7 @@ export default function PoolPanel({
           id={`${id}-zones`}
           title={title}
           base={isBase}
-          pool={pool}
+          machine={machine}
           target={target}
         />
 

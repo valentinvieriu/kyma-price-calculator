@@ -1067,7 +1067,7 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     );
   });
 
-  await test('Availability zones change one pool and preserve its price when limits already fit', async (t) => {
+  await test('Availability zones explain resilience and apply node limits without confirmation', async (t) => {
     const { page, discover, set, find, press, total } = await calculator(t);
     const zones = 'Additional Pool 1 Availability Zones';
     const min = 'Additional Pool 1 Minimum Nodes';
@@ -1077,24 +1077,27 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await press('Add Pool');
     await set(max, 6);
     const original = page.url();
-    await page.getByRole('listbox', { name: zones }).waitFor();
+    const choice = page.getByRole('listbox', { name: zones });
+    const single = page.getByText(/apps running only in this pool/);
+    const multiple = page.getByText(
+      /Run copies of your app in different zones/,
+    );
+    await single.waitFor();
+    await total('1,037');
+    assert.match(
+      await choice.getAttribute('aria-description'),
+      /apps running only in this pool/,
+    );
     await page.getByRole('option', { name: '1 Zone' }).press('ArrowRight');
     await page.keyboard.press('Space');
-    const dialog = page.getByRole('dialog', {
-      name: 'Enable Three Zones for Additional Pool 1',
-    });
-    await dialog.waitFor();
-    await page.getByText(/518 EUR · 518 CU/).waitFor();
-    await page.locator('ui5-dialog [id$="-cancel"]:focus-within').waitFor();
-    await page.keyboard.press('Escape');
-    await dialog.waitFor({ state: 'hidden' });
-    assert.equal(page.url(), original);
-    assert.equal((await find(zones)).value, 'one');
-    await total('1,037');
-    await set(zones, '3 Zones');
-    await press('Apply Three Zones to Additional Pool 1');
-    await dialog.waitFor({ state: 'hidden' });
+    await multiple.waitFor();
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    assert.notEqual(page.url(), original);
     await total('1,555');
+    assert.match(
+      await choice.getAttribute('aria-description'),
+      /Run copies of your app/,
+    );
     assert.equal((await find(min)).value, 3);
     assert.equal((await find(max)).value, 6);
     assert.equal((await find(min)).min, 3);
@@ -1103,7 +1106,9 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await page.reload();
     await discover();
     assert.equal((await find(zones)).value, 'three');
+    await multiple.waitFor();
     await set(zones, '1 Zone');
+    await single.waitFor();
     await total('1,555');
     await worker.getByText('1 zone', { exact: true }).waitFor();
     assert.equal(await worker.locator('.pool-zones').count(), 0);
@@ -1120,6 +1125,13 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     );
     await page.keyboard.press('Escape');
     await figure.waitFor({ state: 'hidden' });
+    await set(max, 1);
+    await set(zones, '3 Zones');
+    await multiple.waitFor();
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    assert.equal((await find(min)).value, 3);
+    assert.equal((await find(max)).value, 3);
+    await total('1,555');
   });
 
   await test('Load and storage change the cost flow on desktop and phone', async (t) => {

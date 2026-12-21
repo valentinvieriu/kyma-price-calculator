@@ -72,7 +72,7 @@ describe('pool actions', () => {
     ]);
   });
 
-  test('an old confirmation cannot overwrite a replaced or edited pool', () => {
+  test('a stale zone selection cannot overwrite a replaced or edited pool', () => {
     const store = createStore();
     store.set(addPoolAtom, 'worker');
     const [original] = store.get(additionalMachineSetupState);

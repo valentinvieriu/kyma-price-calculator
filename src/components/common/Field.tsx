@@ -11,6 +11,8 @@ interface Props {
   hintSubject?: string;
   // Short, value-dependent remark, always visible.
   note?: ReactNode;
+  // Give each variant its own ID so UI5 rereads the text on keyboard edits.
+  description?: { id: string; text: ReactNode };
   wide?: boolean;
   // Lets a form lay out its fields (e.g. span columns) without a wrapper.
   className?: string;
@@ -25,6 +27,7 @@ export default function Field({
   hint,
   hintSubject = label,
   note,
+  description,
   wide,
   className,
   children,
@@ -32,9 +35,10 @@ export default function Field({
   const [open, setOpen] = useState(false);
   const hintId = useId();
   const noteId = useId();
-  const description =
-    [note && noteId, hint && open && hintId].filter(Boolean).join(' ') ||
-    undefined;
+  const describedBy =
+    [note && noteId, description?.id, hint && open && hintId]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   return (
     <div
@@ -53,12 +57,17 @@ export default function Field({
           />
         )}
       </div>
-      <FieldContext value={{ htmlFor, label, description }}>
+      <FieldContext value={{ htmlFor, label, description: describedBy }}>
         {children}
       </FieldContext>
       {note && (
         <div className="field-note" id={noteId}>
           {note}
+        </div>
+      )}
+      {description && (
+        <div className="field-description" id={description.id}>
+          {description.text}
         </div>
       )}
       {hint && open && (

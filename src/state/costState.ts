@@ -86,10 +86,7 @@ export function poolScenarioCosts(
   };
 }
 
-export function poolCosts(
-  machine: MachineSetup,
-  timeConsumption: number,
-): PoolCosts {
+function poolCosts(machine: MachineSetup, timeConsumption: number): PoolCosts {
   const { minAutoscaler: min, maxAutoscaler: max, loadPercent } = machine;
   const scenarios = {
     min: poolScenarioCosts(machine, min, timeConsumption),

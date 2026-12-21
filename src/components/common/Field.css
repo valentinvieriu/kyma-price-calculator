@@ -16,6 +16,12 @@
   color: var(--ds-text-muted);
 }
 
+.field-description {
+  color: var(--ds-text);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
 .field-hint {
   color: var(--ds-text-muted);
   font-size: var(--ds-size-small);

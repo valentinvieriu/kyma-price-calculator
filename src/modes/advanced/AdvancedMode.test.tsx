@@ -259,7 +259,7 @@ test('free services expose bounded counts and never change Redis or the estimate
   expect(location.hash).toBe(original);
 });
 
-test('three zones preview the real pool cost and commit placement and limits together', async () => {
+test('zone choices explain resilience and update the range and estimate immediately', async () => {
   const store = openPage();
   const zones = 'Additional Pool 1 Availability Zones';
   const press = (ref: string) =>
@@ -273,25 +273,21 @@ test('three zones preview the real pool cost and commit placement and limits tog
   );
   expect((await set('Additional Pool 1 Estimated Load', '30')).ok).toBe(true);
   const range = () => store.get(configSnapshotAtom).pools[1];
+  const cost = () => store.get(scenarioCategoriesAtom).estimated.totalCosts.CU;
+  const before = cost();
   const original = location.hash;
-  expect((await set(zones, 'three')).ok).toBe(true);
-  expect(location.hash).toBe(original);
   expect(range()).toMatchObject({ haZones: false, nodes: 1, maxNodes: 6 });
-  const review = 'Enable Three Zones for Additional Pool 1';
-  const confirm = 'Apply Three Zones to Additional Pool 1';
-  expect(agent.snapshot().map((c) => c.label)).toEqual([review, confirm]);
-  // 1.4 more average nodes at 0.36 CU/h plus 0.02 CU/h extra disk.
-  expect(screen.getByText(/383 EUR · 383 CU per month/)).toBeTruthy();
-  expect(
-    (
-      await agent.act({
-        steps: [{ ref: review, action: 'setOpen', args: [false] }],
-      })
-    ).ok,
-  ).toBe(true);
-  expect(location.hash).toBe(original);
+  expect(screen.getByText('Can scale to zero')).toBeTruthy();
+  expect(screen.getByText(/apps running only in this pool/)).toBeTruthy();
   expect((await set(zones, 'three')).ok).toBe(true);
-  expect((await press(confirm)).ok).toBe(true);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByText('Minimum 3 nodes')).toBeTruthy();
+  expect(screen.queryByText(/apps running only in this pool/)).toBeNull();
+  expect(
+    screen.getByText(/Run copies of your app in different zones/),
+  ).toBeTruthy();
+  // 1.4 more average nodes at 0.36 CU/h plus 0.02 CU/h extra disk.
+  expect(cost() - before).toBeCloseTo(383.04);
   expect(range()).toMatchObject({
     haZones: true,
     nodes: 3,
@@ -302,8 +298,11 @@ test('three zones preview the real pool cost and commit placement and limits tog
   const diagram = screen.getByRole('group', { name: 'Additional Pool 1' });
   expect(diagram.textContent).toContain('Zone C, 1–2 nodes');
   expect(diagram.querySelectorAll('.node-mark.scale-out')).toHaveLength(3);
+  expect((await press(`About ${zones}`)).ok).toBe(true);
+  expect(screen.getByText(/For high availability \(HA\)/)).toBeTruthy();
   expect((await set(zones, 'one')).ok).toBe(true);
   expect(range()).toMatchObject({ haZones: false, nodes: 3, maxNodes: 6 });
+  expect(screen.getByText(/apps running only in this pool/)).toBeTruthy();
   expect(diagram.textContent).not.toContain('Zone C');
   expect((await set('Additional Pool 1 Minimum Nodes', 0)).ok).toBe(true);
   expect(range()).toMatchObject({ haZones: false, nodes: 0, maxNodes: 6 });
@@ -331,6 +330,7 @@ test('a region change keeps incompatible placement visible until explicitly reso
     agent.act({ steps: [{ ref, action: 'setValue', args: [value] }] });
   await chooseRegion('eu-south-1');
   expect(screen.getByText('3 zones unavailable')).toBeTruthy();
+  expect(screen.queryByText(/Run copies of your app/)).toBeNull();
   expect(location.hash).toBe(hash);
   expect(store.get(configSnapshotAtom).pools[1]).toEqual(worker);
   await setProvisioning(true);
