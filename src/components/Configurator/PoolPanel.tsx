@@ -230,7 +230,7 @@ export default function PoolPanel({
         <Field
           label="Nodes"
           htmlFor={`${id}-nodes`}
-          className="pool-nodes"
+          className="pool-node-range"
           note={canScale ? 'Autoscaling' : 'Fixed size'}
         >
           <div className="pool-node-counts">
@@ -258,14 +258,6 @@ export default function PoolPanel({
             />
           </div>
         </Field>
-
-        <LoadProfileField
-          id={id}
-          poolTitle={title}
-          machine={machine}
-          hours={hours}
-          setPercent={(loadPercent) => update({ loadPercent })}
-        />
 
         <Field
           label="Extra Disk"
@@ -323,6 +315,14 @@ export default function PoolPanel({
             unit="GiB"
           />
         </Field>
+
+        <LoadProfileField
+          id={id}
+          poolTitle={title}
+          machine={machine}
+          hours={hours}
+          setPercent={(loadPercent) => update({ loadPercent })}
+        />
       </div>
       <Toast message={toast} onClose={() => setToast(null)} />
     </section>

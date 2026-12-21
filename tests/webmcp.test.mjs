@@ -459,8 +459,48 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     await total('778');
   });
 
+  await test('Estimated Load previews a week and collapses after keyboard or agent selection', async (t) => {
+    const { page, find, set, setOpen, total } = await calculator(t);
+    const select = page.getByRole('combobox', { name: load });
+    const options = page.getByRole('listbox', { name: load });
+    const url = page.url();
+    await select.press('Alt+ArrowDown');
+    await page
+      .getByRole('option', {
+        name: /Daily peaks 12 % at maximum About 4 h at 20 nodes each weekday/,
+      })
+      .waitFor();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    await options.waitFor({ state: 'hidden' });
+    await page.locator('#base-pool-load:focus-within').waitFor();
+    assert.equal(page.url(), url);
+    await total('778');
+
+    await select.press('Enter');
+    await options.waitFor();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await options.waitFor({ state: 'hidden' });
+    await t.waitFor(async () => assert.equal((await find(load)).open, false));
+    assert.equal((await find(load)).value, '12');
+    await page.getByText('86 h at 20 nodes', { exact: true }).waitFor();
+    await total('1,306');
+
+    await setOpen(load, true);
+    await page
+      .getByRole('option', {
+        name: /Business hours 30 % at maximum About 10 h at 20 nodes each weekday/,
+      })
+      .waitFor();
+    await set(load, 'Business hours');
+    await options.waitFor({ state: 'hidden' });
+    await page.getByText('216 h at 20 nodes', { exact: true }).waitFor();
+    await total('2,100');
+  });
+
   await test('A phone keeps machine size and load in sync with the pool', async (t) => {
-    const { page, discover, set, find, press, snapshot, total } =
+    const { page, discover, set, setOpen, find, press, snapshot, total } =
       await calculator(t);
     await page.setViewportSize({ width: 375, height: 812 });
     await press('Add Pool');
@@ -490,21 +530,49 @@ await describe('UI SDK via Chrome WebMCP', { concurrency: true }, async () => {
     const notes = page.locator('#machine-setup-0 .field-note');
     await notes.filter({ hasText: 'Autoscaling' }).waitFor();
     await notes.filter({ hasText: '720 h at 2 nodes' }).waitFor();
-    await set('Additional Pool 1 Estimated Load', 'Daily peaks');
-    const edited = (await find('Current estimate')).value;
-    await set(max, 2);
+    const pool = page.locator('#machine-setup-0');
+    const nodes = await maximum.boundingBox();
+    const disk = await pool
+      .getByText('Extra Disk', { exact: true })
+      .boundingBox();
+    assert.ok(nodes && disk && nodes.y + nodes.height <= disk.y);
+    const poolLoad = 'Additional Pool 1 Estimated Load';
+    await setOpen(poolLoad, true);
+    const options = page.getByRole('listbox', { name: poolLoad });
+    await page
+      .getByRole('option', { name: /About 4 h at 4 nodes each weekday/ })
+      .waitFor();
+    const charts = pool.locator('ui5-option-custom .kpc-line-micro-chart');
+    assert.equal(await charts.count(), 4);
     assert.ok(
-      !(await snapshot()).some(
-        (entry) => entry.label === 'Additional Pool 1 Estimated Load',
+      await charts.evaluateAll((items) =>
+        items.every((chart) => {
+          const option = chart
+            .closest('ui5-option-custom')
+            .getBoundingClientRect();
+          const plot = chart.getBoundingClientRect();
+          return (
+            plot.height > 0 &&
+            plot.top >= option.top &&
+            plot.bottom <= option.bottom
+          );
+        }),
       ),
     );
+    const bounds = await options.boundingBox();
+    assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 375);
+    await set(poolLoad, 'Daily peaks');
+    await options.waitFor({ state: 'hidden' });
+    const edited = (await find('Current estimate')).value;
+    await set(max, 2);
+    assert.ok(!(await snapshot()).some((entry) => entry.label === poolLoad));
     await notes.filter({ hasText: 'Fixed size' }).waitFor();
     await page.reload();
     await discover();
     assert.equal((await find(min)).value, 2);
     assert.equal((await find(max)).value, 2);
     await set(max, 4);
-    assert.equal((await find('Additional Pool 1 Estimated Load')).value, '12');
+    assert.equal((await find(poolLoad)).value, '12');
     assert.equal((await find('Current estimate')).value, edited);
     await set(max, 2);
     await press('Cost Breakdown');

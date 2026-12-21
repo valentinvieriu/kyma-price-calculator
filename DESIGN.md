@@ -102,7 +102,7 @@ Use the shared compositions below. For a new control, start with the [UI5 React 
 | `SegmentedButton`, `SegmentedButtonItem`                     | [SegmentedChoice](src/ui/fields/SegmentedChoice.tsx)                                     | `setValue` with an enabled string                       |
 | `List`, `ListItemStandard`                                   | [ListChoice](src/ui/fields/ListChoice.tsx)                                               | `setValue` with a listed choice                         |
 | `RadioButton` with text or a linked `Label`                  | [RadioChoice](src/ui/fields/RadioChoice.tsx)                                             | One `setValue` for the group                            |
-| `Select`, `Option`                                           | [Select](src/ui/fields/Select.tsx)                                                       | `setValue`, `setOpen`                                   |
+| `Select`, `Option`, `OptionCustom`                           | [Select](src/ui/fields/Select.tsx)                                                       | `setValue`, `setOpen`                                   |
 | `StepInput`                                                  | [NumberInput](src/components/common/NumberInput.tsx)                                     | `setValue` with a finite number                         |
 | `Button`, `Link`                                             | [useCommand](src/ui/actions/useCommand.ts)                                               | `press` on approved commands                            |
 | `Panel`, `Dialog`                                            | [Disclosure](src/components/common/Disclosure.tsx), [Dialog](src/ui/overlays/Dialog.tsx) | `setOpen` for panels, `setOpen(false)` for open dialogs |
@@ -157,6 +157,12 @@ The SDK exposes a single `segmented-control` with `setValue`. Its enabled option
 - [NumberInput](src/components/common/NumberInput.tsx) lets UI5 `StepInput` keep unfinished text local. Commit with Enter or blur. It accepts both decimal separators, clamps and snaps. Arrows and the buttons step by the configured increment. Use `snapStep` for typed precision. A storage request of 33 GiB stays 33 when buttons step by 32. Publish `setValue` with a finite number.
 - [Select](src/ui/fields/Select.tsx) takes a controlled string and named options. UI5 `Option` lacks a disabled state, so omit unavailable items from both the picker and its agent options. Arrows change selection, F4 opens and Escape closes. The adapter toggles the public focus target and listens for UI5 open and close events. Use `setOpen` with a boolean or `setValue` with an enabled option.
 - For mutually exclusive form answers use [RadioChoice](src/ui/fields/RadioChoice.tsx). Give the UI5 radio buttons a common name within a labelled group. Use a linked `Label` for descriptions such as the load profiles.
+
+### Select with previews
+
+For a short list of settings that benefit from an example, keep the current value and its effect in one row. Opening the [Select](src/ui/fields/Select.tsx) gives each option room for a visual, its label, a comparable value (`additionalText`) and a short `description`. Pass a [micro chart](#micro-charts) or icon as `preview`. UI5 `OptionCustom` uses the label alone as `displayText`. Keep previews noninteractive and explain them in the text. Place any follow-up input beside the closed control or below it on a phone.
+
+This applies [object page progressive disclosure](https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/object-page) to one field. Following [Fiori selection guidance](https://www.sap.com/design-system/fiori-design-web/v1-154/foundations/best-practices/ui-elements/which-selection-control-to-use), use a [Select](https://www.sap.com/design-system/fiori-design-web/v1-96/ui-elements/select) when one value distinguishes the choices. In Estimated Load the example week illustrates the percentage. UI5 handles the popover on desktop and the full-screen list on phones. WebMCP sees one control with the same short labels in either layout.
 
 ### Commands and feedback
 
@@ -222,8 +228,10 @@ Keep each [pool](src/components/Configurator/PoolPanel.tsx) directly editable. F
 
 - **Machine** pairs the type and VM size. The base type is read-only. Use [Select](src/ui/fields/Select.tsx) for additional machine types at every width, following [Fiori selection guidance](https://www.sap.com/design-system/fiori-design-web/v1-154/foundations/best-practices/ui-elements/which-selection-control-to-use). After **Add Pool**, use the arrow keys or WebMCP `setValue` on **Additional Pool 1 Machine Type**, then query **Additional Pool 1 VM Size** for the updated choices.
 - **Nodes** always shows two [step inputs](https://www.sap.com/design-system/fiori-design-web/v1-148/ui-elements/step-input) named **Minimum Nodes** and **Maximum Nodes** with the pool name. Display the resulting mode beside the range, or beside the label on phones. Equal counts mean **Fixed size**. Editing the minimum then moves both counts together. A higher maximum means **Autoscaling**. The maximum can never fall below the minimum.
-- **Load** appears only while the pool can scale out. Keep the saved percentage when the range closes. Show the preset share or the custom percentage input beside the profile. Give the resulting hours and node count. The accessible name includes the pool and **Estimated Load**.
 - **Extra Disk** uses a [step input](https://www.sap.com/design-system/fiori-design-web/v1-148/ui-elements/step-input) named **Extra Disk per Node** with the pool name. Accept whole GiB from 0 to 100. Buttons and arrows move by 32 GiB with a final step from 96 to 100 and back. Show the machine's included disk and the resulting capacity alongside the request. Keep rounded blocks in the cost breakdown. A target without extra disk support disables the field at zero. If a request already exists, preserve it and explain how to clear it.
+- **[Estimated Load](src/components/Configurator/LoadProfileField.tsx)** sits below a rule after Extra Disk. Show it only while the pool can scale out and keep the saved share when the range closes. Use [Select with previews](#select-with-previews) to compare a typical week for each [profile](src/state/nodes/loadProfiles.ts). Show the selected share or **Custom** percentage input alongside the hours and node count. The **About** hint explains the average across the chosen running hours. The weekly patterns are examples. Only the share of time at maximum enters the estimate.
+
+On **Base Pool Estimated Load**, open with Alt+Down, move with the arrows and press Escape. Verify the estimate and URL stay unchanged. Reopen and choose **Daily peaks** with Enter. The picker closes and the default pool shows 86 h at 20 nodes. Use WebMCP `setOpen(true)`, then `setValue` with the returned value for **Business hours**. Check the picker closes and the result changes to 216 h at 20 nodes.
 
 To check the range, add a pool. Press Arrow Up and Enter on **Additional Pool 1 Minimum Nodes**. Both counts should read 2. Use WebMCP `setValue` on **Additional Pool 1 Maximum Nodes** to set 4, choose a load, then set the maximum to 2. Reload and raise the maximum to 4 again. The load and estimate should return.
 
@@ -272,6 +280,27 @@ Use roles from [tokens.css](src/components/common/tokens.css) for CSS, SVG and T
 | Status                      | UI5 ObjectStatus and MessageStrip designs for critical, negative, positive and informational feedback       |
 
 Keep a category’s colour across the Sankey flow, cost bar, range, share bars and legend dots. Give rows labels and values. Describe the flow for screen readers in [costFlow.ts](src/state/breakdown/costFlow.ts) and outline machines added at busy times. Keep chart colours in print.
+
+### Micro charts
+
+Use a [Fiori micro chart](https://www.sap.com/design-system/fiori-design-web/v1-71/ui-elements/micro-chart/) to answer one question at a glance. Keep the exact value and unit in text. Give comparable previews the same scale and dimensions. On narrow screens drop captions or the graphic before cutting off a value. Let the surrounding control handle selection and focus.
+
+Choose the pattern by the relationship the reader needs to see. These SAP Fiori references include ideas for future features.
+
+| Reader’s question                         | SAP Fiori reference                                                                                                      | Estimator example                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| When does a value change?                 | [Line Micro Chart](https://www.sap.com/design-system/fiori-design-web/v1-154/ui-elements/line-micro-chart)               | Compare the length and frequency of peaks over the same week.       |
+| How close are we to a target?             | [Bullet Micro Chart](https://www.sap.com/design-system/fiori-design-web/v1-154/ui-elements/bullet-micro-chart)           | Compare actual spend with a budget, optionally adding the forecast. |
+| Which items cost the most?                | [Comparison Micro Chart](https://www.sap.com/design-system/fiori-design-web/v1-154/ui-elements/comparison-micro-chart)   | Rank pools by monthly cost on a common scale.                       |
+| How far apart are two values?             | [Delta Micro Chart](https://www.sap.com/design-system/fiori-design-web/v1-154/ui-elements/delta-micro-chart)             | Show the extra cost from minimum to estimated usage.                |
+| How much of the total is one part?        | [Harvey Ball Micro Chart](https://www.sap.com/design-system/fiori-design-web/v1-154/ui-elements/harvey-ball-micro-chart) | Show 216 of 720 running hours at maximum.                           |
+| What percentage does one value represent? | [Radial Micro Chart](https://www.sap.com/design-system/fiori-design-web/v1-154/ui-elements/radial-micro-chart)           | Show 30 % of running hours at maximum.                              |
+| How do several parts add up?              | [Stacked Bar Micro Chart](https://www.sap.com/design-system/fiori-design-web/v1-154/ui-elements/stacked-bar-micro-chart) | Split the total cost into nodes, storage and services.              |
+| Which steps are complete?                 | [Micro Process Flow](https://www.sap.com/design-system/fiori-design-web/v1-154/ui-elements/micro-process-flow)           | Show the status of each step in a sequential setup flow.            |
+
+The shared [LineMicroChart](src/ui/charts/LineMicroChart.tsx) takes time-ordered `points` and an explicit `valueRange`. It connects points with straight lines by default. Use `interpolation="step"` when a value holds until the next change. Give it an `accessibleName` describing the pattern, or pass `null` when adjacent text already conveys it.
+
+[Estimated Load](src/components/Configurator/LoadProfileField.tsx) supplies the example week and uses `periodLabels` for the seven days in the open picker. The closed row shows the same line without captions. The node limits define the scale. A bullet chart would need a separate target, and a custom percentage alone gives no schedule to plot.
 
 ## 7. Typography
 

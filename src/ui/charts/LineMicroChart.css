@@ -1,0 +1,19 @@
+.kpc-line-micro-chart {
+  display: block;
+  max-width: 20rem;
+  color: var(--ds-text-accent);
+}
+
+.kpc-line-micro-chart svg {
+  display: block;
+  width: 100%;
+}
+
+.kpc-line-micro-chart-labels {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  text-align: center;
+  font-size: var(--ds-size-small);
+  color: var(--ds-text-muted);
+}

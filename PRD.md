@@ -116,7 +116,8 @@ Guided and Advanced share **Settings → Pricing**. The estimate shows running h
 
 One scrolling configuration page has four section jumps for **Node Pools**, **Storage**, **Services** and **Provisioning**. All sections stay mounted while the current location changes.
 
-- Multiple worker pools with machine type, VM size, minimum and maximum nodes, expected load and extra disk. Equal node counts give a fixed size. A higher maximum enables autoscaling and reveals the load estimate. Each machine includes its default disk. Supported targets accept 0–100 GiB of extra disk per node in whole GiB.
+- Each worker pool has a machine type, VM size, minimum and maximum nodes and extra disk. Equal node counts give a fixed size. A higher maximum enables autoscaling. Each machine includes its default disk. Supported targets accept 0–100 GiB of extra disk per node in whole GiB.
+- Autoscaling pools show **Estimated Load** separately from the configuration. People can compare illustrated weekly patterns or enter their own share of running hours at the maximum node count. The estimate uses the minimum for the remaining hours. Choosing a profile closes the list and leaves autoscaling settings unchanged.
 - Storage (volumes, NFS shares, snapshots) and Services (legacy Redis caches) each have a section. Each lists any number of items with Add and Remove, priced one by one, like node pools.
 - The answer card keeps the total above **Pricing** and **Architecture**. Pricing shows minimum, estimated and maximum cost, breakdown and cost flow. Architecture shows the pools, how far they scale, local disk per node, shared NFS and Redis access, volumes and snapshots. The same read-only view expands to full screen.
 - **Services → Architecture Preview** illustrates a web application firewall, VPC peering and a possible three-zone placement. These examples affect only the diagram and stay out of prices, links and exports.

@@ -3,6 +3,65 @@
   max-width: 100%;
 }
 
+/* UI5's single-line option height would clip a preview and its description. */
+.kpc-select ui5-option-custom {
+  height: auto;
+}
+
+.kpc-option {
+  display: grid;
+  grid-template-columns: 8rem 1fr auto;
+  align-items: center;
+  gap: var(--ds-space-1) var(--ds-space-3);
+  width: min(29rem, calc(100vw - 4rem));
+  flex: auto;
+  padding-block: var(--ds-space-2);
+  color: var(--ds-text);
+  font: var(--ds-size-body) / 1.4 var(--ds-font);
+  white-space: normal;
+}
+
+.kpc-option-preview {
+  grid-area: 1 / 1 / 3 / 2;
+  color: var(--ds-text-accent);
+  text-align: center;
+}
+
+.kpc-option-preview ui5-icon {
+  color: inherit;
+  width: var(--ds-space-5);
+  height: var(--ds-space-5);
+}
+
+.kpc-option-label {
+  font-family: var(--ds-font-bold);
+}
+
+.kpc-option-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.kpc-option-description {
+  grid-column: 2 / -1;
+  color: var(--ds-text-muted);
+}
+
+@media (max-width: 32rem) {
+  .kpc-option {
+    grid-template-columns: 5.5rem 1fr;
+  }
+
+  .kpc-option-preview {
+    grid-row: 1 / 4;
+  }
+
+  .kpc-option-value,
+  .kpc-option-description {
+    grid-column: 2;
+    font-size: var(--ds-size-small);
+  }
+}
+
 /* UI5 2.27 keeps the description on one line even with Normal wrapping.
    Let text use the space left after the navigation chevron. */
 .kpc-list-choice ui5-li::part(content) {

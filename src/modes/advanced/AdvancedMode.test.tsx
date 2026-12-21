@@ -309,11 +309,25 @@ test('the node range controls scaling and keeps the load when fixed', async () =
   expect(screen.getByText('720 h at 3 nodes')).toBeTruthy();
   await set(max, 10);
   await set(load, '60');
-  expect(screen.getByText('60 % at maximum')).toBeTruthy();
+  const field = screen.getByLabelText<SelectDomRef>(load);
+  const note = document.getElementById(
+    field.getAttribute('aria-describedby')!,
+  )!;
+  expect(within(note).getByText('60 % at maximum')).toBeTruthy();
   expect(screen.getByText('432 h at 10 nodes')).toBeTruthy();
+  expect(
+    within(field).getByText('About 14 h at 10 nodes each day.'),
+  ).toBeTruthy();
+  await userEvent.setup().click(screen.getByLabelText(`About ${load}`));
+  expect(
+    screen.getByText(
+      /10 nodes for 60 % of running hours and 3 nodes for the rest/,
+    ),
+  ).toBeTruthy();
   await set(load, 'custom');
   await set('Base Pool Share of Time at Maximum', 25);
   expect(screen.getByText('180 h at 10 nodes')).toBeTruthy();
+  expect(screen.getByText(/4,75 nodes over 720 hours/)).toBeTruthy();
 
   await set(max, 3);
   expect(screen.getByText('Fixed size')).toBeTruthy();

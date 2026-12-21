@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vite-plus/test';
 import {
   averageNodes,
   hoursAtMax,
+  LOAD_PROFILES,
   loadProfileLabel,
   poolsLoadLabel,
 } from './loadProfiles';
@@ -17,6 +18,24 @@ const pool = (
 });
 
 describe('load profiles', () => {
+  test('weekly illustrations use the same share of hours as the estimate', () => {
+    expect(
+      LOAD_PROFILES.map(({ label, peakDays, peakHours }) => [
+        label,
+        peakDays,
+        Math.round(peakHours),
+      ]),
+    ).toEqual([
+      ['Steady', 0, 0],
+      ['Daily peaks', 5, 4],
+      ['Business hours', 5, 10],
+      ['Heavy use', 7, 14],
+    ]);
+    for (const { peakDays, peakHours, percent } of LOAD_PROFILES) {
+      expect(peakDays * peakHours).toBeCloseTo(hoursAtMax(168, percent));
+    }
+  });
+
   test('names profiles and describes custom shares', () => {
     expect(loadProfileLabel(12)).toBe('Daily peaks');
     expect(loadProfileLabel(30)).toBe('Business hours');
