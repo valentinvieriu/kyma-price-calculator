@@ -204,7 +204,7 @@
   grid-template-columns: minmax(0, 1fr) var(--kpc-aside);
   align-items: start;
   gap: var(--kpc-stack-gap) var(--kpc-col-gap);
-  padding: var(--kpc-stack-gap) var(--kpc-inset);
+  padding: var(--kpc-stack-gap) var(--kpc-gutter);
 }
 
 .guided-main,

@@ -19,18 +19,11 @@ ui5-shellbar::part(root) {
   width: 100%;
   z-index: 999;
   min-height: var(--shell-height);
+  /* Track the same responsive gutter as the page content. */
+  padding-inline: var(--kpc-gutter);
 }
 
-/* Mirror ShellBar's native responsive padding on the fixed root so the
-   logo/title/actions align with the page content at each breakpoint. */
-ui5-shellbar[breakpoint-size='S']::part(root) {
-  padding-inline: 1rem;
-}
-ui5-shellbar[breakpoint-size='M']::part(root),
-ui5-shellbar[breakpoint-size='L']::part(root) {
-  padding-inline: 2rem;
-}
-ui5-shellbar[breakpoint-size='XL']::part(root),
-ui5-shellbar[breakpoint-size='XXL']::part(root) {
-  padding-inline: 3rem;
+/* Context switcher: compact, shell-bar-aware styling. */
+.navbar-context-switch {
+  min-width: 14rem;
 }
