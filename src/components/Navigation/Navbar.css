@@ -10,11 +10,6 @@ ui5-shellbar::part(root) {
   /* Border-box, so the bar is as wide as the viewport and not 1rem more:
      the padding was added to its 100% width and clipped the right edge. */
   box-sizing: border-box;
-  /* Align branding and Settings with the page inset, accounting for UI5's
-     logo padding and the hidden divider after the content slot. */
-  padding-inline: calc(var(--kpc-inset) - 0.4375rem)
-    calc(var(--kpc-inset) - 0.5625rem);
-  min-height: var(--shell-height);
   /* Fixed, so it needs its own background over the scrolling page. */
   background: var(--ds-surface-shell);
   box-shadow: var(--ds-shadow-header);
@@ -23,4 +18,19 @@ ui5-shellbar::part(root) {
   left: 0;
   width: 100%;
   z-index: 999;
+  min-height: var(--shell-height);
+}
+
+/* Mirror ShellBar's native responsive padding on the fixed root so the
+   logo/title/actions align with the page content at each breakpoint. */
+ui5-shellbar[breakpoint-size='S']::part(root) {
+  padding-inline: 1rem;
+}
+ui5-shellbar[breakpoint-size='M']::part(root),
+ui5-shellbar[breakpoint-size='L']::part(root) {
+  padding-inline: 2rem;
+}
+ui5-shellbar[breakpoint-size='XL']::part(root),
+ui5-shellbar[breakpoint-size='XXL']::part(root) {
+  padding-inline: 3rem;
 }
