@@ -27,9 +27,17 @@
   --path-color: var(--kpc-accent-text);
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   padding: 0 clamp(var(--ds-space-6), 2.5vw, 2rem) var(--ds-space-6);
   min-width: 0;
+  cursor: pointer;
+  text-align: center;
+  border: none;
+  transition: box-shadow var(--ds-motion-fast);
+}
+
+.home-path.kpc-surface:hover {
+  box-shadow: var(--sapContent_Shadow1);
 }
 
 .home-path.home-advanced {
@@ -55,10 +63,6 @@
 
 .home-path p {
   margin-bottom: var(--ds-space-5);
-}
-
-.home-path ui5-button {
-  margin-top: auto;
 }
 
 .home-new {
@@ -140,13 +144,8 @@
     margin: 0;
   }
 
-  .home-path p,
-  .home-path ui5-button {
+  .home-path p {
     grid-column: 1 / -1;
-  }
-
-  .home-path ui5-button {
-    justify-self: start;
   }
 
   .home-path p {
