@@ -7,4 +7,7 @@ export const ANCHORS = {
   provision: 'provision-section',
   assumptions: 'assumptions',
   costSummary: 'cost-summary',
+  guidedApps: 'guided-apps-section',
+  guidedPriority: 'guided-priority-section',
+  guidedBusy: 'guided-busy-section',
 } as const;

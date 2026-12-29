@@ -90,7 +90,6 @@ export function ItemGroup({
         <div className="item-group-add">
           <Button
             id={addId}
-            icon="add"
             design="Transparent"
             disabled={!canAdd}
             accessibleName={addName}

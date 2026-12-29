@@ -199,6 +199,29 @@
 }
 
 /* Keep the estimate alongside the form while the page scrolls. */
+.guided-strip {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 2.8125rem;
+  padding-inline: var(--kpc-gutter);
+  background: var(--ds-surface-object);
+  border-bottom: 1px solid var(--ds-rule-object);
+}
+
+.guided-tabs {
+  flex: 1;
+  min-width: 0;
+}
+
+.guided-tabs ui5-tabcontainer::part(tabstrip) {
+  padding-inline: 0;
+  box-shadow: none;
+}
+
 .guided-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--kpc-aside);
@@ -225,11 +248,6 @@
   overflow-y: auto;
   padding: var(--ds-space-2);
   margin: -0.5rem;
-}
-
-.guided-layout > .page-heading-row {
-  grid-column: 1 / -1;
-  align-items: center;
 }
 
 .guided-estimate-head {
@@ -408,9 +426,6 @@
   align-items: flex-start;
   gap: var(--ds-gap-stack);
   padding: var(--kpc-card-pad);
-  border-radius: var(--kpc-card-radius);
-  background: var(--ds-surface-raised);
-  box-shadow: var(--kpc-card-shadow);
 }
 
 .guided-list-choice > div {

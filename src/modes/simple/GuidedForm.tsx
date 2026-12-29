@@ -15,8 +15,10 @@ import {
   TableHeaderRow,
   TableRow,
   Text,
-  Title,
 } from '@ui5/webcomponents-react';
+import { Card } from '@ui5/webcomponents-react/Card';
+import { CardHeader } from '@ui5/webcomponents-react/CardHeader';
+import { ANCHORS } from '../../components/anchors';
 import config from '../../config.json';
 import LoadWeek from '../../components/common/LoadWeek';
 import HelpLink from '../../components/common/HelpLink';
@@ -165,7 +167,6 @@ function Applications({ answers, answer }: SectionProps) {
                 Import
               </Button>
               <Button
-                icon="add"
                 accessibleName="Add Application"
                 disabled={apps.length >= GUIDED_LIMITS.apps}
                 onClick={() => {
@@ -487,28 +488,39 @@ export default function GuidedForm({ answers }: { answers: GuidedAnswers }) {
 
   return (
     <>
-      <section aria-labelledby="guided-applications" className="guided-fields">
-        <Title id="guided-applications" level="H2" size="H4">
-          Applications
-        </Title>
-        <Applications answers={answers} answer={answer} />
-      </section>
+      <Card
+        id={ANCHORS.guidedApps}
+        tabIndex={-1}
+        header={<CardHeader titleText="Applications" />}
+      >
+        <div className="guided-fields">
+          <Applications answers={answers} answer={answer} />
+        </div>
+      </Card>
       {answers.sizing === 'apps' && (
-        <section aria-labelledby="guided-priority" className="guided-fields">
-          <Title id="guided-priority" level="H2" size="H4">
-            What Matters Most?
-          </Title>
-          <SizingPriority
-            onChange={(priority) => setAnswers(withPriority(answers, priority))}
-          />
-        </section>
+        <Card
+          id={ANCHORS.guidedPriority}
+          tabIndex={-1}
+          header={<CardHeader titleText="What Matters Most?" />}
+        >
+          <div className="guided-fields">
+            <SizingPriority
+              onChange={(priority) =>
+                setAnswers(withPriority(answers, priority))
+              }
+            />
+          </div>
+        </Card>
       )}
-      <section aria-labelledby="guided-busy-times" className="guided-fields">
-        <Title id="guided-busy-times" level="H2" size="H4">
-          Busy Times
-        </Title>
-        <BusyTimes answers={answers} answer={answer} />
-      </section>
+      <Card
+        id={ANCHORS.guidedBusy}
+        tabIndex={-1}
+        header={<CardHeader titleText="Busy Times" />}
+      >
+        <div className="guided-fields">
+          <BusyTimes answers={answers} answer={answer} />
+        </div>
+      </Card>
       <Disclosure title="Optional Settings" className="guided-options">
         <div className="kpc-stack">
           <Modules answers={answers} answer={answer} />
