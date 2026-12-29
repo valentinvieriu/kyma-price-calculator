@@ -1,7 +1,6 @@
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtomValue } from 'jotai';
 import { Card } from '@ui5/webcomponents-react/Card';
-import Tabs from '../../ui/fields/Tabs';
-import { estimateViewAtom } from '../../state/architecture';
+import { CardHeader } from '@ui5/webcomponents-react/CardHeader';
 import { canScaleAtom } from '../../state/costState';
 import { costPrecisionAtom } from '../../state/displaySettings';
 import {
@@ -18,11 +17,6 @@ import CalculationPanel from './CalculationPanel';
 import CostRange from './CostRange';
 import Architecture, { ExpandArchitecture } from './Architecture';
 import './Summary.css';
-
-const views = [
-  { value: 'pricing', label: HERO_LABELS.estimated },
-  { value: 'architecture', label: 'Architecture' },
-];
 
 interface Props {
   // Opens the assumptions behind the estimate, wherever the page keeps them.
@@ -84,35 +78,38 @@ function EstimatedCost({ onShowAssumptions, embedded }: Props) {
 }
 
 export default function Summary(props: Props) {
-  const [view, setView] = useAtom(estimateViewAtom);
-  const body = (
-    <div className="summary-body">
-      <Tabs
-        accessibleName="Estimate view"
-        options={views}
-        value={view}
-        onChange={setView}
-      >
-        {view === 'architecture' ? (
-          <Architecture />
-        ) : (
-          <EstimatedCost {...props} />
-        )}
-      </Tabs>
-      {view === 'architecture' && <ExpandArchitecture />}
-    </div>
-  );
-
   if (props.embedded) {
     return (
       <div id="cost-summary" className="summary summary--embedded">
-        {body}
+        <div className="summary-body">
+          <EstimatedCost {...props} />
+        </div>
       </div>
     );
   }
   return (
-    <Card id="cost-summary" className="summary" accessibleName="Cost breakdown">
-      {body}
-    </Card>
+    <div id="cost-summary" className="summary">
+      <Card
+        accessibleName="Estimated Cost"
+        header={<CardHeader titleText="Estimated Cost" />}
+      >
+        <div className="summary-body">
+          <EstimatedCost {...props} />
+        </div>
+      </Card>
+      <Card
+        accessibleName="Architecture"
+        header={
+          <CardHeader
+            titleText="Architecture"
+            action={<ExpandArchitecture />}
+          />
+        }
+      >
+        <div className="summary-body summary-body--architecture">
+          <Architecture />
+        </div>
+      </Card>
+    </div>
   );
 }

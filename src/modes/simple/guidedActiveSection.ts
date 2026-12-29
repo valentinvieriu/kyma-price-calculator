@@ -8,7 +8,7 @@ export const BASE_TABS = [
 
 export const PRIORITY_TAB = {
   id: ANCHORS.guidedPriority,
-  text: 'What Matters Most?',
+  text: 'Sizing Priority',
 };
 
 // Returns the ordered tabs depending on whether the priority section is shown.

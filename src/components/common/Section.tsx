@@ -63,16 +63,16 @@ export default function Section({
       </div>
     ) : undefined;
   return (
-    <Card
-      id={id}
-      tabIndex={-1}
-      accessibleName={title}
-      header={<CardHeader titleText={title} action={action} />}
-    >
-      <div className="section-content">
-        {description && <p className="section-description">{description}</p>}
-        {children}
-      </div>
-    </Card>
+    <div id={id} tabIndex={-1}>
+      <Card
+        accessibleName={title}
+        header={<CardHeader titleText={title} action={action} />}
+      >
+        <div className="section-content">
+          {description && <p className="section-description">{description}</p>}
+          {children}
+        </div>
+      </Card>
+    </div>
   );
 }

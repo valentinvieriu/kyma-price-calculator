@@ -501,7 +501,7 @@ export default function GuidedForm({ answers }: { answers: GuidedAnswers }) {
         <Card
           id={ANCHORS.guidedPriority}
           tabIndex={-1}
-          header={<CardHeader titleText="What Matters Most?" />}
+          header={<CardHeader titleText="Sizing Priority" />}
         >
           <div className="guided-fields">
             <SizingPriority

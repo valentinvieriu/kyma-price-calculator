@@ -1,9 +1,3 @@
-.assumptions > .disclosure {
-  background: var(--ds-surface-raised);
-  box-shadow: var(--kpc-card-shadow);
-  border-radius: var(--kpc-card-radius);
-}
-
 .assumptions-groups {
   /* Let groups of different heights flow into as many columns as fit. */
   columns: 18rem;

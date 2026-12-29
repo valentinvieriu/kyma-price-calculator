@@ -25,7 +25,7 @@ export default function ClusterWhy({
   const dedicated = plan.servicesGib === 0;
   const istio = modules === 'default';
   return (
-    <Disclosure className="cluster-why" title="Why This Cluster">
+    <Disclosure className="cluster-why" title="How We Sized This">
       <ul className="cluster-why-list">
         <li>
           A node is a machine you pay for while it runs. Kyma needs at least{' '}

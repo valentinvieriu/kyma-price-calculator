@@ -1,7 +1,13 @@
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-gap-stack);
+}
+
 .summary-body {
   display: flex;
   flex-direction: column;
-  padding: 0 var(--kpc-card-pad-answer) 0.75rem;
+  padding: var(--kpc-card-pad);
 }
 
 .summary-body > section {
@@ -12,45 +18,7 @@
   border-top: 1px solid var(--ds-rule);
 }
 
-.summary-body > ui5-tabcontainer {
-  border-top: 0;
-  min-width: 0;
-  /* Let the tab strip use the side padding so both labels fit on phones. */
-  width: auto;
-  margin-inline: calc(-1 * var(--ds-space-4));
-}
-
-.summary-body > ui5-tabcontainer::part(tabstrip) {
-  padding-inline: 0;
-}
-
-/* Keep the expand action beside the tabs, clear of UI5's overflow control. */
-.summary-body:has(> .architecture-expand) {
-  position: relative;
-}
-
-.summary-body:has(> .architecture-expand) > ui5-tabcontainer::part(tabstrip) {
-  padding-inline-end: 1.875rem;
-}
-
-.summary-body > .architecture-expand {
-  position: absolute;
-  inset-block-start: var(--ds-space-2);
-  inset-inline-end: var(--ds-space-4);
-  border-top: 0;
-}
-
-.summary--embedded .architecture-expand {
-  inset-inline-end: calc(-1 * var(--ds-space-4));
-}
-
-.summary-body > ui5-tabcontainer::part(content) {
-  padding: 0 var(--ds-space-4);
-  border: 0;
-}
-
 .summary-pricing {
-  padding-top: var(--ds-gap-stack);
   font-family: var(--ds-font);
   font-weight: normal;
 }
@@ -269,7 +237,11 @@
 }
 
 .summary--embedded .summary-body {
-  padding-inline: 0;
+  padding: 0;
+}
+
+.summary--embedded .summary-pricing {
+  padding-top: var(--ds-gap-stack);
 }
 
 .summary--embedded .summary-body > :first-child {

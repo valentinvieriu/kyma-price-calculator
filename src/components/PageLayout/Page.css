@@ -53,11 +53,6 @@
   min-width: 0;
 }
 
-.summary {
-  border-radius: var(--kpc-card-radius);
-  box-shadow: var(--kpc-card-shadow);
-}
-
 @media (max-width: 960px) {
   .page {
     padding: var(--ds-space-4) var(--kpc-gutter) 6rem;

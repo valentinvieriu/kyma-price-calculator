@@ -174,7 +174,7 @@ test('Guided edits update one live estimate and transfer it directly to Advanced
   expect(screen.queryByText('Review')).toBeNull();
   expect(screen.queryByLabelText('Start Over')).toBeNull();
   expect(control('Fine-Tune in Advanced')).toBeDefined();
-  expect(control('Current estimate').value).toContain('Example Cost');
+  expect(control('Current estimate').value).toContain('Estimated Cost');
   const app = document.querySelector<InputDomRef>('#guided-app-0-name')!;
   expect(app.accessibleName).toBe('Name of application 1');
   fireEvent.input((await app.getFocusDomRefAsync())!, {

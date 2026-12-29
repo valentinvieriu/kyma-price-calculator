@@ -1,5 +1,7 @@
 import { type CSSProperties, useState } from 'react';
 import { Title } from '@ui5/webcomponents-react';
+import { Card } from '@ui5/webcomponents-react/Card';
+import { CardHeader } from '@ui5/webcomponents-react/CardHeader';
 import { useAtomValue, useSetAtom } from 'jotai';
 import Button from '../../ui/actions/Button';
 import Link from '../../ui/actions/Link';
@@ -46,7 +48,6 @@ import {
   guidedVolumes,
   guidedPeakNodes,
   guidedPlanAtom,
-  isUntouched,
 } from './guidedState';
 
 const CHARGE_LABELS: Record<string, string> = {
@@ -113,15 +114,14 @@ function ResourceUse({
   );
 }
 
-function useGuidedCost(answers: GuidedAnswers) {
+function useGuidedCost() {
   const total = useAtomValue(totalCostsAtom);
   const precision = useAtomValue(costPrecisionAtom);
   const period = useAtomValue(billingPeriodAtom);
   const canScale = useAtomValue(canScaleAtom);
   const range = useAtomValue(costRangeAtom);
   const inSync = useAtomValue(guidedInSyncAtom);
-  const label =
-    inSync && isUntouched(answers) ? 'Example Cost' : 'Estimated Cost';
+  const label = 'Estimated Cost';
   return {
     total,
     precision,
@@ -129,7 +129,6 @@ function useGuidedCost(answers: GuidedAnswers) {
     canScale,
     range,
     inSync,
-    label,
     estimate: formatEstimate(
       label,
       total,
@@ -156,7 +155,7 @@ function AdvancedButton() {
 
 export function CompactEstimate({ answers }: { answers: GuidedAnswers }) {
   const [open, setOpen] = useState(false);
-  const { estimate, total, period, precision } = useGuidedCost(answers);
+  const { estimate, total, period, precision } = useGuidedCost();
   return (
     <div className="guided-estimate-head">
       <EstimateOutput aria-label="Current estimate" value={estimate}>
@@ -191,8 +190,8 @@ export default function GuidedEstimate({
   embedded?: boolean;
 }) {
   const plan = useAtomValue(guidedPlanAtom);
-  const { inSync, total, period, range, canScale, label, estimate, precision } =
-    useGuidedCost(answers);
+  const { inSync, total, period, range, canScale, estimate, precision } =
+    useGuidedCost();
   const groups = useAtomValue(costLineGroupsAtom);
   const machines = useAtomValue(machineSetupsAtom);
   const target = useAtomValue(provisioningTargetAtom);
@@ -216,156 +215,158 @@ export default function GuidedEstimate({
       : answers.apps.map(({ name }, index) => name || `App ${index + 1}`);
 
   return (
-    <section
+    <Card
       className={`guided-estimate${embedded ? ' guided-estimate--embedded' : ''}`}
-      aria-label="Your estimate"
+      accessibleName="Estimated Cost"
+      header={embedded ? undefined : <CardHeader titleText="Estimated Cost" />}
     >
-      <div className="guided-estimate-head">
-        <HeaderKpi
-          hero
-          id="guided-total"
-          label={label}
-          estimate={estimate}
-          value={formatCurrency(total.CC, precision)}
-          caption={`per ${period.unit} · ${formatCU(total.CU, precision)}`}
-          captionAction={<CopyCuButton cu={total.CU} />}
-          note={
-            canScale
-              ? `Between ${formatCurrency(range.min.CC, precision)} and ${formatCurrency(range.max.CC, precision)}, depending on load`
-              : undefined
-          }
-        >
-          <PricingAssumptions />
-        </HeaderKpi>
-      </div>
-
-      {plan && inSync ? (
-        <div className="guided-estimate-cluster">
-          {spread && (
-            <div className="guided-base">
-              <strong>Kyma Base Pool</strong>
-              <span>
-                {plural(machines[0].minAutoscaler, 'node')} ×{' '}
-                {formatNumber(machines[0].VMSize.memoryGib)} GiB
-              </span>
-            </div>
-          )}
-          <Title level="H2" size="H5">
-            {spread
-              ? showZones
-                ? 'Application Pool · 3 Zones (HA)'
-                : 'Application Pool'
-              : 'How Your Apps Fit'}
-          </Title>
-          {plan.fits && answers.sizing === 'apps' && (
-            <ResourceUse plan={plan} answers={answers} />
-          )}
-          <ClusterPicture
-            plan={plan}
-            names={names}
-            peakNodes={peak}
-            showZones={showZones}
-          />
-          <p className="guided-estimate-note">
-            {plan.fits ? (
-              <>
-                {answers.sizing === 'total'
-                  ? `We assume the ${formatNumber(plan.usedGib, 2)} GiB your applications need can be split evenly across the nodes.`
-                  : `We sized the ${spread ? 'app pool' : 'cluster'} for ${plural(demand.normal, 'running instance')}${demand.peak > demand.normal ? ` and up to ${formatNumber(demand.peak)} at busy times` : ''}. ${!spread && plan.nodes === config.nodeConfig.AutoScalerMin.Min ? 'Kyma charges for at least ' + plural(plan.nodes, 'node') + ', even when some capacity is unused.' : 'The bars show normal demand after setting aside resources for the system.'}`}
-              </>
-            ) : (
-              <>
-                This is more than one cluster holds. A cluster has at most{' '}
-                {config.nodeConfig.AutoScalerMin.Max} machines. The estimate
-                shows the largest one.
-              </>
-            )}
-          </p>
-          {plan.fits && !plan.peak.fits && (
-            <p className="guided-estimate-note" role="status">
-              Peak demand exceeds this pool’s capacity. The estimate stops at{' '}
-              {plural(peak, 'node')} in this pool.
-            </p>
-          )}
-          {spread && (
-            <p className="guided-estimate-note">
-              {showZones
-                ? 'HA spreads app nodes across three zones in one region.'
-                : 'Three-zone support needs verification for the selected location and machine.'}{' '}
-              Assign your apps to this pool and spread their replicas across
-              zones when deploying.
-              {guidedVolumes(answers).length > 0 &&
-                ' Storage is counted once per app. Plan data replication separately.'}{' '}
-              <HelpLink docKey="availability-zones">
-                Availability zones
-              </HelpLink>
-            </p>
-          )}
-          <ClusterWhy
-            plan={plan}
-            modules={answers.modules}
-            cpu={demand.vcpus > 0 && answers.sizing === 'apps'}
-          />
+      <section className="guided-estimate-body" aria-label="Your estimate">
+        <div className="guided-estimate-head">
+          <HeaderKpi
+            hero
+            id="guided-total"
+            estimate={estimate}
+            value={formatCurrency(total.CC, precision)}
+            caption={`per ${period.unit} · ${formatCU(total.CU, precision)}`}
+            captionAction={<CopyCuButton cu={total.CU} />}
+            note={
+              canScale
+                ? `Between ${formatCurrency(range.min.CC, precision)} and ${formatCurrency(range.max.CC, precision)}, depending on load`
+                : undefined
+            }
+          >
+            <PricingAssumptions />
+          </HeaderKpi>
         </div>
-      ) : (
-        <div className="guided-estimate-cluster">
-          <Title level="H2" size="H5">
-            Estimate from Advanced
-          </Title>
-          <p className="guided-estimate-note">
-            {plural(resources.nodes, 'machine')} ·{' '}
-            {formatNumber(resources.vcpus)} vCPU ·{' '}
-            {formatNumber(resources.memoryGib)} GiB RAM, as configured in
-            Advanced.
-          </p>
-        </div>
-      )}
 
-      {parts.length > 0 && (
-        <div className="guided-split">
-          <Title level="H2" size="H5">
-            What You Pay For
-          </Title>
-          {parts.length > 1 && (
-            <div className="guided-split-bar" aria-hidden="true">
-              {parts.map(({ text, cu, color }) => (
-                <span
-                  key={text}
-                  style={
-                    { flexGrow: cu, '--dot-color': color } as CSSProperties
-                  }
-                />
-              ))}
-            </div>
-          )}
-          <dl className="guided-split-lines">
-            {parts.map(({ text, formula, cu, color }) => (
-              <div key={text}>
-                <dt>
-                  <span
-                    className="guided-dot"
-                    style={{ '--dot-color': color } as CSSProperties}
-                  />
-                  <span>
-                    {labels[text] ?? text}
-                    <span className="guided-estimate-note">{formula}</span>
-                  </span>
-                </dt>
-                <dd>{formatCurrency(cu * rate, precision)}</dd>
+        {plan && inSync ? (
+          <div className="guided-estimate-cluster">
+            {spread && (
+              <div className="guided-base">
+                <strong>Kyma Base Pool</strong>
+                <span>
+                  {plural(machines[0].minAutoscaler, 'node')} ×{' '}
+                  {formatNumber(machines[0].VMSize.memoryGib)} GiB
+                </span>
               </div>
-            ))}
-          </dl>
-        </div>
-      )}
-      <p className="guided-estimate-note">
-        {backingServicesNote(answers.services)} Network egress and support are
-        excluded.
-      </p>
-      {!embedded && (
-        <div className="guided-estimate-footer">
-          <AdvancedButton />
-        </div>
-      )}
-    </section>
+            )}
+            <Title level="H2" size="H5">
+              {spread
+                ? showZones
+                  ? 'Application Pool · 3 Zones (HA)'
+                  : 'Application Pool'
+                : 'How Your Apps Fit'}
+            </Title>
+            {plan.fits && answers.sizing === 'apps' && (
+              <ResourceUse plan={plan} answers={answers} />
+            )}
+            <ClusterPicture
+              plan={plan}
+              names={names}
+              peakNodes={peak}
+              showZones={showZones}
+            />
+            <p className="guided-estimate-note">
+              {plan.fits ? (
+                <>
+                  {answers.sizing === 'total'
+                    ? `We assume the ${formatNumber(plan.usedGib, 2)} GiB your applications need can be split evenly across the nodes.`
+                    : `We sized the ${spread ? 'app pool' : 'cluster'} for ${plural(demand.normal, 'running instance')}${demand.peak > demand.normal ? ` and up to ${formatNumber(demand.peak)} at busy times` : ''}. ${!spread && plan.nodes === config.nodeConfig.AutoScalerMin.Min ? 'Kyma charges for at least ' + plural(plan.nodes, 'node') + ', even when some capacity is unused.' : 'The bars show normal demand after setting aside resources for the system.'}`}
+                </>
+              ) : (
+                <>
+                  This is more than one cluster holds. A cluster has at most{' '}
+                  {config.nodeConfig.AutoScalerMin.Max} machines. The estimate
+                  shows the largest one.
+                </>
+              )}
+            </p>
+            {plan.fits && !plan.peak.fits && (
+              <p className="guided-estimate-note" role="status">
+                Peak demand exceeds this pool’s capacity. The estimate stops at{' '}
+                {plural(peak, 'node')} in this pool.
+              </p>
+            )}
+            {spread && (
+              <p className="guided-estimate-note">
+                {showZones
+                  ? 'HA spreads app nodes across three zones in one region.'
+                  : 'Three-zone support needs verification for the selected location and machine.'}{' '}
+                Assign your apps to this pool and spread their replicas across
+                zones when deploying.
+                {guidedVolumes(answers).length > 0 &&
+                  ' Storage is counted once per app. Plan data replication separately.'}{' '}
+                <HelpLink docKey="availability-zones">
+                  Availability zones
+                </HelpLink>
+              </p>
+            )}
+            <ClusterWhy
+              plan={plan}
+              modules={answers.modules}
+              cpu={demand.vcpus > 0 && answers.sizing === 'apps'}
+            />
+          </div>
+        ) : (
+          <div className="guided-estimate-cluster">
+            <Title level="H2" size="H5">
+              Estimate from Advanced
+            </Title>
+            <p className="guided-estimate-note">
+              {plural(resources.nodes, 'machine')} ·{' '}
+              {formatNumber(resources.vcpus)} vCPU ·{' '}
+              {formatNumber(resources.memoryGib)} GiB RAM, as configured in
+              Advanced.
+            </p>
+          </div>
+        )}
+
+        {parts.length > 0 && (
+          <div className="guided-split">
+            <Title level="H2" size="H5">
+              What You Pay For
+            </Title>
+            {parts.length > 1 && (
+              <div className="guided-split-bar" aria-hidden="true">
+                {parts.map(({ text, cu, color }) => (
+                  <span
+                    key={text}
+                    style={
+                      { flexGrow: cu, '--dot-color': color } as CSSProperties
+                    }
+                  />
+                ))}
+              </div>
+            )}
+            <dl className="guided-split-lines">
+              {parts.map(({ text, formula, cu, color }) => (
+                <div key={text}>
+                  <dt>
+                    <span
+                      className="guided-dot"
+                      style={{ '--dot-color': color } as CSSProperties}
+                    />
+                    <span>
+                      {labels[text] ?? text}
+                      <span className="guided-estimate-note">{formula}</span>
+                    </span>
+                  </dt>
+                  <dd>{formatCurrency(cu * rate, precision)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+        <p className="guided-estimate-note">
+          {backingServicesNote(answers.services)} Network egress and support are
+          excluded.
+        </p>
+        {!embedded && (
+          <div className="guided-estimate-footer">
+            <AdvancedButton />
+          </div>
+        )}
+      </section>
+    </Card>
   );
 }
