@@ -1,5 +1,6 @@
 import { useSetAtom } from 'jotai';
 import { DynamicPage } from '@ui5/webcomponents-react/DynamicPage';
+import { Tag } from '@ui5/webcomponents-react/Tag';
 import { Title } from '@ui5/webcomponents-react/Title';
 import FloorplanFrame from '../../components/PageLayout/FloorplanFrame';
 import { modeAtom } from '../../state/modeState';
@@ -28,6 +29,14 @@ export default function Home() {
               aria-labelledby="home-guided"
               onClick={startApplications}
             >
+              <Tag
+                className="home-badge"
+                design="Set1"
+                colorScheme="5"
+                hideStateIcon
+              >
+                Guided
+              </Tag>
               <ApplicationIllustration />
               <div className="home-details">
                 <Title
@@ -45,6 +54,14 @@ export default function Home() {
               aria-labelledby="home-advanced"
               onClick={() => setMode('advanced')}
             >
+              <Tag
+                className="home-badge"
+                design="Set1"
+                colorScheme="6"
+                hideStateIcon
+              >
+                Advanced
+              </Tag>
               <ClusterIllustration />
               <div className="home-details">
                 <Title

@@ -3,7 +3,6 @@ import { ShellBarBranding } from '@ui5/webcomponents-react/ShellBarBranding';
 import { ShellBarSpacer } from '@ui5/webcomponents-react/ShellBarSpacer';
 import Button from '../../ui/actions/Button';
 import { useOpenSettings } from '../Settings/SettingsDialog';
-import NavbarContextSwitch from './NavbarContextSwitch';
 import './Navbar.css';
 
 // The branding slot leaves the page's single heading to the current view.
@@ -24,7 +23,6 @@ export default function Navbar() {
         </ShellBarBranding>
       }
     >
-      <NavbarContextSwitch />
       <ShellBarSpacer slot="content" />
       <Button
         slot="content"

@@ -25,6 +25,7 @@
 
 .home-path.kpc-surface {
   --path-color: var(--kpc-accent-text);
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -54,11 +55,11 @@
   pointer-events: none;
 }
 
-.home-mode {
-  display: block;
-  color: var(--path-color);
-  font-family: var(--ds-font-bold);
-  margin-bottom: var(--ds-space-1);
+.home-badge {
+  position: absolute;
+  top: calc(-1 * var(--ds-space-2));
+  right: var(--ds-space-3);
+  z-index: 1;
 }
 
 .home-path p {
