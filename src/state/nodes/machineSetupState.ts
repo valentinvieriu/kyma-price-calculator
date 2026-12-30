@@ -93,11 +93,7 @@ export function createMachineSetup(
 }
 
 export const baseMachineSetupState = atom<MachineSetup>(
-  createMachineSetup(
-    'base',
-    config.nodeConfig.AutoScalerMin.Default,
-    config.nodeConfig.AutoScalerMax.Default,
-  ),
+  createMachineSetup('base', config.nodeConfig.AutoScalerMin.Default),
 );
 baseMachineSetupState.debugLabel = 'baseMachineSetupState';
 

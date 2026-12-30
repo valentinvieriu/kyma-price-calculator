@@ -35,8 +35,7 @@ export default function ExportButtons({
     );
   };
 
-  const items = [
-    { label: 'Copy Link', icon: 'chain-link', onSelect: copy },
+  const exportItems = [
     ...EXPORT_FORMATS.map((format) => ({
       label: FORMAT_TEXT[format],
       onSelect: () => exportToFile(store.get(costReportAtom), format),
@@ -56,16 +55,28 @@ export default function ExportButtons({
       role="group"
       aria-label="Page actions"
     >
+      {!compact && (
+        <Button
+          data-agent-hidden
+          className="copy-link"
+          design="Transparent"
+          icon="chain-link"
+          onClick={copy}
+        >
+          Copy Link
+        </Button>
+      )}
       <Menu
         id="export-menu-button"
-        label={compact ? 'More Actions' : 'Share'}
-        icon={compact ? 'overflow' : 'action'}
+        label={compact ? 'More Actions' : 'Export'}
+        icon={compact ? 'overflow' : 'download'}
         iconOnly={compact}
         manual
         items={
           compact
             ? [
-                ...items,
+                { label: 'Copy Link', icon: 'chain-link', onSelect: copy },
+                ...exportItems,
                 {
                   label: 'Reset',
                   icon: 'reset',
@@ -74,7 +85,7 @@ export default function ExportButtons({
                   onSelect: onReset,
                 },
               ]
-            : items
+            : exportItems
         }
       />
       {!compact && (

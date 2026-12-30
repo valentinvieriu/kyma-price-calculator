@@ -1,6 +1,7 @@
-import { ReactNode, useId } from 'react';
+import { ReactNode } from 'react';
 import { useAtomValue } from 'jotai';
-import { Title } from '@ui5/webcomponents-react';
+import { Card } from '@ui5/webcomponents-react/Card';
+import { CardHeader } from '@ui5/webcomponents-react/CardHeader';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
 import { costPrecisionAtom } from '../../state/displaySettings';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
@@ -35,7 +36,6 @@ export default function Section({
   const rate = useAtomValue(applyConversionRateState);
   const precision = useAtomValue(costPrecisionAtom);
   const period = describeBillingPeriod(useAtomValue(timeConsumptionState));
-  const titleId = useId();
   const toolbar = actions && (
     <div
       className="section-toolbar kpc-inline"
@@ -45,40 +45,34 @@ export default function Section({
       {actions}
     </div>
   );
-  return (
-    <section
-      id={id}
-      className="section"
-      tabIndex={-1}
-      aria-labelledby={titleId}
-    >
-      <div className="section-head">
-        <div className="section-head-text kpc-inline">
-          <Title id={titleId} level="H3" size="H4">
-            {title}
-          </Title>
-          {subtotal !== undefined && toolbar}
-        </div>
-        <div className="section-head-side">
-          {subtotal !== undefined ? (
-            <span className="section-action">
-              <span
-                className={`section-subtotal${subtotal === 0 ? ' section-subtotal--zero' : ''}`}
-              >
-                {formatCurrency(subtotal * rate, precision)}
-                <span className="section-subtotal-unit"> {period.perUnit}</span>
-              </span>
-              {optional && <span className="caption">Optional</span>}
+  const action =
+    subtotal !== undefined || toolbar ? (
+      <div className="section-head-side">
+        {subtotal !== undefined && (
+          <span className="section-action">
+            <span
+              className={`section-subtotal${subtotal === 0 ? ' section-subtotal--zero' : ''}`}
+            >
+              {formatCurrency(subtotal * rate, precision)}
+              <span className="section-subtotal-unit"> {period.perUnit}</span>
             </span>
-          ) : (
-            toolbar
-          )}
+            {optional && <span className="caption">Optional</span>}
+          </span>
+        )}
+        {toolbar}
+      </div>
+    ) : undefined;
+  return (
+    <div id={id} tabIndex={-1}>
+      <Card
+        accessibleName={title}
+        header={<CardHeader titleText={title} action={action} />}
+      >
+        <div className="section-content">
+          {description && <p className="section-description">{description}</p>}
+          {children}
         </div>
-      </div>
-      <div className="section-content">
-        {description && <p className="section-description">{description}</p>}
-        {children}
-      </div>
-    </section>
+      </Card>
+    </div>
   );
 }

@@ -21,6 +21,7 @@
 /* Add Pool follows the last pool, where the new one will appear. */
 .pool-add {
   display: flex;
+  justify-content: flex-end;
 }
 
 /* A grid rather than wrapping flex: the cost keeps one right-aligned column

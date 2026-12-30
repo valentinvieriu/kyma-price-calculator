@@ -6,15 +6,27 @@ import type { SegmentedButtonItemDomRef } from '@ui5/webcomponents-react/Segment
 import { Provider, createStore } from 'jotai';
 import { afterEach, expect, test } from 'vite-plus/test';
 import { allow, pageAgent } from '../../ui/agent/policy';
-import { configSnapshotAtom } from '../../state/configSnapshot';
+import {
+  configSnapshotAtom,
+  DEFAULT_SNAPSHOT,
+} from '../../state/configSnapshot';
 import { effectiveScenarioAtom } from '../../state/scenarioState';
 import CostRange from './CostRange';
 
 const agent = pageAgent(createAgent({ allow }));
 afterEach(cleanup);
 
-test('keyboard and agent inspect scenarios without editing the shared configuration', async () => {
+function autoscalingStore() {
   const store = createStore();
+  store.set(configSnapshotAtom, {
+    ...DEFAULT_SNAPSHOT,
+    pools: [{ ...DEFAULT_SNAPSHOT.pools[0], maxNodes: 20, autoscaling: true }],
+  });
+  return store;
+}
+
+test('keyboard and agent inspect scenarios without editing the shared configuration', async () => {
+  const store = autoscalingStore();
   const before = store.get(configSnapshotAtom);
   const user = userEvent.setup();
   render(
@@ -60,7 +72,11 @@ test('keyboard and agent inspect scenarios without editing the shared configurat
 });
 
 test('Explain shows the figures as static text with no editable scenario', () => {
-  render(<CostRange readOnly />);
+  render(
+    <Provider store={autoscalingStore()}>
+      <CostRange readOnly />
+    </Provider>,
+  );
   expect(screen.queryByLabelText('Autoscaling scenario')).toBeNull();
   expect(
     screen.getByText('Estimated').parentElement?.getAttribute('aria-current'),

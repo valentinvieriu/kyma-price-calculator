@@ -83,9 +83,6 @@ test('a Cloud Foundry link opens the same editable applications and layout', asy
   await change('CPU for application 1', '2');
   expect(screen.getByText('3 nodes × 16 GiB')).toBeTruthy();
   expect(screen.getByText('26,48 GiB spare in total')).toBeTruthy();
-  expect(
-    screen.getByText(/We sized the cluster for 6 running instances/),
-  ).toBeTruthy();
   await change('Load', '12');
   expect(control('Peak Demand')).toBeUndefined();
   expect(
@@ -123,7 +120,6 @@ test('the priority compares a shared pool with HA on dedicated application nodes
   await change('Sizing priority', 'resilience');
   expect(screen.getAllByText('3 running')).toHaveLength(2);
   expect(control('CPU for application 1').value).toBe('0.25');
-  expect(screen.getByText(/app pool for 6 running instances/)).toBeTruthy();
   expect(screen.getByText('Kyma base nodes')).toBeTruthy();
   expect(screen.getByText('Dedicated app nodes')).toBeTruthy();
   expect(screen.getByText('Zone 3')).toBeTruthy();
@@ -174,7 +170,7 @@ test('Guided edits update one live estimate and transfer it directly to Advanced
   expect(screen.queryByText('Review')).toBeNull();
   expect(screen.queryByLabelText('Start Over')).toBeNull();
   expect(control('Fine-Tune in Advanced')).toBeDefined();
-  expect(control('Current estimate').value).toContain('Example Cost');
+  expect(control('Current estimate').value).toContain('Estimated Cost');
   const app = document.querySelector<InputDomRef>('#guided-app-0-name')!;
   expect(app.accessibleName).toBe('Name of application 1');
   fireEvent.input((await app.getFocusDomRefAsync())!, {
@@ -253,7 +249,8 @@ test('Guided edits update one live estimate and transfer it directly to Advanced
   expect(control('Current estimate').value).toContain(formatCurrency(total.CC));
   expect(control('Current estimate').value).toContain(formatCU(total.CU));
   await user.click(screen.getByText('Close'));
-  expect(screen.getByText('168 h · 0,80 EUR/CU')).toBeTruthy();
+  expect(screen.getByText(/0,80 EUR\/CU/)).toBeTruthy();
+  expect(screen.getAllByText(/168 hours/).length).toBeGreaterThan(0);
   expect(control('Use my answers again')).toBeUndefined();
   act(() => store.set(storageItemsState, storageOf({ nfs: [32] })));
   const advanced = control('Current estimate').value;
@@ -313,9 +310,6 @@ test('A phone offers the entire form and one live estimate', async () => {
   const { value } = estimates()[0];
   expect(value).toContain(formatCurrency(store.get(totalCostsAtom).CC));
   await change('Your Estimate');
-  expect(
-    screen.getByText(/We sized the cluster for 2 running instances/),
-  ).toBeTruthy();
   expect(estimates().map((item) => item.value)).toEqual([value]);
   expect(control('Fine-Tune in Advanced')).toBeUndefined();
   await user.keyboard('{Escape}');

@@ -11,7 +11,8 @@
   height: 100%;
 }
 
-/* The content's own inset is our gutter (--kpc-inset). */
+/* DynamicPage has its own responsive content padding; zero it so the modes
+   can apply the shared gutter directly (--kpc-gutter). */
 .floorplan ui5-dynamic-page {
   --_ui5_dynamic_page_content_padding_S: 0;
   --_ui5_dynamic_page_content_padding_M: 0;
@@ -25,7 +26,7 @@
    so any scrollIntoView (a tab jump, a question scrolled into view) also
    scrolled the root and pushed the navigation strip under the shell bar. UI5 keeps a
    spacer at the end of the content, so the last card still clears it.
-   Its content lines up with the shared inset (the bar pads itself 1.25rem). */
+   Its content lines up with the shared gutter (the bar pads itself 1.25rem). */
 .floorplan ui5-dynamic-page {
   position: relative;
 }
@@ -35,7 +36,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  padding-inline: max(0.5rem, calc(var(--kpc-inset) - 1.25rem));
+  padding-inline: max(0.5rem, calc(var(--kpc-gutter) - 1.25rem));
 }
 
 /* An empty footer part still takes room; hide it when there is no footer. */

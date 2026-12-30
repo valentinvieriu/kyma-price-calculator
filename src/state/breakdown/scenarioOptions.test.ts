@@ -89,9 +89,10 @@ describe('scenario range atoms', () => {
   let store: ReturnType<typeof createStore>;
   beforeEach(() => {
     store = createStore();
-    // Daily peaks (12 % at maximum), not the steady default.
+    // Daily peaks (12 % at maximum), with autoscaling min=3, max=20.
     store.set(baseMachineSetupState, {
       ...store.get(baseMachineSetupState),
+      maxAutoscaler: 20,
       loadPercent: 12,
     });
   });

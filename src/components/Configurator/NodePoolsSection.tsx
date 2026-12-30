@@ -110,7 +110,7 @@ export default function NodePoolsSection() {
       ))}
       {/* Add Pool sits where the new pool appears, after the last one. */}
       <div className="pool-add">
-        <Button icon="add" onClick={add}>
+        <Button design="Transparent" onClick={add}>
           Add Pool
         </Button>
       </div>

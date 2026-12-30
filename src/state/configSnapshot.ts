@@ -89,9 +89,9 @@ export const DEFAULT_SNAPSHOT: ConfigSnapshot = {
     {
       machineType: machineTypes[0].value,
       vmSize: machineTypes[0].VMSizeOptions[0].value,
-      autoscaling: true,
+      autoscaling: false,
       nodes: AutoScalerMin.Default,
-      maxNodes: AutoScalerMax.Default,
+      maxNodes: AutoScalerMin.Default,
       extraVolumeGib: AdditionalNodeVolume.Default,
       loadPercent: config.TimeAtMax.Default,
     },

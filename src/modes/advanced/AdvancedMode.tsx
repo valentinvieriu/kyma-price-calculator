@@ -19,7 +19,6 @@ import Select from '../../ui/fields/Select';
 import Dialog from '../../ui/overlays/Dialog';
 import { EstimateOutput } from '../../ui/EstimateOutput';
 import {
-  estimateViewAtom,
   hasNetworkPreviewAtom,
   networkPreviewAtom,
   NO_NETWORK_PREVIEW,
@@ -135,15 +134,13 @@ export default function AdvancedMode() {
   const canUndo = useAtomValue(canUndoResetAtom);
   const hasPreview = useAtomValue(hasNetworkPreviewAtom);
   const setPreview = useSetAtom(networkPreviewAtom);
-  const setView = useSetAtom(estimateViewAtom);
   // Scenario inspection and the diagram preview belong to Advanced only.
   useEffect(
     () => () => {
       setScenario('estimated');
       setPreview(NO_NETWORK_PREVIEW);
-      setView('pricing');
     },
-    [setScenario, setPreview, setView],
+    [setScenario, setPreview],
   );
   const [provisionOpen, setProvisionOpen] = useState(false);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);

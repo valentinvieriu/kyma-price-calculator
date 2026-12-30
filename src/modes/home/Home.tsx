@@ -1,10 +1,9 @@
 import { useSetAtom } from 'jotai';
 import { DynamicPage } from '@ui5/webcomponents-react/DynamicPage';
+import { Tag } from '@ui5/webcomponents-react/Tag';
 import { Title } from '@ui5/webcomponents-react/Title';
 import FloorplanFrame from '../../components/PageLayout/FloorplanFrame';
-import config from '../../config.json';
 import { modeAtom } from '../../state/modeState';
-import Button from '../../ui/actions/Button';
 import { useDocumentTitle } from '../../utils/documentTitle';
 import { startApplicationsAtom } from '../simple/guidedActions';
 import { ApplicationIllustration, ClusterIllustration } from './Illustrations';
@@ -21,70 +20,60 @@ export default function Home() {
         <div className="home">
           <header className="home-heading">
             <Title level="H1" size="H2" wrappingType="Normal">
-              What Are You Starting With?
+              How should we estimate your runtime costs?
             </Title>
-            <p>
-              Estimate your Kyma runtime costs in {config.CurrencyCode} and
-              Capacity Units (CU).
-            </p>
           </header>
           <div className="home-paths">
-            <section
+            <button
               className="home-path kpc-surface"
               aria-labelledby="home-guided"
+              onClick={startApplications}
             >
+              <Tag
+                className="home-badge"
+                design="Set1"
+                colorScheme="5"
+                hideStateIcon
+              >
+                Guided
+              </Tag>
               <ApplicationIllustration />
               <div className="home-details">
-                <span className="home-mode">Guided</span>
                 <Title
                   level="H2"
                   size="H3"
                   id="home-guided"
                   wrappingType="Normal"
                 >
-                  Start With Applications
+                  Define Applications
                 </Title>
               </div>
-              <p>
-                Tell us how much CPU, memory and storage your apps need. Compare
-                the cost of shared and dedicated nodes.
-              </p>
-              <Button
-                design="Emphasized"
-                endIcon="arrow-right"
-                onClick={startApplications}
-              >
-                Open Guided
-              </Button>
-            </section>
-            <section
+            </button>
+            <button
               className="home-path home-advanced kpc-surface"
               aria-labelledby="home-advanced"
+              onClick={() => setMode('advanced')}
             >
+              <Tag
+                className="home-badge"
+                design="Set1"
+                colorScheme="6"
+                hideStateIcon
+              >
+                Advanced
+              </Tag>
               <ClusterIllustration />
               <div className="home-details">
-                <span className="home-mode">Advanced</span>
                 <Title
                   level="H2"
                   size="H3"
                   id="home-advanced"
                   wrappingType="Normal"
                 >
-                  Configure a Cluster
+                  Define Cluster Configuration
                 </Title>
               </div>
-              <p>
-                Choose node pools, VM sizes, autoscaling limits and storage. See
-                how each change affects the cost.
-              </p>
-              <Button
-                design="Emphasized"
-                endIcon="arrow-right"
-                onClick={() => setMode('advanced')}
-              >
-                Open Advanced
-              </Button>
-            </section>
+            </button>
           </div>
         </div>
       </DynamicPage>
