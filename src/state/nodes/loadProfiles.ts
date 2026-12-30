@@ -41,9 +41,9 @@ function weeklyProfile(
 // mode. The maximum still shows how far autoscaling could take it.
 export const LOAD_PROFILES: LoadProfile[] = [
   weeklyProfile('Steady', 0, 0),
-  weeklyProfile('Daily peaks', 12, 5),
-  weeklyProfile('Business hours', 30, 5),
-  weeklyProfile('Heavy use', 60, 7),
+  weeklyProfile('Daily Peaks', 12, 5),
+  weeklyProfile('Business Hours', 30, 5),
+  weeklyProfile('Heavy Use', 60, 7),
 ];
 
 export const loadProfile = (percent: number) =>

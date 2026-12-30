@@ -1,0 +1,37 @@
+.desc-field {
+  padding: 0 var(--ds-space-4) var(--ds-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+}
+
+.desc-field-body {
+  position: relative;
+}
+
+.desc-field-body .desc-textarea {
+  display: block;
+  width: 100%;
+}
+
+.desc-mic {
+  position: absolute;
+  bottom: var(--ds-space-1);
+  right: var(--ds-space-1);
+}
+
+.desc-field-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-gap-inline);
+}
+
+.desc-field-label {
+  flex: 1;
+  font-size: var(--sapFontSize);
+  color: var(--sapContent_LabelColor);
+}
+
+.desc-examples {
+  flex-shrink: 0;
+}

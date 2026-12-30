@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 import { afterEach, expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { modeAtom } from '../../state/modeState';
 import { syncConfigWithUrl } from '../../state/urlSync';
-import { guidedAnswersAtom, startingAnswers } from '../simple/guidedState';
+import { recommendationAtom } from '../../state/recommendationState';
 import Home from './Home';
 
 vi.mock('../../utils/pageScroller', () => ({ scrollPageToTop: vi.fn() }));
@@ -26,26 +26,33 @@ afterEach(() => {
   history.replaceState(null, '', '/');
 });
 
-test('Home opens the application list in one history entry', async () => {
+test('Continue Without Applications goes to advanced with no recommendation', () => {
   const store = openHome();
-  expect(screen.queryByText(/Cloud Foundry/)).toBeNull();
-  const button = screen.getByRole('button', { name: 'Define Applications' });
-  const before = history.length;
-  await userEvent.setup().click(button);
-  expect(store.get(modeAtom)).toBe('simple');
-  expect(store.get(guidedAnswersAtom)).toEqual(startingAnswers('new'));
-  expect(location.hash).toContain('#mode=simple&guide=');
-  expect(history.length).toBe(before + 1);
+  fireEvent.click(screen.getByLabelText('Start from Scratch'));
+  expect(store.get(modeAtom)).toBe('advanced');
+  expect(store.get(recommendationAtom)).toBeNull();
 });
 
-test('Open Advanced skips the questions', async () => {
+test('Use These Applications does nothing without apps', () => {
   const store = openHome();
-  await userEvent
-    .setup()
-    .click(
-      screen.getByRole('button', { name: 'Define Cluster Configuration' }),
-    );
+  fireEvent.click(screen.getByLabelText('Build from This Definition'));
+  expect(store.get(modeAtom)).toBe('home');
+});
+
+test('Filling in a description example enables Use These Applications', () => {
+  const store = openHome();
+  fireEvent.click(screen.getByLabelText('Description'));
+  fireEvent.click(screen.getByLabelText('Build from This Definition'));
   expect(store.get(modeAtom)).toBe('advanced');
-  expect(store.get(guidedAnswersAtom)).toBeNull();
-  expect(location.hash).toBe('#mode=advanced');
+});
+
+test('Use These Applications applies recommendation and goes to advanced', () => {
+  const store = openHome();
+  fireEvent.click(screen.getByLabelText('Description'));
+  fireEvent.click(screen.getByLabelText('Build from This Definition'));
+  expect(store.get(modeAtom)).toBe('advanced');
+  const rec = store.get(recommendationAtom);
+  expect(rec).not.toBeNull();
+  expect(rec!.appCount).toBeGreaterThan(0);
+  expect(rec!.nodes).toBeGreaterThan(0);
 });

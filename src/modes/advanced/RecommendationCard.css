@@ -1,0 +1,57 @@
+.rec-attrs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-3) var(--ds-space-5);
+  margin: 0;
+  padding: 0 var(--ds-space-4) var(--ds-space-3);
+}
+
+.rec-attr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+  min-width: 6rem;
+}
+
+.rec-attr dt,
+.rec-attr dd {
+  margin: 0;
+}
+
+.rec-why {
+  padding-top: var(--ds-space-3);
+}
+
+.rec-edit-dialog {
+  width: min(52rem, 94vw);
+}
+
+.rec-edit-dialog::part(content) {
+  padding: 0;
+}
+
+.rec-edit-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-4);
+}
+
+.rec-edit-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+  padding-inline: var(--ds-space-4);
+}
+
+.rec-edit-heading-title {
+  font-family: var(--sapFontBoldFamily);
+  font-size: var(--sapFontSize);
+  color: var(--sapTextColor);
+}
+
+.rec-edit-heading-sub {
+  font-family: var(--sapFontFamily);
+  font-size: var(--sapFontSize);
+  color: var(--sapContent_LabelColor);
+}

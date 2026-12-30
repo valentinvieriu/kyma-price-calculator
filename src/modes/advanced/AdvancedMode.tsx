@@ -46,6 +46,7 @@ import { TABS } from './activeSection';
 import { resetWithHistoryAtom } from './advancedActions';
 import useActiveSection from './useActiveSection';
 import useAnnounceTotal from '../../components/common/useAnnounceTotal';
+import RecommendationCard from './RecommendationCard';
 import './AdvancedMode.css';
 
 function FooterTotal({ slot }: { slot?: string }) {
@@ -202,6 +203,7 @@ export default function AdvancedMode() {
           <LinkProblemStrip />
           <div className="page-grid">
             <div className="page-config">
+              <RecommendationCard />
               <Configurator />
               <ProvisionSection
                 open={provisionOpen}

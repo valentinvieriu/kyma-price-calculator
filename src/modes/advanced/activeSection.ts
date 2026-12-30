@@ -1,6 +1,7 @@
 import { ANCHORS } from '../../components/anchors';
 
 export const TABS = [
+  { id: ANCHORS.appDescription, text: 'Application Description' },
   { id: ANCHORS.nodePools, text: 'Worker Node Pools' },
   { id: ANCHORS.storage, text: 'Storage' },
   { id: ANCHORS.services, text: 'Additional Services' },
