@@ -19,7 +19,7 @@ import { zoneSupport } from '../../state/nodes/provisioningPlans';
 import HelpLink from '../../components/common/HelpLink';
 import { clusterResources } from '../../calculatorFunctions/resources/calculateResources';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
-import PricingAssumptions from '../../components/Settings/PricingAssumptions';
+import { EditPricingButton } from '../../components/Settings/PricingAssumptions';
 import { modeAtom } from '../../state/modeState';
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
 import { costPrecisionAtom } from '../../state/displaySettings';
@@ -40,6 +40,7 @@ import {
 import CopyCuButton from '../../components/Summary/CopyCuButton';
 import ClusterPicture from '../../components/Cluster/ClusterPicture';
 import ClusterWhy from './ClusterWhy';
+import { calculationViewAtom } from '../../state/breakdown/calculationView';
 import {
   type GuidedAnswers,
   guidedInSyncAtom,
@@ -121,6 +122,7 @@ function useGuidedCost() {
   const canScale = useAtomValue(canScaleAtom);
   const range = useAtomValue(costRangeAtom);
   const inSync = useAtomValue(guidedInSyncAtom);
+  const { rateLabel } = useAtomValue(calculationViewAtom);
   const label = 'Estimated Cost';
   return {
     total,
@@ -129,6 +131,7 @@ function useGuidedCost() {
     canScale,
     range,
     inSync,
+    rateLabel,
     estimate: formatEstimate(
       label,
       total,
@@ -190,8 +193,16 @@ export default function GuidedEstimate({
   embedded?: boolean;
 }) {
   const plan = useAtomValue(guidedPlanAtom);
-  const { inSync, total, period, range, canScale, estimate, precision } =
-    useGuidedCost();
+  const {
+    inSync,
+    total,
+    period,
+    range,
+    canScale,
+    estimate,
+    precision,
+    rateLabel,
+  } = useGuidedCost();
   const groups = useAtomValue(costLineGroupsAtom);
   const machines = useAtomValue(machineSetupsAtom);
   const target = useAtomValue(provisioningTargetAtom);
@@ -227,16 +238,19 @@ export default function GuidedEstimate({
             id="guided-total"
             estimate={estimate}
             value={formatCurrency(total.CC, precision)}
-            caption={`per ${period.unit} · ${formatCU(total.CU, precision)}`}
-            captionAction={<CopyCuButton cu={total.CU} />}
+            caption={`per ${period.unit} · ${formatCU(total.CU, precision)} · ${rateLabel}`}
+            captionAction={
+              <>
+                <CopyCuButton cu={total.CU} />
+                <EditPricingButton />
+              </>
+            }
             note={
               canScale
                 ? `Between ${formatCurrency(range.min.CC, precision)} and ${formatCurrency(range.max.CC, precision)}, depending on load`
                 : undefined
             }
-          >
-            <PricingAssumptions />
-          </HeaderKpi>
+          />
         </div>
 
         {plan && inSync ? (
@@ -250,13 +264,6 @@ export default function GuidedEstimate({
                 </span>
               </div>
             )}
-            <Title level="H2" size="H5">
-              {spread
-                ? showZones
-                  ? 'Application Pool · 3 Zones (HA)'
-                  : 'Application Pool'
-                : 'How Your Apps Fit'}
-            </Title>
             {plan.fits && answers.sizing === 'apps' && (
               <ResourceUse plan={plan} answers={answers} />
             )}
@@ -266,21 +273,13 @@ export default function GuidedEstimate({
               peakNodes={peak}
               showZones={showZones}
             />
-            <p className="guided-estimate-note">
-              {plan.fits ? (
-                <>
-                  {answers.sizing === 'total'
-                    ? `We assume the ${formatNumber(plan.usedGib, 2)} GiB your applications need can be split evenly across the nodes.`
-                    : `We sized the ${spread ? 'app pool' : 'cluster'} for ${plural(demand.normal, 'running instance')}${demand.peak > demand.normal ? ` and up to ${formatNumber(demand.peak)} at busy times` : ''}. ${!spread && plan.nodes === config.nodeConfig.AutoScalerMin.Min ? 'Kyma charges for at least ' + plural(plan.nodes, 'node') + ', even when some capacity is unused.' : 'The bars show normal demand after setting aside resources for the system.'}`}
-                </>
-              ) : (
-                <>
-                  This is more than one cluster holds. A cluster has at most{' '}
-                  {config.nodeConfig.AutoScalerMin.Max} machines. The estimate
-                  shows the largest one.
-                </>
-              )}
-            </p>
+            {!plan.fits && (
+              <p className="guided-estimate-note">
+                This is more than one cluster holds. A cluster has at most{' '}
+                {config.nodeConfig.AutoScalerMin.Max} machines. The estimate
+                shows the largest one.
+              </p>
+            )}
             {plan.fits && !plan.peak.fits && (
               <p className="guided-estimate-note" role="status">
                 Peak demand exceeds this pool’s capacity. The estimate stops at{' '}
@@ -290,8 +289,8 @@ export default function GuidedEstimate({
             {spread && (
               <p className="guided-estimate-note">
                 {showZones
-                  ? 'HA spreads app nodes across three zones in one region.'
-                  : 'Three-zone support needs verification for the selected location and machine.'}{' '}
+                  ? 'Application pool across 3 zones (HA). App nodes are spread across three zones in one region.'
+                  : 'Application pool. Three-zone support needs verification for the selected location and machine.'}{' '}
                 Assign your apps to this pool and spread their replicas across
                 zones when deploying.
                 {guidedVolumes(answers).length > 0 &&
@@ -301,11 +300,6 @@ export default function GuidedEstimate({
                 </HelpLink>
               </p>
             )}
-            <ClusterWhy
-              plan={plan}
-              modules={answers.modules}
-              cpu={demand.vcpus > 0 && answers.sizing === 'apps'}
-            />
           </div>
         ) : (
           <div className="guided-estimate-cluster">
@@ -323,9 +317,6 @@ export default function GuidedEstimate({
 
         {parts.length > 0 && (
           <div className="guided-split">
-            <Title level="H2" size="H5">
-              What You Pay For
-            </Title>
             {parts.length > 1 && (
               <div className="guided-split-bar" aria-hidden="true">
                 {parts.map(({ text, cu, color }) => (
@@ -357,16 +348,22 @@ export default function GuidedEstimate({
             </dl>
           </div>
         )}
-        <p className="guided-estimate-note">
-          {backingServicesNote(answers.services)} Network egress and support are
-          excluded.
-        </p>
         {!embedded && (
           <div className="guided-estimate-footer">
             <AdvancedButton />
           </div>
         )}
       </section>
+      {plan && inSync && (
+        <div className="guided-estimate-notes">
+          <ClusterWhy
+            plan={plan}
+            modules={answers.modules}
+            cpu={demand.vcpus > 0 && answers.sizing === 'apps'}
+            note={`${backingServicesNote(answers.services)} Network egress and support are excluded.`}
+          />
+        </div>
+      )}
     </Card>
   );
 }

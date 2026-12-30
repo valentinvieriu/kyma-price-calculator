@@ -295,14 +295,14 @@ describe('autoscaling scenarios', () => {
       loadPercent,
     });
 
-  test('the base pool can scale to 20 nodes and is steady by default', () => {
+  test('the base pool is fixed at 3 nodes and steady by default', () => {
     const range = store.get(costRangeAtom);
-    expect(store.get(canScaleAtom)).toBe(true);
+    expect(store.get(canScaleAtom)).toBe(false);
     expect(store.get(baseMachineSetupState).loadPercent).toBe(0);
     expect(range.min.CU).toBeCloseTo(3 * node, 10);
-    // Steady: the estimate is the minimum, the maximum shows the headroom.
+    // Fixed: estimate, minimum and maximum are all the same.
     expect(range.estimated.CU).toBeCloseTo(3 * node, 10);
-    expect(range.max.CU).toBeCloseTo(20 * node, 10);
+    expect(range.max.CU).toBeCloseTo(3 * node, 10);
   });
 
   test('pools at a fixed size cannot scale', () => {
@@ -316,6 +316,10 @@ describe('autoscaling scenarios', () => {
   });
 
   test('the load profile moves the bill linearly between min and max', () => {
+    store.set(baseMachineSetupState, {
+      ...store.get(baseMachineSetupState),
+      maxAutoscaler: 20,
+    });
     setBaseLoad(30);
     // 3 + 17 × 30 % = 8.1 nodes on average
     expect(store.get(costRangeAtom).estimated.CU).toBeCloseTo(8.1 * node, 10);

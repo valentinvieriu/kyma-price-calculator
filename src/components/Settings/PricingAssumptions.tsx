@@ -5,7 +5,7 @@ import { calculationViewAtom } from '../../state/breakdown/calculationView';
 import Button from '../../ui/actions/Button';
 import { useOpenSettings } from './SettingsDialog';
 
-function EditPricing() {
+export function EditPricingButton() {
   const openSettings = useOpenSettings();
   return (
     <Button
@@ -22,8 +22,10 @@ function EditPricing() {
 
 export default function PricingAssumptions({
   readOnly = false,
+  skipHours = false,
 }: {
   readOnly?: boolean;
+  skipHours?: boolean;
 }) {
   const { hoursLabel, rateLabel } = useAtomValue(calculationViewAtom);
   const { unit } = useAtomValue(billingPeriodAtom);
@@ -31,9 +33,11 @@ export default function PricingAssumptions({
   return (
     <div className="header-kpi-caption-line">
       <Label wrappingType="Normal">
-        {unit === hoursLabel ? rateLabel : `${hoursLabel} · ${rateLabel}`}
+        {skipHours || unit === hoursLabel
+          ? rateLabel
+          : `${hoursLabel} · ${rateLabel}`}
       </Label>
-      {!readOnly && <EditPricing />}
+      {!readOnly && <EditPricingButton />}
     </div>
   );
 }

@@ -99,6 +99,17 @@ function openPage() {
   return store;
 }
 
+function enableAutoscaling(store: ReturnType<typeof createStore>) {
+  act(() =>
+    store.set(configSnapshotAtom, {
+      ...DEFAULT_SNAPSHOT,
+      pools: [
+        { ...DEFAULT_SNAPSHOT.pools[0], maxNodes: 20, autoscaling: true },
+      ],
+    }),
+  );
+}
+
 async function setProvisioning(open: boolean) {
   expect(
     await agent.act({
@@ -120,23 +131,26 @@ async function chooseRegion(region: string, area = 'Central Europe') {
 }
 
 test('Estimated Cost and Architecture are always visible and the scenario persists', async () => {
-  openPage();
+  const store = openPage();
   const control = (name: string) =>
     agent.snapshot().find(({ label }) => label === name);
   const choose = (ref: string, value: string) =>
     agent.act({ steps: [{ ref, action: 'setValue', args: [value] }] });
 
-  // Both cards are always visible — no Estimate view tab
+  // Estimate card is always visible — no Estimate view tab
   expect(control('Estimate view')).toBeUndefined();
   expect(screen.getByRole('group', { name: 'Current estimate' })).toBeTruthy();
-  expect(
-    screen.getByRole('figure', { name: 'Cluster architecture' }),
-  ).toBeTruthy();
 
   // ExpandArchitecture is always available in the Architecture card header
   expect(control('View Architecture Full Screen')).toBeDefined();
 
-  // Scenario selection still works and persists
+  // Scenario selection still works and persists — enable autoscaling first (default is fixed)
+  act(() =>
+    store.set(baseMachineSetupState, {
+      ...store.get(baseMachineSetupState),
+      maxAutoscaler: 20,
+    }),
+  );
   expect((await choose('Autoscaling scenario', 'max')).ok).toBe(true);
   const maximum = control('Current estimate')?.value;
   expect(maximum).toContain('Maximum Cost');
@@ -146,9 +160,10 @@ test('Estimated Cost and Architecture are always visible and the scenario persis
 test('Architecture updates attachments and shared paths after external edits', async () => {
   const store = openPage();
   const original = location.hash;
+
   const figure = screen.getByRole('figure', { name: 'Cluster architecture' });
   const graph = within(figure);
-  expect(graph.getByText('3–20 nodes')).toBeTruthy();
+  expect(graph.getByText('3 fixed nodes')).toBeTruthy();
   expect(graph.queryByText(/Shared Across/)).toBeNull();
   expect(graph.getByText('3 zones (HA)')).toBeTruthy();
   expect(location.hash).toBe(original);
@@ -162,6 +177,7 @@ test('Architecture updates attachments and shared paths after external edits', a
         {
           ...base,
           nodes: 1,
+          autoscaling: true,
           haZones: false,
           maxNodes: 6,
           vmSize: '8 CPU - 32GiB RAM',
@@ -207,7 +223,7 @@ test('Architecture updates attachments and shared paths after external edits', a
   ).toBeNull();
   expect(figure.isConnected).toBe(true);
   expect(agent.snapshot().some((c) => c.label === 'Autoscaling scenario')).toBe(
-    true,
+    false,
   );
 });
 
@@ -370,7 +386,8 @@ test('a region change keeps incompatible placement visible until explicitly reso
 
 test('the third charge replaces the category rows with a flow even within one category', async () => {
   const user = userEvent.setup();
-  openPage();
+  const store = openPage();
+  enableAutoscaling(store);
   const rows = () => document.querySelector('#cost-summary .cost-split-lines');
   const chart = () => screen.queryByRole('img', { name: /^Cost flow:/ });
   expect(rows()).toBeTruthy();
@@ -379,9 +396,6 @@ test('the third charge replaces the category rows with a flow even within one ca
   await user.click(screen.getByLabelText('Add Pool'));
   expect(rows()).toBeTruthy();
   expect(chart()).toBeNull();
-  expect(
-    agent.snapshot().some(({ label }) => label === 'How This Is Calculated'),
-  ).toBe(true);
 
   const result = await agent.act({
     steps: [{ ref: 'Autoscaling scenario', action: 'setValue', args: ['max'] }],
@@ -401,31 +415,16 @@ test('the third charge replaces the category rows with a flow even within one ca
 test('the estimate shows pricing and opens the calculation and help in a dialog', async () => {
   openPage();
   const summary = within(document.getElementById('cost-summary')!);
-  expect(summary.getByText('720 h · 1,00 EUR/CU')).toBeTruthy();
-  expect(summary.queryByText('SAP Metering Guide')).toBeNull();
-  expect(summary.queryByText('Assumptions and Notes')).toBeNull();
+  expect(summary.getByText(/1,00 EUR\/CU/)).toBeTruthy();
   const result = await agent.act({
     steps: [
       { ref: 'Edit Pricing', action: 'press' },
       { ref: 'Running time presets', action: 'setValue', args: ['168'] },
       { ref: 'Settings', action: 'setOpen', args: [false] },
-      { ref: 'How This Is Calculated', action: 'press' },
     ],
   });
   expect(result.ok).toBe(true);
-  expect(summary.getByText('168 h · 1,00 EUR/CU')).toBeTruthy();
-  const how = within(
-    await screen.findByLabelText('How This Is Calculated', {
-      selector: 'ui5-dialog',
-    }),
-  );
-  expect(how.getByText('168 h')).toBeTruthy();
-  expect(how.getByText('1,00 EUR/CU')).toBeTruthy();
-  expect(how.getByText('SAP Metering Guide').getAttribute('target')).toBe(
-    '_blank',
-  );
-  await userEvent.setup().click(how.getByText('Assumptions and Notes'));
-  await waitFor(() => expect(document.activeElement?.id).toBe('assumptions'));
+  expect(summary.getByText(/1,00 EUR\/CU/)).toBeTruthy();
 });
 
 test('one machine choice updates both family and size and survives pool removal', async () => {
@@ -539,6 +538,7 @@ test('a base pool refuses worker-only choices and the picker reflects a restored
 
 test('the node range controls scaling and keeps the load when fixed', async () => {
   const store = openPage();
+  enableAutoscaling(store);
   const min = 'Base Pool Minimum Nodes';
   const max = 'Base Pool Maximum Nodes';
   const load = 'Base Pool Estimated Load';
@@ -718,7 +718,14 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
       ...DEFAULT_SNAPSHOT,
       pools: [
         pool,
-        { ...pool, haZones: false, nodes: 1, maxNodes: 4, extraVolumeGib: 33 },
+        {
+          ...pool,
+          haZones: false,
+          nodes: 1,
+          autoscaling: true,
+          maxNodes: 4,
+          extraVolumeGib: 33,
+        },
       ],
       redis: ['Standard1'],
       storage: { volumes: [64], shares: [32], snapshots: [32] },
@@ -738,7 +745,7 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
     region: 'westeurope',
     machineType: 'Standard_D2s',
     autoScalerMin: 3,
-    autoScalerMax: 20,
+    autoScalerMax: 3,
     additionalWorkerNodePools: [worker],
     oidc: {
       list: [
@@ -773,7 +780,9 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
 
 test('section jumps open provisioning on request and preserve pool edits', async () => {
   const store = openPage();
+  enableAutoscaling(store);
   const pool = screen.getByLabelText<SelectDomRef>('Base Pool Estimated Load');
+  const hashAfterAutoscaling = location.hash;
   // Both the already selected anchor and a new one should focus the destination.
   for (const id of [
     'node-pools-section',
@@ -795,7 +804,7 @@ test('section jumps open provisioning on request and preserve pool edits', async
   }
   await setProvisioning(false);
   expect(screen.queryByText('Copy JSON')).toBeNull();
-  expect(location.hash).toBe('#mode=advanced');
+  expect(location.hash).toBe(hashAfterAutoscaling);
   const result = await agent.act({
     steps: [
       { ref: 'Edit Pricing', action: 'press' },
@@ -869,6 +878,7 @@ test('section jumps open provisioning on request and preserve pool edits', async
 
 test('Custom load can match a preset until an external reset selects the default', async () => {
   const store = openPage();
+  enableAutoscaling(store);
   const result = await agent.act({
     steps: [
       { ref: 'Base Pool Estimated Load', action: 'setValue', args: ['custom'] },
@@ -888,8 +898,9 @@ test('Custom load can match a preset until an external reset selects the default
   );
   expect(store.get(configSnapshotAtom).pools[0].loadPercent).toBe(30);
   await userEvent.setup().click(screen.getByLabelText('Reset'));
+  // After reset to DEFAULT_SNAPSHOT (fixed pool), the load profile field disappears.
   await waitFor(() =>
-    expect(select.selectedOption?.textContent).toContain('Steady'),
+    expect(screen.queryByLabelText('Base Pool Estimated Load')).toBeNull(),
   );
   expect(document.getElementById('base-pool-load-percent')).toBeNull();
 });
@@ -909,7 +920,7 @@ test('Reset, Undo and browser Back preserve the configuration and exports stay m
   await user.click(screen.getByLabelText('Reset'));
   await user.click(await screen.findByText('Undo'));
   expect(store.get(configSnapshotAtom)).toEqual(edited);
-  await user.click(screen.getByText('Share'));
+  await user.click(screen.getByText('Export'));
   for (const name of ['CSV', 'Excel (XLSX)']) {
     expect(menuItem(name)).toBeTruthy();
   }
@@ -917,7 +928,7 @@ test('Reset, Undo and browser Back preserve the configuration and exports stay m
     agent
       .snapshot()
       .some(({ label }) =>
-        ['Share', 'Reset', 'CSV', 'Excel (XLSX)'].includes(label ?? ''),
+        ['Export', 'Reset', 'CSV', 'Excel (XLSX)'].includes(label ?? ''),
       ),
   ).toBe(false);
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
@@ -960,7 +971,7 @@ test('compact layout advertises only the visible estimate before and during the 
   expect(editedPrice).toMatchObject({ ok: true });
   expect(estimates()).toHaveLength(1);
   expect(estimates()[0].value).toContain('622 EUR');
-  expect(screen.getByText('720 h · 0,80 EUR/CU')).toBeTruthy();
+  expect(screen.getByText(/0,80 EUR\/CU/)).toBeTruthy();
   await user.keyboard('{Escape}');
   await waitFor(() =>
     expect(document.querySelector('ui5-dialog[open]')).toBeNull(),

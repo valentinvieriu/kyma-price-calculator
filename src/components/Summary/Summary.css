@@ -10,6 +10,10 @@
   padding: var(--kpc-card-pad);
 }
 
+.architecture-card-body {
+  padding: 0 var(--kpc-card-pad) var(--kpc-card-pad);
+}
+
 .summary-body > section {
   padding: 1rem 0;
 }
@@ -25,10 +29,6 @@
 
 .summary-pricing > section {
   padding-block: var(--ds-gap-stack);
-}
-
-.summary-pricing > .summary-composition {
-  border-top: 1px solid var(--ds-rule);
 }
 
 /* The hero and the range read as one answer: no rule between them. */

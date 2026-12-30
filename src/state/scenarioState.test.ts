@@ -24,6 +24,7 @@ beforeEach(() => {
   // the steady default.
   store.set(baseMachineSetupState, {
     ...store.get(baseMachineSetupState),
+    maxAutoscaler: 20,
     loadPercent: 12,
   });
 });

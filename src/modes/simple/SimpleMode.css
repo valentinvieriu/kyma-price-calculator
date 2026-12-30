@@ -136,6 +136,11 @@
   gap: var(--ds-space-3);
 }
 
+/* Full-width sizing notes at the bottom of the estimate card. */
+.guided-estimate-notes {
+  border-top: 1px solid var(--ds-rule);
+}
+
 .guided-split {
   display: flex;
   flex-direction: column;
@@ -266,7 +271,6 @@
   display: flex;
   justify-content: flex-end;
   padding-block-start: var(--ds-space-2);
-  border-block-start: 1px solid var(--ds-rule);
 }
 
 .guided-price {

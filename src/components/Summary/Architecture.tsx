@@ -251,10 +251,10 @@ export default function Architecture({
   );
 }
 
-export function ExpandArchitecture() {
+export function ExpandArchitecture({ slot }: { slot?: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <>
+    <span slot={slot}>
       <Button
         compact
         className="architecture-expand"
@@ -268,7 +268,7 @@ export function ExpandArchitecture() {
           open={open}
           stretch
           className="architecture-dialog"
-          headerText="Cluster Architecture"
+          headerText="Architecture"
           initialFocus="architecture-close"
           onClose={() => setOpen(false)}
         >
@@ -276,6 +276,6 @@ export function ExpandArchitecture() {
         </Dialog>,
         document.body,
       )}
-    </>
+    </span>
   );
 }

@@ -10,11 +10,12 @@ import {
 import { billingPeriodAtom } from '../../state/additionalConfig/billingPeriodState';
 import { formatCU, formatCurrency, formatEstimate } from '../../utils/format';
 import HeaderKpi from '../PageLayout/HeaderKpi';
-import PricingAssumptions from '../Settings/PricingAssumptions';
+import { EditPricingButton } from '../Settings/PricingAssumptions';
+import { calculationViewAtom } from '../../state/breakdown/calculationView';
 import { HERO_LABELS } from './heroLabels';
 import CostBar from './CostBar';
-import CalculationPanel from './CalculationPanel';
 import CostRange from './CostRange';
+import CopyCuButton from './CopyCuButton';
 import Architecture, { ExpandArchitecture } from './Architecture';
 import './Summary.css';
 
@@ -26,12 +27,16 @@ interface Props {
 }
 
 // The footer carries the currency total's id when the summary is in a dialog.
-function EstimatedCost({ onShowAssumptions, embedded }: Props) {
+function EstimatedCost({
+  onShowAssumptions: _onShowAssumptions,
+  embedded,
+}: Props) {
   const canScale = useAtomValue(canScaleAtom);
   const precision = useAtomValue(costPrecisionAtom);
   const scenario = useAtomValue(effectiveScenarioAtom);
   const { totalCosts } = useAtomValue(activeScenarioCategoriesAtom);
   const period = useAtomValue(billingPeriodAtom);
+  const { rateLabel } = useAtomValue(calculationViewAtom);
 
   return (
     <div className="summary-pricing">
@@ -53,25 +58,18 @@ function EstimatedCost({ onShowAssumptions, embedded }: Props) {
               <span className="value">
                 {formatCU(totalCosts.CU, precision)}
               </span>
-            </span>
+            </span>{' '}
+            · {rateLabel}
           </>
         }
-        valueAction={
-          <CalculationPanel
-            cu={totalCosts.CU}
-            onShowAssumptions={onShowAssumptions}
-          />
+        captionAction={
+          <>
+            <CopyCuButton cu={totalCosts.CU} />
+            <EditPricingButton />
+          </>
         }
-      >
-        <PricingAssumptions />
-      </HeaderKpi>
-      {canScale ? (
-        <CostRange />
-      ) : (
-        <section aria-label="Fixed size" className="caption">
-          Fixed-size pools: the cost does not change with load.
-        </section>
-      )}
+      />
+      {canScale && <CostRange />}
       <CostBar />
     </div>
   );
@@ -106,7 +104,7 @@ export default function Summary(props: Props) {
           />
         }
       >
-        <div className="summary-body summary-body--architecture">
+        <div className="architecture-card-body">
           <Architecture />
         </div>
       </Card>

@@ -17,15 +17,17 @@ export default function ClusterWhy({
   plan,
   modules,
   cpu,
+  note,
 }: {
   plan: ClusterPlan;
   modules: KymaModules;
   cpu: boolean;
+  note?: string;
 }) {
   const dedicated = plan.servicesGib === 0;
   const istio = modules === 'default';
   return (
-    <Disclosure className="cluster-why" title="How We Sized This">
+    <Disclosure className="cluster-why" title="Sizing Notes">
       <ul className="cluster-why-list">
         <li>
           A node is a machine you pay for while it runs. Kyma needs at least{' '}
@@ -36,7 +38,7 @@ export default function ClusterWhy({
         </li>
         <li>
           {cpu &&
-            `We set aside ${formatNumber(CPU_RESERVE_PERCENT)}% of each node’s CPU as a planning allowance. `}
+            `We set aside ${formatNumber(CPU_RESERVE_PERCENT)}% of each node's CPU as a planning allowance. `}
           Each node keeps about {formatNumber(plan.reservedGib, 2)} GiB of
           memory for the system{istio && ' and Istio networking'}.
           {!dedicated &&
@@ -56,6 +58,7 @@ export default function ClusterWhy({
             excludes sidecars.
           </li>
         )}
+        {note && <li>{note}</li>}
       </ul>
     </Disclosure>
   );
