@@ -3,8 +3,8 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { ShellBar } from '@ui5/webcomponents-react/ShellBar';
 import { ShellBarBranding } from '@ui5/webcomponents-react/ShellBarBranding';
 import { ShellBarSpacer } from '@ui5/webcomponents-react/ShellBarSpacer';
+import { MessageBox } from '@ui5/webcomponents-react/MessageBox';
 import Button from '../../ui/actions/Button';
-import Dialog from '../../ui/overlays/Dialog';
 import { useOpenSettings } from '../Settings/SettingsDialog';
 import { modeAtom } from '../../state/modeState';
 import './Navbar.css';
@@ -45,29 +45,19 @@ export default function Navbar() {
         />
       </ShellBar>
 
-      <Dialog
+      <MessageBox
         open={warnOpen}
-        onClose={() => setWarnOpen(false)}
-        headerText="Leave Configuration?"
-        footer={
-          <>
-            <Button
-              design="Emphasized"
-              onClick={() => {
-                setMode('home');
-                setWarnOpen(false);
-              }}
-            >
-              Go to Home
-            </Button>
-            <Button design="Transparent" onClick={() => setWarnOpen(false)}>
-              Stay
-            </Button>
-          </>
-        }
+        type="Warning"
+        titleText="Leave Configuration?"
+        actions={['Go to Home', 'Stay']}
+        emphasizedAction="Go to Home"
+        onClose={(action) => {
+          if (action === 'Go to Home') setMode('home');
+          setWarnOpen(false);
+        }}
       >
         Your current configuration will be lost.
-      </Dialog>
+      </MessageBox>
     </>
   );
 }

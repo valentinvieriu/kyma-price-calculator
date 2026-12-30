@@ -1,0 +1,11 @@
+/* Cluster-wide provider choice, above the pools it applies to: a quiet inline
+   field (label · value · edit) so it reads as context, not another input row. */
+.pool-provider {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+
+.pool-provider-value {
+  color: var(--ds-text-title);
+}

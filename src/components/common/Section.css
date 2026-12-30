@@ -6,40 +6,54 @@
   line-height: 1.4;
 }
 
+/* Custom card header: title (+ optional chip) on the left, cost on the right.
+   Padding matches UI5 CardHeader so these cards align with ones using it. */
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  padding: 1rem 1rem 0.75rem;
+}
+
+.section-header-main {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-width: 0;
+}
+
+/* Mirror CardHeader's title tokens for a consistent look across cards. */
+.section-title {
+  color: var(--sapTile_TitleTextColor);
+}
+
 .section-head-side {
   display: flex;
   flex-wrap: wrap;
-  max-width: 100%;
   align-items: center;
   gap: var(--ds-gap-inline);
-  flex: none;
 }
 
-/* One line in the bar: "Optional" before the subtotal it qualifies. */
-.section-action {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: baseline;
-  gap: var(--ds-space-3);
-}
-
-.section-subtotal {
-  font-family: var(--ds-font-bold);
-  font-size: var(--ds-size-h5);
-  font-variant-numeric: tabular-nums;
+.section-cost {
   white-space: nowrap;
 }
 
-/* Nothing added: quiet. */
-.section-subtotal--zero {
-  font-family: var(--ds-font);
-  color: var(--ds-text-muted);
+.section-subtotal {
+  font-size: var(--ds-size-body);
+  font-variant-numeric: tabular-nums;
 }
 
+/* Nothing added, but the amount keeps the standard text colour. */
+.section-subtotal--zero {
+  color: var(--ds-text);
+}
+
+/* Billing period after the amount, e.g. "/ month"; kept quiet. */
 .section-subtotal-unit {
-  font-family: var(--ds-font);
-  font-size: var(--ds-size-small);
   color: var(--ds-text-muted);
+  font-size: var(--ds-size-body);
 }
 
 /* Layouts inside a section follow the card's width, not the viewport's: the
@@ -49,7 +63,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--ds-space-4);
-  padding: var(--kpc-card-pad);
+  /* No top padding: the card header already leaves space below its title. */
+  padding: 0 var(--kpc-card-pad) var(--kpc-card-pad);
 }
 
 /* Phones: stack the toolbar and subtotal below the title if needed. */

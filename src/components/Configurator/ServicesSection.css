@@ -1,7 +1,14 @@
+/* Each service is a card; the "Free" chip sits beside its name. */
 .network-service {
   border: 1px solid var(--ds-rule-group);
   border-radius: var(--kpc-inner-radius);
   overflow: clip;
+}
+
+.network-service-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
 }
 
 .network-service-header,
@@ -13,16 +20,12 @@
 }
 
 .network-service-header {
-  grid-template-columns: auto minmax(0, 1fr) 8rem 5rem;
+  grid-template-columns: auto minmax(0, 1fr) 8rem;
   background: var(--ds-surface-header);
 }
 
 .network-service-header p {
   margin: var(--ds-space-1) 0 0;
-}
-
-.network-service-header ui5-tag {
-  justify-self: end;
 }
 
 .network-quantity.field {
@@ -58,7 +61,7 @@
 
 @container section (width < 34rem) {
   .network-service-header {
-    grid-template-columns: auto minmax(0, 1fr) 8rem auto;
+    grid-template-columns: auto minmax(0, 1fr) 8rem;
   }
 
   .network-quantity.field {
@@ -68,7 +71,7 @@
 
 @container section (width < 30rem) {
   .network-service-header {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
   }
 

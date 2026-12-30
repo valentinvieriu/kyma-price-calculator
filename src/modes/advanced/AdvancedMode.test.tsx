@@ -676,7 +676,9 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
     document.querySelector<TextAreaDomRef>('.provisioning-json');
   expect(preview()).toBeNull();
   expect(screen.queryByText('Copy JSON')).toBeNull();
-  expect(screen.getByText('All Providers')).toBeTruthy();
+  expect(document.querySelector('.pool-provider-value')?.textContent).toBe(
+    'All',
+  );
   await setProvisioning(true);
   const copy = screen.getByText<ButtonDomRef>('Copy JSON');
   expect(preview()).toBeNull();

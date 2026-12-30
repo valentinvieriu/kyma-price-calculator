@@ -2,6 +2,8 @@ import { ANCHORS } from '../anchors';
 import { useEffect, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { MessageStrip } from '@ui5/webcomponents-react';
+import { Label } from '@ui5/webcomponents-react/Label';
+import { Text } from '@ui5/webcomponents-react/Text';
 import Button from '../../ui/actions/Button';
 import {
   additionalMachineSetupState,
@@ -25,6 +27,7 @@ import scrollToElement from '../../utils/scrollTo';
 import ClusterResources from './ClusterResources';
 import PoolPanel from './PoolPanel';
 import { poolColor } from '../../state/nodes/clusterStats';
+import './NodePoolsSection.css';
 
 export default function NodePoolsSection() {
   const openSettings = useOpenSettings();
@@ -71,22 +74,24 @@ export default function NodePoolsSection() {
     <Section
       id={ANCHORS.nodePools}
       title="Worker Node Pools"
-      actions={
+      subtotal={subtotal}
+    >
+      <div className="pool-provider">
+        <Label showColon wrappingType="None">
+          Provider
+        </Label>
+        <Text className="pool-provider-value">
+          {target ? `${providerNames[target.plan]} · ${target.region}` : 'All'}
+        </Text>
         <Button
           compact
+          icon="edit"
           design="Transparent"
-          icon="globe"
           accessibleName="Cloud & Region"
           title="Cloud & Region"
           onClick={() => openSettings('cloud')}
-        >
-          {target
-            ? `${providerNames[target.plan]} · ${target.region}`
-            : 'All Providers'}
-        </Button>
-      }
-      subtotal={subtotal}
-    >
+        />
+      </div>
       <PoolPanel
         id="base-pool"
         index={0}

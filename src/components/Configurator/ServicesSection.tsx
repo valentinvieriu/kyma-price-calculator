@@ -79,9 +79,14 @@ function NetworkServices() {
         <div className="network-service-header">
           <KindBadge {...NETWORK_IDENTITY[key]} />
           <div>
-            <Title level="H4" size="H6" wrappingType="Normal">
-              {name}
-            </Title>
+            <div className="network-service-title">
+              <Title level="H4" size="H6" wrappingType="Normal">
+                {name}
+              </Title>
+              <Tag design="Set2" colorScheme="4" hideStateIcon>
+                Free
+              </Tag>
+            </div>
             <p className="caption">
               Try up to {formatNumber(max)} {detail}.
               {key === 'waf' && (
@@ -104,9 +109,6 @@ function NetworkServices() {
             value={enabled ? 'on' : 'off'}
             onChange={(value) => update(key, value === 'on')}
           />
-          <Tag design="Positive" hideStateIcon>
-            Free
-          </Tag>
         </div>
         {enabled && (
           <Field
