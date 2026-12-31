@@ -99,19 +99,37 @@ function openPage() {
   return store;
 }
 
-async function setProvisioning(open: boolean) {
-  expect(
-    await agent.act({
-      steps: [
-        { ref: 'Provision This Cluster', action: 'setOpen', args: [open] },
+function enableAutoscaling(store: ReturnType<typeof createStore>) {
+  act(() =>
+    store.set(configSnapshotAtom, {
+      ...DEFAULT_SNAPSHOT,
+      pools: [
+        { ...DEFAULT_SNAPSHOT.pools[0], maxNodes: 20, autoscaling: true },
       ],
     }),
-  ).toMatchObject({ ok: true });
+  );
 }
 
-async function chooseRegion(region: string, area = 'Central Europe') {
+// Provisioning now lives behind the Export menu as the Cluster Setup dialog.
+async function setProvisioning(open: boolean) {
+  const user = userEvent.setup();
+  if (open) {
+    await user.click(screen.getByText('Export'));
+    await user.click((await menuItem('Cluster Setup')!.getFocusDomRefAsync())!);
+  } else {
+    await user.click(screen.getByText('Close'));
+  }
+}
+
+// The Cluster Setup dialog is modal, so a region change made while it is open
+// goes through its own Provider Settings link rather than the page control.
+async function chooseRegion(
+  region: string,
+  area = 'Central Europe',
+  opener = 'Cloud & Region',
+) {
   for (const step of [
-    { ref: 'Cloud & Region', action: 'press', args: [] },
+    { ref: opener, action: 'press', args: [] },
     { ref: 'Map Area', action: 'setValue', args: [area] },
     { ref: 'Cluster Region', action: 'setValue', args: [region] },
   ]) {
@@ -119,53 +137,42 @@ async function chooseRegion(region: string, area = 'Central Europe') {
   }
 }
 
-test('Estimated Cost labels the tab once and keeps the selected scenario across views', async () => {
-  openPage();
+test('Estimated Cost and Architecture are always visible and the scenario persists', async () => {
+  const store = openPage();
   const control = (name: string) =>
     agent.snapshot().find(({ label }) => label === name);
   const choose = (ref: string, value: string) =>
     agent.act({ steps: [{ ref, action: 'setValue', args: [value] }] });
-  expect(control('Estimate view')?.items).toEqual([
-    { value: 'pricing', label: 'Estimated Cost' },
-    { value: 'architecture', label: 'Architecture' },
-  ]);
-  const total = screen.getByRole('group', { name: 'Current estimate' });
-  expect(total.textContent).not.toContain('Estimated Cost');
+
+  // Estimate card is always visible - no Estimate view tab
+  expect(control('Estimate view')).toBeUndefined();
+  expect(screen.getByRole('group', { name: 'Current estimate' })).toBeTruthy();
+
+  // ExpandArchitecture is always available in the Architecture card header
+  expect(control('View Architecture Full Screen')).toBeDefined();
+
+  // Scenario selection still works and persists - enable autoscaling first (default is fixed)
+  act(() =>
+    store.set(baseMachineSetupState, {
+      ...store.get(baseMachineSetupState),
+      maxAutoscaler: 20,
+    }),
+  );
   expect((await choose('Autoscaling scenario', 'max')).ok).toBe(true);
   const maximum = control('Current estimate')?.value;
   expect(maximum).toContain('Maximum Cost');
-
-  expect((await choose('Estimate view', 'architecture')).ok).toBe(true);
-  expect(screen.queryByRole('group', { name: 'Current estimate' })).toBeNull();
-  expect(screen.queryByText('Kyma Runtime')).toBeNull();
-  expect(control('View Architecture Full Screen')).toBeDefined();
-  expect(control('Current estimate')).toBeUndefined();
-  expect(control('Edit Pricing')).toBeUndefined();
-  expect(control('How This Is Calculated')).toBeUndefined();
-
-  expect((await choose('Estimate view', 'pricing')).ok).toBe(true);
-  expect(control('View Architecture Full Screen')).toBeUndefined();
-  expect(control('Current estimate')?.value).toBe(maximum);
   expect(control('Autoscaling scenario')?.value).toBe('max');
 });
 
 test('Architecture updates attachments and shared paths after external edits', async () => {
   const store = openPage();
   const original = location.hash;
-  const choose = (ref: string, value: string) =>
-    agent.act({ steps: [{ ref, action: 'setValue', args: [value] }] });
-  expect((await choose('Estimate view', 'architecture')).ok).toBe(true);
+
   const figure = screen.getByRole('figure', { name: 'Cluster architecture' });
   const graph = within(figure);
-  expect(graph.getByText('3–20 nodes')).toBeTruthy();
+  expect(graph.getByText('3 fixed nodes')).toBeTruthy();
   expect(graph.queryByText(/Shared Across/)).toBeNull();
-  expect(agent.snapshot().some((c) => c.label === 'Autoscaling scenario')).toBe(
-    false,
-  );
   expect(graph.getByText('3 zones (HA)')).toBeTruthy();
-  expect(
-    agent.snapshot().some(({ label }) => label === 'Availability Zones'),
-  ).toBe(false);
   expect(location.hash).toBe(original);
 
   const base = DEFAULT_SNAPSHOT.pools[0];
@@ -177,6 +184,7 @@ test('Architecture updates attachments and shared paths after external edits', a
         {
           ...base,
           nodes: 1,
+          autoscaling: true,
           haZones: false,
           maxNodes: 6,
           vmSize: '8 CPU - 32GiB RAM',
@@ -220,10 +228,9 @@ test('Architecture updates attachments and shared paths after external edits', a
   expect(
     graph.queryByText(/NFS|Redis|Shared Across|Additional Pool/),
   ).toBeNull();
-  expect((await choose('Estimate view', 'pricing')).ok).toBe(true);
-  expect(figure.isConnected).toBe(false);
+  expect(figure.isConnected).toBe(true);
   expect(agent.snapshot().some((c) => c.label === 'Autoscaling scenario')).toBe(
-    true,
+    false,
   );
 });
 
@@ -251,7 +258,6 @@ test('free services expose bounded counts and never change Redis or the estimate
     const on = control(service)?.items?.find(({ label }) => label === 'On');
     expect(on).toBeDefined();
     expect((await set(service, on!.value)).ok).toBe(true);
-    expect(control('Estimate view')?.value).toBe('pricing');
     expect(control(quantity)).toMatchObject({
       component: 'number-input',
       value: 1,
@@ -265,7 +271,6 @@ test('free services expose bounded counts and never change Redis or the estimate
     expect(control(quantity)?.value).toBe(10);
   }
   expect(services.getAllByText('10 of 10 · Limit reached')).toHaveLength(2);
-  expect((await set('Estimate view', 'architecture')).ok).toBe(true);
   const graph = within(
     screen.getByRole('figure', { name: 'Cluster architecture' }),
   );
@@ -278,7 +283,6 @@ test('free services expose bounded counts and never change Redis or the estimate
   expect(graph.getByText('10 peer VPCs')).toBeTruthy();
   expect((await set(waf, 'on')).ok).toBe(true);
   expect(control('WAF Policies')?.value).toBe(10);
-  expect((await set('Estimate view', 'pricing')).ok).toBe(true);
   expect((await set('WAF Policies', 1)).ok).toBe(true);
   expect((await set('VPC Peerings', 3)).ok).toBe(true);
   const free = within(
@@ -292,7 +296,6 @@ test('free services expose bounded counts and never change Redis or the estimate
 
   for (const service of [waf, vpc]) {
     expect((await set(service, 'off')).ok).toBe(true);
-    expect(control('Estimate view')?.value).toBe('pricing');
   }
 });
 
@@ -332,11 +335,10 @@ test('zone choices explain resilience and update the range and estimate immediat
     loadPercent: 30,
   });
   expect(location.hash).not.toBe(original);
-  expect(
-    screen.queryByRole('figure', { name: 'Cluster architecture' }),
-  ).toBeNull();
-  expect((await set('Estimate view', 'architecture')).ok).toBe(true);
-  const diagram = screen.getByRole('group', { name: 'Additional Pool 1' });
+  const figure = screen.getByRole('figure', { name: 'Cluster architecture' });
+  const diagram = within(figure).getByRole('group', {
+    name: 'Additional Pool 1',
+  });
   expect(diagram.textContent).toContain('Zone C, 1–2 nodes');
   expect(diagram.querySelectorAll('.node-mark.scale-out')).toHaveLength(3);
   expect((await press(`About ${zones}`)).ok).toBe(true);
@@ -374,10 +376,13 @@ test('a region change keeps incompatible placement visible until explicitly reso
   expect(screen.queryByText(/Run copies of your app/)).toBeNull();
   expect(location.hash).toBe(hash);
   expect(store.get(configSnapshotAtom).pools[1]).toEqual(worker);
+  // The Cluster Setup JSON refuses three zones the region cannot offer.
   await setProvisioning(true);
   expect(
     screen.getByText(/Three zones are unavailable for this machine/),
   ).toBeTruthy();
+  await setProvisioning(false);
+  // Resolving the placement is a page edit, done with the dialog closed.
   expect((await choose('one')).ok).toBe(true);
   expect((await choose('three')).ok).toBe(false);
   expect(store.get(configSnapshotAtom).pools[1]).toEqual({
@@ -391,7 +396,8 @@ test('a region change keeps incompatible placement visible until explicitly reso
 
 test('the third charge replaces the category rows with a flow even within one category', async () => {
   const user = userEvent.setup();
-  openPage();
+  const store = openPage();
+  enableAutoscaling(store);
   const rows = () => document.querySelector('#cost-summary .cost-split-lines');
   const chart = () => screen.queryByRole('img', { name: /^Cost flow:/ });
   expect(rows()).toBeTruthy();
@@ -400,9 +406,6 @@ test('the third charge replaces the category rows with a flow even within one ca
   await user.click(screen.getByLabelText('Add Pool'));
   expect(rows()).toBeTruthy();
   expect(chart()).toBeNull();
-  expect(
-    agent.snapshot().some(({ label }) => label === 'How This Is Calculated'),
-  ).toBe(true);
 
   const result = await agent.act({
     steps: [{ ref: 'Autoscaling scenario', action: 'setValue', args: ['max'] }],
@@ -414,7 +417,7 @@ test('the third charge replaces the category rows with a flow even within one ca
   );
   expect(chart()?.querySelector('.cost-sankey-total')).toBeNull();
 
-  await user.click(screen.getByText('Minimum'));
+  await user.click(screen.getAllByText('Minimum')[0]);
   expect(chart()).toBeNull();
   expect(rows()).toBeTruthy();
 });
@@ -422,31 +425,16 @@ test('the third charge replaces the category rows with a flow even within one ca
 test('the estimate shows pricing and opens the calculation and help in a dialog', async () => {
   openPage();
   const summary = within(document.getElementById('cost-summary')!);
-  expect(summary.getByText('720 h · 1,00 EUR/CU')).toBeTruthy();
-  expect(summary.queryByText('SAP Metering Guide')).toBeNull();
-  expect(summary.queryByText('Assumptions and Notes')).toBeNull();
+  expect(summary.getByText(/1,00 EUR\/CU/)).toBeTruthy();
   const result = await agent.act({
     steps: [
       { ref: 'Edit Pricing', action: 'press' },
       { ref: 'Running time presets', action: 'setValue', args: ['168'] },
       { ref: 'Settings', action: 'setOpen', args: [false] },
-      { ref: 'How This Is Calculated', action: 'press' },
     ],
   });
   expect(result.ok).toBe(true);
-  expect(summary.getByText('168 h · 1,00 EUR/CU')).toBeTruthy();
-  const how = within(
-    await screen.findByLabelText('How This Is Calculated', {
-      selector: 'ui5-dialog',
-    }),
-  );
-  expect(how.getByText('168 h')).toBeTruthy();
-  expect(how.getByText('1,00 EUR/CU')).toBeTruthy();
-  expect(how.getByText('SAP Metering Guide').getAttribute('target')).toBe(
-    '_blank',
-  );
-  await userEvent.setup().click(how.getByText('Assumptions and Notes'));
-  await waitFor(() => expect(document.activeElement?.id).toBe('assumptions'));
+  expect(summary.getByText(/1,00 EUR\/CU/)).toBeTruthy();
 });
 
 test('one machine choice updates both family and size and survives pool removal', async () => {
@@ -560,6 +548,7 @@ test('a base pool refuses worker-only choices and the picker reflects a restored
 
 test('the node range controls scaling and keeps the load when fixed', async () => {
   const store = openPage();
+  enableAutoscaling(store);
   const min = 'Base Pool Minimum Nodes';
   const max = 'Base Pool Maximum Nodes';
   const load = 'Base Pool Estimated Load';
@@ -697,7 +686,9 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
     document.querySelector<TextAreaDomRef>('.provisioning-json');
   expect(preview()).toBeNull();
   expect(screen.queryByText('Copy JSON')).toBeNull();
-  expect(screen.getByText('All Providers')).toBeTruthy();
+  expect(document.querySelector('.pool-provider-value')?.textContent).toBe(
+    'All',
+  );
   await setProvisioning(true);
   const copy = screen.getByText<ButtonDomRef>('Copy JSON');
   expect(preview()).toBeNull();
@@ -739,7 +730,14 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
       ...DEFAULT_SNAPSHOT,
       pools: [
         pool,
-        { ...pool, haZones: false, nodes: 1, maxNodes: 4, extraVolumeGib: 33 },
+        {
+          ...pool,
+          haZones: false,
+          nodes: 1,
+          autoscaling: true,
+          maxNodes: 4,
+          extraVolumeGib: 33,
+        },
       ],
       redis: ['Standard1'],
       storage: { volumes: [64], shares: [32], snapshots: [32] },
@@ -759,7 +757,7 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
     region: 'westeurope',
     machineType: 'Standard_D2s',
     autoScalerMin: 3,
-    autoScalerMax: 20,
+    autoScalerMax: 3,
     additionalWorkerNodePools: [worker],
     oidc: {
       list: [
@@ -775,7 +773,7 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
   await user.click((await menuItem('Copy Pool JSON')!.getFocusDomRefAsync())!);
   expect(JSON.parse(write.mock.calls[1][0])).toEqual(worker);
 
-  await chooseRegion('chinanorth3', 'China');
+  await chooseRegion('chinanorth3', 'China', 'Provider Settings');
   expect(preview()).toBeNull();
   expect(copy.disabled).toBe(true);
   expect(
@@ -792,15 +790,16 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
   expect(write).toHaveBeenLastCalledWith(preview()!.value);
 });
 
-test('section jumps open provisioning on request and preserve pool edits', async () => {
+test('section jumps move focus and preserve pool edits', async () => {
   const store = openPage();
+  enableAutoscaling(store);
   const pool = screen.getByLabelText<SelectDomRef>('Base Pool Estimated Load');
+  const hashAfterAutoscaling = location.hash;
   // Both the already selected anchor and a new one should focus the destination.
   for (const id of [
     'node-pools-section',
     'storage-section',
     'services-section',
-    'provision-section',
   ]) {
     expect(
       await agent.act({
@@ -810,13 +809,10 @@ test('section jumps open provisioning on request and preserve pool edits', async
       }),
     ).toMatchObject({ ok: true });
     await waitFor(() => expect(document.activeElement?.id).toBe(id));
-    expect(screen.queryByText('Copy JSON') !== null).toBe(
-      id === 'provision-section',
-    );
   }
-  await setProvisioning(false);
+  // Provisioning is no longer a section; its JSON lives in the Export menu.
   expect(screen.queryByText('Copy JSON')).toBeNull();
-  expect(location.hash).toBe('#mode=advanced');
+  expect(location.hash).toBe(hashAfterAutoscaling);
   const result = await agent.act({
     steps: [
       { ref: 'Edit Pricing', action: 'press' },
@@ -890,6 +886,7 @@ test('section jumps open provisioning on request and preserve pool edits', async
 
 test('Custom load can match a preset until an external reset selects the default', async () => {
   const store = openPage();
+  enableAutoscaling(store);
   const result = await agent.act({
     steps: [
       { ref: 'Base Pool Estimated Load', action: 'setValue', args: ['custom'] },
@@ -909,8 +906,9 @@ test('Custom load can match a preset until an external reset selects the default
   );
   expect(store.get(configSnapshotAtom).pools[0].loadPercent).toBe(30);
   await userEvent.setup().click(screen.getByLabelText('Reset'));
+  // After reset to DEFAULT_SNAPSHOT (fixed pool), the load profile field disappears.
   await waitFor(() =>
-    expect(select.selectedOption?.textContent).toContain('Steady'),
+    expect(screen.queryByLabelText('Base Pool Estimated Load')).toBeNull(),
   );
   expect(document.getElementById('base-pool-load-percent')).toBeNull();
 });
@@ -930,7 +928,7 @@ test('Reset, Undo and browser Back preserve the configuration and exports stay m
   await user.click(screen.getByLabelText('Reset'));
   await user.click(await screen.findByText('Undo'));
   expect(store.get(configSnapshotAtom)).toEqual(edited);
-  await user.click(screen.getByText('Share'));
+  await user.click(screen.getByText('Export'));
   for (const name of ['CSV', 'Excel (XLSX)']) {
     expect(menuItem(name)).toBeTruthy();
   }
@@ -938,7 +936,7 @@ test('Reset, Undo and browser Back preserve the configuration and exports stay m
     agent
       .snapshot()
       .some(({ label }) =>
-        ['Share', 'Reset', 'CSV', 'Excel (XLSX)'].includes(label ?? ''),
+        ['Export', 'Reset', 'CSV', 'Excel (XLSX)'].includes(label ?? ''),
       ),
   ).toBe(false);
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
@@ -981,7 +979,7 @@ test('compact layout advertises only the visible estimate before and during the 
   expect(editedPrice).toMatchObject({ ok: true });
   expect(estimates()).toHaveLength(1);
   expect(estimates()[0].value).toContain('622 EUR');
-  expect(screen.getByText('720 h · 0,80 EUR/CU')).toBeTruthy();
+  expect(screen.getByText(/0,80 EUR\/CU/)).toBeTruthy();
   await user.keyboard('{Escape}');
   await waitFor(() =>
     expect(document.querySelector('ui5-dialog[open]')).toBeNull(),

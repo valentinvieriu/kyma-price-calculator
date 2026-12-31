@@ -51,7 +51,7 @@ const bill: UsageStatementV1 = {
 
 const customSnapshot = {
   ...DEFAULT_SNAPSHOT,
-  pools: [{ ...DEFAULT_SNAPSHOT.pools[0], nodes: 7 }],
+  pools: [{ ...DEFAULT_SNAPSHOT.pools[0], nodes: 7, maxNodes: 7 }],
 };
 
 // Opens the page with this hash, as a link would.

@@ -73,7 +73,7 @@ function poolSettings(
   const base = index === 0;
   const fail = (reason: string) => ({
     ok: false as const,
-    error: `${poolName(index)} — ${reason}`,
+    error: `${poolName(index)} - ${reason}`,
   });
   if (base && machine.machineType.value !== 'General Purpose')
     return fail('Choose a General Purpose machine for the base pool.');
@@ -125,12 +125,12 @@ export function workerParameters(
   if (typeof machine.haZones !== 'boolean')
     return {
       ok: false,
-      error: `${poolName(index)} — Choose Availability Zones before creating this pool.`,
+      error: `${poolName(index)} - Choose Availability Zones before creating this pool.`,
     };
   if (machine.haZones && zoneSupport(machine, target) === 'single')
     return {
       ok: false,
-      error: `${poolName(index)} — Three zones are unavailable for this machine in ${target.region}. Choose 1 Zone, another machine or another region.`,
+      error: `${poolName(index)} - Three zones are unavailable for this machine in ${target.region}. Choose 1 Zone, another machine or another region.`,
     };
   return {
     ok: true,

@@ -137,18 +137,44 @@ describe('buildExportRows', () => {
   });
 
   test('shows how far autoscaling can take the bill', () => {
+    // Build a report where the base pool explicitly autoscales to 20 nodes.
+    const store = (() => {
+      const s = createStore();
+      s.set(baseMachineSetupState, {
+        ...s.get(baseMachineSetupState),
+        maxAutoscaler: 20,
+        loadPercent: 0,
+      });
+      s.set(additionalMachineSetupState, [
+        { ...createMachineSetup('pool-1', 2), haZones: false },
+      ]);
+      s.set(storageItemsState, {
+        persistent: [{ id: 'v1', gib: 32 }],
+        nfs: [],
+        snapshot: [
+          { id: 's1', gib: 16 },
+          { id: 's2', gib: 8 },
+        ],
+      });
+      s.set(redisInstancesState, [
+        { id: 'r1', tier: 'Standard1', storageGib: 182 },
+      ]);
+      s.set(applyConversionRateState, 0.5);
+      return s;
+    })();
+    const autoRows = buildExportRows(store.get(costReportAtom));
     // The base pool scales to Kyma's default of 20 nodes, pool 1 is fixed.
-    const maxima = rows.filter((row) => row[0] === 'Maximum nodes');
+    const maxima = autoRows.filter((row) => row[0] === 'Maximum nodes');
     expect(maxima).toEqual([
       ['Maximum nodes', 20],
       ['Maximum nodes', 2],
     ]);
     // 20 × 3 CU × 0.12 × 720
-    expect(rows.find((row) => row[0] === 'Pool cost at maximum')).toEqual([
+    expect(autoRows.find((row) => row[0] === 'Pool cost at maximum')).toEqual([
       'Pool cost at maximum',
       '5184.00 CU',
     ]);
-    const loads = rows.filter(([label]) =>
+    const loads = autoRows.filter(([label]) =>
       ['Load profile', 'Time at maximum'].includes(String(label)),
     );
     expect(loads).toEqual([
@@ -157,10 +183,10 @@ describe('buildExportRows', () => {
       ['Load profile', 'Fixed size'],
       ['Time at maximum', '0 %'],
     ]);
-    expect(valueOf(rows, 'Minimum total (CU)')).toBe('1421.10 CU');
+    expect(valueOf(autoRows, 'Minimum total (CU)')).toBe('1421.10 CU');
     // + 17 nodes × 0.36 CU/h × 720 h = 4406.4
-    expect(valueOf(rows, 'Maximum total (CU)')).toBe('5827.50 CU');
-    expect(valueOf(rows, 'Maximum total (EUR)')).toBe('2913.75 EUR');
+    expect(valueOf(autoRows, 'Maximum total (CU)')).toBe('5827.50 CU');
+    expect(valueOf(autoRows, 'Maximum total (EUR)')).toBe('2913.75 EUR');
   });
 
   test('ends with the legal disclaimer, after an empty row', () => {

@@ -17,12 +17,14 @@ interface Props {
   compact: boolean;
   onReset: () => void;
   resetDisabled: boolean;
+  onProvision?: () => void;
 }
 
 export default function ExportButtons({
   compact,
   onReset,
   resetDisabled,
+  onProvision,
 }: Props) {
   const store = useStore();
   const setMode = useSetAtom(modeAtom);
@@ -35,12 +37,22 @@ export default function ExportButtons({
     );
   };
 
-  const items = [
-    { label: 'Copy Link', icon: 'chain-link', onSelect: copy },
+  const exportItems = [
     ...EXPORT_FORMATS.map((format) => ({
       label: FORMAT_TEXT[format],
       onSelect: () => exportToFile(store.get(costReportAtom), format),
     })),
+    // The provisioning JSON is a handoff artifact, so it lives with the other
+    // exports rather than in a panel of its own.
+    ...(onProvision
+      ? [
+          {
+            label: 'Cluster Setup',
+            separatorBefore: true,
+            onSelect: onProvision,
+          },
+        ]
+      : []),
     // The prototype's only in-app route to Examples. urlSync pushes the
     // mode change so Back returns to this configuration.
     {
@@ -56,16 +68,28 @@ export default function ExportButtons({
       role="group"
       aria-label="Page actions"
     >
+      {!compact && (
+        <Button
+          data-agent-hidden
+          className="copy-link"
+          design="Transparent"
+          icon="chain-link"
+          onClick={copy}
+        >
+          Copy Link
+        </Button>
+      )}
       <Menu
         id="export-menu-button"
-        label={compact ? 'More Actions' : 'Share'}
-        icon={compact ? 'overflow' : 'action'}
+        label={compact ? 'More Actions' : 'Export'}
+        icon={compact ? 'overflow' : 'download'}
         iconOnly={compact}
         manual
         items={
           compact
             ? [
-                ...items,
+                { label: 'Copy Link', icon: 'chain-link', onSelect: copy },
+                ...exportItems,
                 {
                   label: 'Reset',
                   icon: 'reset',
@@ -74,7 +98,7 @@ export default function ExportButtons({
                   onSelect: onReset,
                 },
               ]
-            : items
+            : exportItems
         }
       />
       {!compact && (

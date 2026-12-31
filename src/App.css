@@ -16,7 +16,7 @@
 }
 
 .skeleton-content {
-  padding: var(--kpc-stack-gap) var(--kpc-inset);
+  padding: var(--kpc-stack-gap) var(--kpc-gutter);
 }
 
 .skeleton-heading {

@@ -4,7 +4,7 @@ import { renderFinished } from '@ui5/webcomponents-base/dist/Render.js';
 import { Bar, DynamicPage } from '@ui5/webcomponents-react';
 import { ANCHORS } from '../../components/anchors';
 import Configurator from '../../components/Configurator/Configurator';
-import ProvisionSection from '../../components/Configurator/ProvisionSection';
+import { ProvisioningDialog } from '../../components/common/Provisioning';
 import ExportButtons from '../../components/Summary/ExportButtons';
 import Summary from '../../components/Summary/Summary';
 import { HERO_LABELS } from '../../components/Summary/heroLabels';
@@ -19,7 +19,6 @@ import Select from '../../ui/fields/Select';
 import Dialog from '../../ui/overlays/Dialog';
 import { EstimateOutput } from '../../ui/EstimateOutput';
 import {
-  estimateViewAtom,
   hasNetworkPreviewAtom,
   networkPreviewAtom,
   NO_NETWORK_PREVIEW,
@@ -47,6 +46,7 @@ import { TABS } from './activeSection';
 import { resetWithHistoryAtom } from './advancedActions';
 import useActiveSection from './useActiveSection';
 import useAnnounceTotal from '../../components/common/useAnnounceTotal';
+import RecommendationCard from './RecommendationCard';
 import './AdvancedMode.css';
 
 function FooterTotal({ slot }: { slot?: string }) {
@@ -96,22 +96,11 @@ function focusExpandedSection(id: string) {
 }
 
 // Scrolling updates the selection without opening a panel or moving focus.
-function SectionNavigation({
-  phone,
-  onShowProvisioning,
-}: {
-  phone: boolean;
-  onShowProvisioning: () => void;
-}) {
+function SectionNavigation({ phone }: { phone: boolean }) {
   const Navigation = phone ? Select : Tabs;
   const [activeSection, setActiveSection] = useActiveSection();
   const goToSection = (id: string) => {
     setActiveSection(id);
-    if (id === ANCHORS.provision) {
-      onShowProvisioning();
-      focusExpandedSection(id);
-      return;
-    }
     scrollToElement(id, { block: 'start', focus: true });
   };
 
@@ -135,15 +124,13 @@ export default function AdvancedMode() {
   const canUndo = useAtomValue(canUndoResetAtom);
   const hasPreview = useAtomValue(hasNetworkPreviewAtom);
   const setPreview = useSetAtom(networkPreviewAtom);
-  const setView = useSetAtom(estimateViewAtom);
   // Scenario inspection and the diagram preview belong to Advanced only.
   useEffect(
     () => () => {
       setScenario('estimated');
       setPreview(NO_NETWORK_PREVIEW);
-      setView('pricing');
     },
-    [setScenario, setPreview, setView],
+    [setScenario, setPreview],
   );
   const [provisionOpen, setProvisionOpen] = useState(false);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
@@ -187,10 +174,7 @@ export default function AdvancedMode() {
       >
         <h1 className="visually-hidden">Cluster Configuration</h1>
         <div className="advanced-strip">
-          <SectionNavigation
-            phone={phone}
-            onShowProvisioning={() => setProvisionOpen(true)}
-          />
+          <SectionNavigation phone={phone} />
           <ExportButtons
             compact={phone}
             resetDisabled={
@@ -199,17 +183,15 @@ export default function AdvancedMode() {
               !hasPreview
             }
             onReset={() => reset('reset')}
+            onProvision={() => setProvisionOpen(true)}
           />
         </div>
         <div className="advanced-content">
           <LinkProblemStrip />
           <div className="page-grid">
             <div className="page-config">
+              <RecommendationCard />
               <Configurator />
-              <ProvisionSection
-                open={provisionOpen}
-                onOpenChange={setProvisionOpen}
-              />
               <AssumptionsPanel
                 open={assumptionsOpen}
                 onOpenChange={setAssumptionsOpen}
@@ -234,6 +216,10 @@ export default function AdvancedMode() {
           <Summary embedded onShowAssumptions={showAssumptions} />
         </Dialog>
       )}
+      <ProvisioningDialog
+        open={provisionOpen}
+        onClose={() => setProvisionOpen(false)}
+      />
       {canUndo && (
         <Snackbar
           message="Configuration reset"

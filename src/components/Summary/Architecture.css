@@ -387,7 +387,6 @@
   gap: var(--ds-space-1);
   padding-top: var(--ds-gap-inline);
   margin-top: var(--ds-gap-inline);
-  border-top: 1px solid var(--ds-rule-group);
 }
 
 .architecture-volumes > div {

@@ -11,7 +11,7 @@ const MONTH = 720;
 const expectedCost = (storageGib: number, time: number) =>
   (storageGib / BLOCK_SIZE_GIB) * RATE * time;
 
-describe('calculateAdditionalCosts — no Redis', () => {
+describe('calculateAdditionalCosts - no Redis', () => {
   test('returns zero when there is no redis storage (None tier)', () => {
     expect(
       calculateAdditionalCosts({ redisStorageGib: 0, timeConsumption: 720 }),
@@ -25,7 +25,7 @@ describe('calculateAdditionalCosts — no Redis', () => {
   });
 });
 
-describe('calculateAdditionalCosts — Standard Redis tiers (full month)', () => {
+describe('calculateAdditionalCosts - Standard Redis tiers (full month)', () => {
   test('Standard1 (182 GiB) → 81.9 CU', () => {
     expect(
       calculateAdditionalCosts({
@@ -54,7 +54,7 @@ describe('calculateAdditionalCosts — Standard Redis tiers (full month)', () =>
   });
 });
 
-describe('calculateAdditionalCosts — Premium Redis tiers (full month)', () => {
+describe('calculateAdditionalCosts - Premium Redis tiers (full month)', () => {
   test('Premium1 (1903 GiB)', () => {
     expect(
       calculateAdditionalCosts({
@@ -74,7 +74,7 @@ describe('calculateAdditionalCosts — Premium Redis tiers (full month)', () => 
   });
 });
 
-describe('calculateAdditionalCosts — time scaling', () => {
+describe('calculateAdditionalCosts - time scaling', () => {
   test('redis cost scales linearly with timeConsumption', () => {
     const half = calculateAdditionalCosts({
       redisStorageGib: 1915,

@@ -1,10 +1,10 @@
 import { ANCHORS } from '../../components/anchors';
 
 export const TABS = [
-  { id: ANCHORS.nodePools, text: 'Node Pools' },
+  { id: ANCHORS.appDescription, text: 'Application Description' },
+  { id: ANCHORS.nodePools, text: 'Worker Node Pools' },
   { id: ANCHORS.storage, text: 'Storage' },
-  { id: ANCHORS.services, text: 'Services' },
-  { id: ANCHORS.provision, text: 'Provisioning' },
+  { id: ANCHORS.services, text: 'Additional Services' },
 ];
 
 // Where a section is on screen; null when it is not rendered.

@@ -12,10 +12,10 @@ interface Props {
   children: ReactNode | ((close: () => void) => ReactNode);
 }
 
-// Every "how was this calculated" answer opens the same way: an information
-// icon right after the figure it explains, then a dialog with the equation.
-// Fiori keeps such detail behind the value instead of in the page flow, so the
-// prices line up and the explanation is one step away wherever it appears.
+// Every "how was this calculated" answer opens the same way: a hint icon right
+// after the figure it explains, then a dialog with the equation. Fiori keeps
+// such detail behind the value instead of in the page flow, so the prices line
+// up and the explanation is one step away wherever it appears.
 export default function HowCalculated({ label, wide, children }: Props) {
   const [open, setOpen] = useState(false);
   const closeId = `how-close-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
@@ -25,7 +25,7 @@ export default function HowCalculated({ label, wide, children }: Props) {
     <>
       <Button
         design="Transparent"
-        icon="information"
+        icon="hint"
         compact
         className="how-calculated"
         accessibleName={label}

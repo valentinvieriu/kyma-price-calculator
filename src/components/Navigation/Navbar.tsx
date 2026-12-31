@@ -1,25 +1,36 @@
+import { useAtomValue, useSetAtom } from 'jotai';
 import { ShellBar } from '@ui5/webcomponents-react/ShellBar';
 import { ShellBarBranding } from '@ui5/webcomponents-react/ShellBarBranding';
 import { ShellBarSpacer } from '@ui5/webcomponents-react/ShellBarSpacer';
 import Button from '../../ui/actions/Button';
 import { useOpenSettings } from '../Settings/SettingsDialog';
+import { modeAtom } from '../../state/modeState';
 import './Navbar.css';
 
-// The branding slot leaves the page's single heading to the current view.
-// The SAP logo is the shell bar asset from the Kyma Dashboard; the branding's
-// accessible name already says where it leads, so the image stays decorative.
 export default function Navbar() {
   const openSettings = useOpenSettings();
+  const mode = useAtomValue(modeAtom);
+  const setMode = useSetAtom(modeAtom);
+
+  const handleLogoClick = () => {
+    // Already on Home: a click refreshes to a clean start (Home has no hash).
+    if (mode === 'home') {
+      window.location.reload();
+      return;
+    }
+    setMode('home');
+  };
 
   return (
     <ShellBar
       branding={
         <ShellBarBranding
-          href="#"
-          accessibleName="Kyma Cost Estimator Home"
+          accessibleName="Kyma Configurator Home"
           logo={<img alt="" src="./assets/sap-logo.png" />}
+          href="#"
+          onClick={handleLogoClick}
         >
-          Kyma Cost Estimator
+          Kyma Configurator
         </ShellBarBranding>
       }
     >

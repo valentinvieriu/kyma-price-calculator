@@ -18,6 +18,8 @@ import App from './App';
 import { syncConfigWithUrl } from './state/urlSync';
 import './print.css';
 
+document.body.classList.add('ui5-content-density-compact');
+
 // Restore a shared estimate before the first render, then keep the URL current.
 const stopSync = syncConfigWithUrl(getDefaultStore());
 

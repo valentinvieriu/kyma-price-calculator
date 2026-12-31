@@ -145,14 +145,15 @@ test('How This Is Calculated exposes only the foreground dialog until Escape', a
   );
   const run = (name: string, input: object = {}) =>
     tools.get(name)!.execute(input);
-  const flow = screen.getByLabelText<ButtonDomRef>('How This Is Calculated', {
-    selector: 'ui5-button',
-  });
+  const flow = screen.getByLabelText<ButtonDomRef>(
+    'View Architecture Full Screen',
+    {
+      selector: 'ui5-button',
+    },
+  );
   await flow.focus();
-  await user.keyboard('{Enter}');
-  await screen.findByLabelText('How This Is Calculated', {
-    selector: 'ui5-dialog',
-  });
+  fireEvent.click(flow);
+  await screen.findByLabelText('Architecture', { selector: 'ui5-dialog' });
   const foreground = (await run('snapshot')) as AgentComponent[];
   expect(foreground.map(({ component }) => component)).toEqual(['dialog']);
   expect(await run('query', { kind: 'estimate' })).toEqual([]);

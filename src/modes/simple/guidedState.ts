@@ -292,7 +292,7 @@ export function guidedSnapshot(
     machineType: base.machineType,
     vmSize: plan.vmSize.value,
     ...(dedicated && { haZones: true }),
-    autoscaling: dedicated ? maxNodes > plan.nodes : base.autoscaling,
+    autoscaling: maxNodes > plan.nodes,
     nodes: plan.nodes,
     maxNodes,
     extraVolumeGib: base.extraVolumeGib,

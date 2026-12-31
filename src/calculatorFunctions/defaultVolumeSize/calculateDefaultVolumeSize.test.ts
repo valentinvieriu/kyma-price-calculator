@@ -12,7 +12,7 @@ import { expect, test, describe } from 'vite-plus/test';
 //   raw        = floor(volumeBase + normalized * volumeFactor)
 //   size       = min(volumeMax, max(volumeMin, raw))
 
-describe('calculateDefaultVolumeSize — General Purpose (1:4 CPU:RAM)', () => {
+describe('calculateDefaultVolumeSize - General Purpose (1:4 CPU:RAM)', () => {
   test('2 CPU / 8 GiB clamps up to volumeMin', () => {
     // normalized = max(1, 1) = 1; raw = 38 → 80
     expect(calculateDefaultVolumeSize(2, 8)).toBe(80);
@@ -34,7 +34,7 @@ describe('calculateDefaultVolumeSize — General Purpose (1:4 CPU:RAM)', () => {
   });
 });
 
-describe('calculateDefaultVolumeSize — Compute Optimized (CPU dominates)', () => {
+describe('calculateDefaultVolumeSize - Compute Optimized (CPU dominates)', () => {
   test('2 CPU / 4 GiB clamps up to volumeMin (vcpus wins)', () => {
     // normalized = max(1, 0.5) = 1; raw = 38 → 80
     expect(calculateDefaultVolumeSize(2, 4)).toBe(80);
@@ -46,7 +46,7 @@ describe('calculateDefaultVolumeSize — Compute Optimized (CPU dominates)', () 
   });
 });
 
-describe('calculateDefaultVolumeSize — Memory Intensive (RAM dominates)', () => {
+describe('calculateDefaultVolumeSize - Memory Intensive (RAM dominates)', () => {
   test('2 CPU / 16 GiB clamps up to volumeMin (memoryGib wins)', () => {
     // normalized = max(1, 2) = 2; raw = 46 → 80
     expect(calculateDefaultVolumeSize(2, 16)).toBe(80);

@@ -1,160 +1,127 @@
 .home {
-  max-width: 68rem;
+  max-width: 52rem;
+  min-height: 100%;
   margin-inline: auto;
-  padding: clamp(2rem, 8dvh, 6rem) var(--kpc-gutter) var(--ds-space-6);
+  padding: clamp(1.25rem, 5dvh, 3rem) var(--kpc-gutter) var(--ds-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-6);
+}
+
+.home-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-4);
 }
 
 .home-heading {
   text-align: center;
-  margin-bottom: clamp(1.5rem, 5dvh, 3rem);
 }
 
-.home p {
-  margin: var(--ds-space-2) 0 0;
-  font-size: var(--ds-size-large);
+.home-ctas {
+  display: flex;
+  gap: var(--ds-space-3);
+  align-items: center;
+  justify-content: center;
+}
+
+.home-footer {
+  margin-block-start: auto;
+  font-size: var(--ds-size-small);
   color: var(--ds-text-muted);
-  line-height: 1.5;
-  text-wrap: pretty;
+  text-align: center;
 }
 
-.home-paths {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--kpc-col-gap);
-}
-
-.home-path.kpc-surface {
-  --path-color: var(--kpc-accent-text);
+.home-cluster-body {
+  padding: var(--ds-space-3);
   display: flex;
   flex-direction: column;
+  gap: var(--ds-space-4);
+}
+
+/* The detected workloads read as the interpretation of the description. */
+.home-detected {
+  margin: calc(-1 * var(--ds-space-2)) calc(-1 * var(--ds-space-2))
+    var(--ds-space-1);
+}
+
+/* Vendor and region sit on one row, each free to wrap on a narrow screen. */
+.home-location {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-3);
+}
+
+.home-location .kpc-select {
+  min-width: 11rem;
+  flex: 1 1 11rem;
+}
+
+/* Priority: two cards side by side, mirroring Guided mode's sizing choice. */
+.home-priority-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  align-self: stretch;
+  gap: var(--ds-space-3);
+}
+
+.home-priority-cards > div {
+  display: flex;
   align-items: flex-start;
-  padding: 0 clamp(var(--ds-space-6), 2.5vw, 2rem) var(--ds-space-6);
+  padding: var(--ds-space-1);
+  border: 1px solid var(--ds-rule-group);
+  border-radius: var(--kpc-inner-radius);
+}
+
+.home-priority-cards > div:hover {
+  background: var(--ds-hover);
+}
+
+.home-priority-cards > div:has(ui5-radio-button[checked]) {
+  background: var(--ds-selected);
+  border-color: var(--ds-selected-border);
+}
+
+/* The rich label wraps our content span. Collapse its line box so no
+   descender leading is added below the span (UI5 slots it inline). */
+.home-priority-cards ui5-label {
   min-width: 0;
+  line-height: 0;
+  cursor: pointer;
 }
 
-.home-path.home-advanced {
-  --path-color: var(--kpc-advanced-accent);
+.home-priority-label {
+  display: flex;
+  flex-direction: column;
+  padding: var(--ds-space-2) var(--ds-space-2) var(--ds-space-2)
+    var(--ds-space-1);
+  gap: var(--ds-space-1);
+  line-height: 1.35;
+  color: var(--ds-text-muted);
 }
 
-.home-art {
-  align-self: center;
-  width: 100%;
-  height: auto;
-  max-height: clamp(10rem, 25dvh, 13rem);
-  margin-block: var(--ds-space-3);
-  color: var(--path-color);
-  pointer-events: none;
+.home-priority-label strong {
+  color: var(--ds-text);
+  font: var(--ds-size-body) / 1.2 var(--ds-font-bold);
 }
 
-.home-mode {
-  display: block;
-  color: var(--path-color);
-  font-family: var(--ds-font-bold);
-  margin-bottom: var(--ds-space-1);
+.home-priority-nodes {
+  padding-block-start: var(--ds-space-1);
+  font-variant-numeric: tabular-nums;
 }
 
-.home-path p {
-  margin-bottom: var(--ds-space-5);
-}
-
-.home-path ui5-button {
-  margin-top: auto;
-}
-
-.home-new {
-  display: none;
-}
-
-.home-path:has(ui5-button:is(:hover, :focus-within)) .home-code {
-  display: none;
-}
-
-.home-path:has(ui5-button:is(:hover, :focus-within)) .home-new {
-  display: inline;
-}
-
-.home-slider {
-  --knob: 37px;
-}
-
-.home-slider:nth-of-type(2) {
-  --knob: 76px;
-}
-
-.home-slider:nth-of-type(3) {
-  --knob: 53px;
-}
-
-.home-slider rect {
-  width: calc(var(--knob) - 16px);
-  transition: width var(--ds-motion-fast);
-}
-
-.home-slider circle {
-  cx: var(--knob);
-  transition: cx var(--ds-motion-fast);
-}
-
-.home-advanced:has(ui5-button:is(:hover, :focus-within)) .home-slider {
-  --knob: 68px;
-}
-
-.home-advanced:has(ui5-button:is(:hover, :focus-within))
-  .home-slider:nth-of-type(2) {
-  --knob: 43px;
-}
-
-@media (max-width: 760px) {
+@media (max-width: 600px) {
   .home {
-    max-width: 36rem;
     padding-block: var(--ds-space-6);
   }
 
-  .home-heading {
-    margin-bottom: var(--ds-space-5);
-  }
-
-  .home-heading ui5-title {
-    font-size: var(--ds-size-h4);
-  }
-
-  .home p {
-    font-size: var(--ds-size-body);
-  }
-
-  .home-paths {
+  .home-priority-cards {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--kpc-stack-gap);
   }
 
-  .home-path.kpc-surface {
-    padding: var(--kpc-card-pad);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 34%;
-    column-gap: var(--ds-space-2);
-    align-items: center;
-  }
-
-  .home-art {
-    grid-area: 1 / 2;
-    margin: 0;
-  }
-
-  .home-path p,
-  .home-path ui5-button {
-    grid-column: 1 / -1;
-  }
-
-  .home-path ui5-button {
-    justify-self: start;
-  }
-
-  .home-path p {
-    margin-bottom: var(--ds-space-3);
-  }
-
-  .home-details ui5-title {
-    display: block;
-    font-size: var(--ds-size-h5);
+  .home-ctas {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

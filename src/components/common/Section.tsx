@@ -1,11 +1,13 @@
-import { ReactNode, useId } from 'react';
+import { ReactNode } from 'react';
 import { useAtomValue } from 'jotai';
-import { Title } from '@ui5/webcomponents-react';
+import { Card } from '@ui5/webcomponents-react/Card';
+import { Title } from '@ui5/webcomponents-react/Title';
+import { Tag } from '@ui5/webcomponents-react/Tag';
 import { applyConversionRateState } from '../../state/additionalConfig/applyConversionRateState';
-import { costPrecisionAtom } from '../../state/displaySettings';
 import { timeConsumptionState } from '../../state/additionalConfig/timeConsumptionState';
-import { describeBillingPeriod } from '../../utils/billingPeriod';
+import { costPrecisionAtom } from '../../state/displaySettings';
 import { formatCurrency } from '../../utils/format';
+import { describeBillingPeriod } from '../../utils/billingPeriod';
 import './Section.css';
 
 interface Props {
@@ -35,7 +37,6 @@ export default function Section({
   const rate = useAtomValue(applyConversionRateState);
   const precision = useAtomValue(costPrecisionAtom);
   const period = describeBillingPeriod(useAtomValue(timeConsumptionState));
-  const titleId = useId();
   const toolbar = actions && (
     <div
       className="section-toolbar kpc-inline"
@@ -45,40 +46,53 @@ export default function Section({
       {actions}
     </div>
   );
-  return (
-    <section
-      id={id}
-      className="section"
-      tabIndex={-1}
-      aria-labelledby={titleId}
-    >
-      <div className="section-head">
-        <div className="section-head-text kpc-inline">
-          <Title id={titleId} level="H3" size="H4">
-            {title}
-          </Title>
-          {subtotal !== undefined && toolbar}
-        </div>
-        <div className="section-head-side">
-          {subtotal !== undefined ? (
-            <span className="section-action">
-              <span
-                className={`section-subtotal${subtotal === 0 ? ' section-subtotal--zero' : ''}`}
-              >
-                {formatCurrency(subtotal * rate, precision)}
-                <span className="section-subtotal-unit"> {period.perUnit}</span>
-              </span>
-              {optional && <span className="caption">Optional</span>}
+  const action =
+    subtotal !== undefined || toolbar ? (
+      <div className="section-head-side">
+        {toolbar}
+        {subtotal !== undefined && (
+          <span className="section-cost">
+            <span
+              className={`section-subtotal${subtotal === 0 ? ' section-subtotal--zero' : ''}`}
+            >
+              {formatCurrency(subtotal * rate, precision)}
             </span>
-          ) : (
-            toolbar
-          )}
+            <span className="section-subtotal-unit"> {period.perUnit}</span>
+          </span>
+        )}
+      </div>
+    ) : undefined;
+  // A custom header (not UI5 CardHeader) so the "Optional" chip can sit beside
+  // the title, matching the per-service "Free" chips. Title styling mirrors
+  // CardHeader's so cards stay consistent with ones that still use it.
+  const header = (
+    <div slot="header" className="section-header">
+      <div className="section-header-main">
+        <Title
+          level="H2"
+          size="H6"
+          wrappingType="Normal"
+          className="section-title"
+        >
+          {title}
+        </Title>
+        {optional && (
+          <Tag design="Set2" colorScheme="5" hideStateIcon>
+            Optional
+          </Tag>
+        )}
+      </div>
+      {action}
+    </div>
+  );
+  return (
+    <div id={id} tabIndex={-1}>
+      <Card accessibleName={title} header={header}>
+        <div className="section-content">
+          {description && <p className="section-description">{description}</p>}
+          {children}
         </div>
-      </div>
-      <div className="section-content">
-        {description && <p className="section-description">{description}</p>}
-        {children}
-      </div>
-    </section>
+      </Card>
+    </div>
   );
 }

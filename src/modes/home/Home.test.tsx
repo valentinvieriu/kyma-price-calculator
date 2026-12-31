@@ -1,20 +1,23 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { createAgent } from '@ui-sdk/react/agent';
+// @vitest-environment jsdom
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 import { afterEach, expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { modeAtom } from '../../state/modeState';
 import { syncConfigWithUrl } from '../../state/urlSync';
-import { allow, pageAgent } from '../../ui/agent/policy';
-import { guidedAnswersAtom, startingAnswers } from '../simple/guidedState';
+import { recommendationAtom } from '../../state/recommendationState';
+import { provisioningTargetAtom } from '../../state/nodes/provisioningState';
 import Home from './Home';
 
 vi.mock('../../utils/pageScroller', () => ({ scrollPageToTop: vi.fn() }));
-const agent = pageAgent(createAgent({ allow }));
 
-function openHome() {
-  const store = createStore();
+function openHome(store = createStore()) {
   onTestFinished(syncConfigWithUrl(store));
   render(
     <Provider store={store}>
@@ -29,32 +32,62 @@ afterEach(() => {
   history.replaceState(null, '', '/');
 });
 
-test('Home opens the application list in one history entry', async () => {
+test('Continue Without Applications goes to advanced with no recommendation', () => {
   const store = openHome();
-  const [guided, advanced] = agent.snapshot();
-  expect(agent.snapshot().map((item) => item.label)).toEqual([
-    'Open Guided',
-    'Open Advanced',
-  ]);
-  expect(screen.queryByText(/Cloud Foundry/)).toBeNull();
-  expect(guided.actions).toEqual(['press']);
-  expect(advanced.actions).toEqual(['press']);
-  const before = history.length;
-  expect(
-    await agent.act({
-      steps: [{ ref: guided.ref, action: 'press', args: [] }],
-    }),
-  ).toMatchObject({ ok: true });
-  expect(store.get(modeAtom)).toBe('simple');
-  expect(store.get(guidedAnswersAtom)).toEqual(startingAnswers('new'));
-  expect(location.hash).toContain('#mode=simple&guide=');
-  expect(history.length).toBe(before + 1);
+  fireEvent.click(screen.getByLabelText('Start from Scratch'));
+  expect(store.get(modeAtom)).toBe('advanced');
+  expect(store.get(recommendationAtom)).toBeNull();
 });
 
-test('Open Advanced skips the questions', async () => {
+test('Use These Applications does nothing without apps', () => {
   const store = openHome();
-  await userEvent.setup().click(screen.getByText('Open Advanced'));
+  fireEvent.click(screen.getByLabelText('Start with This Setup'));
+  expect(store.get(modeAtom)).toBe('home');
+});
+
+test('Filling in a description example enables Use These Applications', () => {
+  const store = openHome();
+  fireEvent.click(screen.getByLabelText('Description'));
+  fireEvent.click(screen.getByLabelText('Start with This Setup'));
   expect(store.get(modeAtom)).toBe('advanced');
-  expect(store.get(guidedAnswersAtom)).toBeNull();
-  expect(location.hash).toBe('#mode=advanced');
+});
+
+test('Use These Applications applies recommendation and goes to advanced', () => {
+  const store = openHome();
+  fireEvent.click(screen.getByLabelText('Description'));
+  fireEvent.click(screen.getByLabelText('Start with This Setup'));
+  expect(store.get(modeAtom)).toBe('advanced');
+  const rec = store.get(recommendationAtom);
+  expect(rec).not.toBeNull();
+  expect(rec!.appCount).toBeGreaterThan(0);
+  expect(rec!.nodes).toBeGreaterThan(0);
+});
+
+test('a region picker appears only once a provider is chosen', () => {
+  const store = createStore();
+  openHome(store);
+  // The cluster card, and its pickers, appear once the description has apps.
+  fireEvent.click(screen.getByLabelText('Description'));
+  const select = (name: string) =>
+    document.querySelector(`ui5-select[accessible-name="${name}"]`);
+  // No vendor yet: the cluster is unpinned and only the provider picker shows.
+  expect(select('Cloud provider')).toBeTruthy();
+  expect(select('Region')).toBeNull();
+  act(() =>
+    store.set(provisioningTargetAtom, { plan: 'aws', region: 'eu-central-1' }),
+  );
+  expect(select('Region')).toBeTruthy();
+});
+
+test('a chosen provider carries into advanced', () => {
+  const store = createStore();
+  store.set(provisioningTargetAtom, { plan: 'aws', region: 'eu-central-1' });
+  openHome(store);
+  fireEvent.click(screen.getByLabelText('Description'));
+  fireEvent.click(screen.getByLabelText('Start with This Setup'));
+  expect(store.get(modeAtom)).toBe('advanced');
+  expect(store.get(provisioningTargetAtom)).toEqual({
+    plan: 'aws',
+    region: 'eu-central-1',
+  });
 });

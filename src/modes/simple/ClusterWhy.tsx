@@ -17,45 +17,47 @@ export default function ClusterWhy({
   plan,
   modules,
   cpu,
+  note,
+  title = 'Sizing Notes',
 }: {
   plan: ClusterPlan;
   modules: KymaModules;
   cpu: boolean;
+  note?: string;
+  title?: string;
 }) {
   const dedicated = plan.servicesGib === 0;
   const istio = modules === 'default';
   return (
-    <Disclosure className="cluster-why" title="Why This Cluster">
+    <Disclosure className="cluster-why" title={title}>
       <ul className="cluster-why-list">
         <li>
-          A node is a machine you pay for while it runs. Kyma needs at least{' '}
-          {plural(MIN_NODES, 'node')}.
+          Kyma requires at least {plural(MIN_NODES, 'node')}.
           {dedicated
-            ? ` These stay dedicated to Kyma. We allow about ${formatNumber(clusterReservedGib(MIN_NODES, modules), 2)} GiB for its services and system. The application pool starts with at least one node per zone.`
+            ? ` These are dedicated to Kyma (~${formatNumber(clusterReservedGib(MIN_NODES, modules), 2)} GiB reserved for its services). Apps get at least one node per zone on top.`
             : ' Your apps share these nodes with Kyma.'}
         </li>
         <li>
           {cpu &&
-            `We set aside ${formatNumber(CPU_RESERVE_PERCENT)}% of each node’s CPU as a planning allowance. `}
-          Each node keeps about {formatNumber(plan.reservedGib, 2)} GiB of
-          memory for the system{istio && ' and Istio networking'}.
+            `${formatNumber(CPU_RESERVE_PERCENT)}% of each node's CPU is reserved as a planning buffer. `}
+          Each node keeps ~{formatNumber(plan.reservedGib, 2)} GiB for the
+          system{istio && ' and Istio'}.
           {!dedicated &&
-            ` Kyma and cluster services use about ${formatNumber(plan.servicesGib, 2)} GiB across all nodes.`}
+            ` Kyma services use ~${formatNumber(plan.servicesGib, 2)} GiB across all nodes.`}
         </li>
         <li>
-          We compare node sizes and counts at normal load.
           {plan.fits
-            ? ` The lowest-cost fit we found for the apps is ${plural(plan.nodes, 'node')} with ${formatNumber(plan.vmSize.vcpus)} vCPU and ${formatNumber(plan.vmSize.memoryGib)} GiB each.`
-            : ' The requested workload exceeds the largest pool we can size.'}{' '}
-          Actual placement depends on scheduling rules.
+            ? `Best fit at normal load: ${plural(plan.nodes, 'node')} × ${formatNumber(plan.vmSize.vcpus)} vCPU / ${formatNumber(plan.vmSize.memoryGib)} GiB.`
+            : 'The workload exceeds the largest pool we can size.'}{' '}
+          Actual placement depends on scheduling.
         </li>
         {istio && (
           <li>
-            If you use Istio sidecar injection, allow about{' '}
-            {formatNumber(SIDECAR_MIB)} MiB more per instance. This estimate
-            excludes sidecars.
+            Istio sidecar injection adds ~{formatNumber(SIDECAR_MIB)} MiB per
+            instance (not included here).
           </li>
         )}
+        {note && <li>{note}</li>}
       </ul>
     </Disclosure>
   );

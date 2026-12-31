@@ -2,6 +2,7 @@ import { createStore } from 'jotai';
 import { describe, expect, test } from 'vite-plus/test';
 import { applyConversionRateState } from '../additionalConfig/applyConversionRateState';
 import { selectedScenarioAtom } from '../scenarioState';
+import { baseMachineSetupState } from '../nodes/machineSetupState';
 import {
   buildCostFlow,
   compactCostFlowAtom,
@@ -230,6 +231,10 @@ describe('describeCostFlow', () => {
 describe('cost flow atoms', () => {
   test('build the compact and full graphs of the inspected scenario', () => {
     const store = createStore();
+    store.set(baseMachineSetupState, {
+      ...store.get(baseMachineSetupState),
+      maxAutoscaler: 20,
+    });
     store.set(selectedScenarioAtom, 'min');
     const compact = store.get(compactCostFlowAtom);
     expect(compact.nodes.some(({ id }) => id === 'total')).toBe(false);

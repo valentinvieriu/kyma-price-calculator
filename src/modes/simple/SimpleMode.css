@@ -82,11 +82,13 @@
 .guided-estimate {
   display: flex;
   flex-direction: column;
+}
+
+.guided-estimate-body {
+  display: flex;
+  flex-direction: column;
   gap: var(--ds-gap-stack);
   padding: var(--kpc-card-pad);
-  border-radius: var(--kpc-card-radius);
-  background: var(--ds-surface-raised);
-  box-shadow: var(--kpc-card-shadow);
 }
 
 .guided-estimate-note {
@@ -132,6 +134,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--ds-space-3);
+}
+
+/* Full-width sizing notes at the bottom of the estimate card. */
+.guided-estimate-notes {
+  border-top: 1px solid var(--ds-rule);
 }
 
 .guided-split {
@@ -194,17 +201,42 @@
   gap: 0.375rem;
   margin: 0.25rem 0 0;
   padding-left: var(--ds-space-5);
-  color: var(--ds-text);
+  font-family: var(--sapFontFamily);
+  font-size: var(--sapFontSize);
+  color: var(--sapTextColor);
   line-height: 1.5;
 }
 
 /* Keep the estimate alongside the form while the page scrolls. */
+.guided-strip {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 2.8125rem;
+  padding-inline: var(--kpc-gutter);
+  background: var(--ds-surface-object);
+  border-bottom: 1px solid var(--ds-rule-object);
+}
+
+.guided-tabs {
+  flex: 1;
+  min-width: 0;
+}
+
+.guided-tabs ui5-tabcontainer::part(tabstrip) {
+  padding-inline: 0;
+  box-shadow: none;
+}
+
 .guided-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--kpc-aside);
   align-items: start;
   gap: var(--kpc-stack-gap) var(--kpc-col-gap);
-  padding: var(--kpc-stack-gap) var(--kpc-inset);
+  padding: var(--kpc-stack-gap) var(--kpc-gutter);
 }
 
 .guided-main,
@@ -227,11 +259,6 @@
   margin: -0.5rem;
 }
 
-.guided-layout > .page-heading-row {
-  grid-column: 1 / -1;
-  align-items: center;
-}
-
 .guided-estimate-head {
   display: flex;
   flex-wrap: wrap;
@@ -246,7 +273,6 @@
   display: flex;
   justify-content: flex-end;
   padding-block-start: var(--ds-space-2);
-  border-block-start: 1px solid var(--ds-rule);
 }
 
 .guided-price {
@@ -408,9 +434,6 @@
   align-items: flex-start;
   gap: var(--ds-gap-stack);
   padding: var(--kpc-card-pad);
-  border-radius: var(--kpc-card-radius);
-  background: var(--ds-surface-raised);
-  box-shadow: var(--kpc-card-shadow);
 }
 
 .guided-list-choice > div {
@@ -459,8 +482,6 @@
 
 /* The estimate inside a dialog: the dialog is its surface and title. */
 .guided-estimate--embedded {
-  padding: 0;
-  border-radius: 0;
   box-shadow: none;
   background: none;
 }
