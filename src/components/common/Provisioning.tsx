@@ -23,6 +23,7 @@ import {
 } from '../../state/nodes/cloudAvailability';
 import Button from '../../ui/actions/Button';
 import Link from '../../ui/actions/Link';
+import Dialog from '../../ui/overlays/Dialog';
 import Toast from '../../ui/overlays/Toast';
 import Disclosure from './Disclosure';
 import Field from './Field';
@@ -53,7 +54,32 @@ export default function Provisioning({ guided, open, onOpenChange }: Props) {
   );
 }
 
-function ProvisioningForm({
+// Advanced reaches the setup through the Export menu rather than a panel at the
+// bottom of the page. The dialog stays mounted so the cluster name survives a
+// close, and it is agent-visible only while open (the menu that opens it is
+// manual, like the other exports).
+export function ProvisioningDialog({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const modules = useAtomValue(guidedModulesAtom);
+  const [name, setName] = useState('kyma-cluster');
+  return (
+    <Dialog
+      className="provisioning-dialog"
+      headerText="Cluster Setup"
+      open={open}
+      onClose={onClose}
+    >
+      <ProvisioningForm name={name} setName={setName} modules={modules} />
+    </Dialog>
+  );
+}
+
+export function ProvisioningForm({
   name,
   setName,
   modules,

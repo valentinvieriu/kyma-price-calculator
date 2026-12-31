@@ -180,7 +180,7 @@ export default function CloudSettings({ initialTopic, onClose }: Props) {
                 ? rollout
                   ? 'Planned'
                   : 'Match'
-                : '—',
+                : '-',
             }))}
             onChange={setArea}
           />

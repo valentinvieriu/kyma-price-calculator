@@ -43,7 +43,7 @@ export function buildExportRows(
   }
   rows.push(['']);
 
-  // Node pools — one block per pool. Volume is billed under Storage, so pool
+  // Node pools - one block per pool. Volume is billed under Storage, so pool
   // cost is compute only, estimated with the pool's load profile.
   report.pools.forEach(({ machine, computeCosts, scenarios }, index) => {
     const canScale = canScaleOut(machine);

@@ -20,7 +20,7 @@ const none = {
   timeConsumption: 720,
 };
 
-describe('calculateStorageCosts — zero / boundary cases', () => {
+describe('calculateStorageCosts - zero / boundary cases', () => {
   test('returns zero without any items', () => {
     expect(calculateStorageCosts(none)).toBe(0);
   });
@@ -48,7 +48,7 @@ describe('calculateStorageCosts — zero / boundary cases', () => {
   });
 });
 
-describe('calculateStorageCosts — persistent volumes', () => {
+describe('calculateStorageCosts - persistent volumes', () => {
   test('bills every block of the applications’ own volumes', () => {
     // The cluster's free block is its own volume, so 32 GiB of data is 1 block.
     expect(calculateStorageCosts({ ...none, persistentGib: [32] })).toBe(
@@ -70,7 +70,7 @@ describe('calculateStorageCosts — persistent volumes', () => {
   });
 });
 
-describe('calculateStorageCosts — each item rounds on its own', () => {
+describe('calculateStorageCosts - each item rounds on its own', () => {
   test.each([
     // 33 GiB → 2 blocks
     ['one volume over a block', { persistentGib: [33] }, 2 * ONE_BLOCK],
@@ -93,7 +93,7 @@ describe('calculateStorageCosts — each item rounds on its own', () => {
   });
 });
 
-describe('calculateStorageCosts — multipliers', () => {
+describe('calculateStorageCosts - multipliers', () => {
   test('nfs costs 3x and snapshots 1x standard for equal blocks', () => {
     const standard = calculateStorageCosts({ ...none, persistentGib: [64] });
     const nfs = calculateStorageCosts({ ...none, nfsGib: [64] });
@@ -104,7 +104,7 @@ describe('calculateStorageCosts — multipliers', () => {
   });
 });
 
-describe('calculateStorageCosts — combined types', () => {
+describe('calculateStorageCosts - combined types', () => {
   test('total storage costs with all types combined', () => {
     // standard: 0.02 * 516 * (1024/32) = 330.24
     // nfs:  3 * 0.02 * 516 * (1056/32) = 1021.68

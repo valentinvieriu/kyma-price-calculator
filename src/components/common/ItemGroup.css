@@ -41,7 +41,6 @@
 .item-group-cost,
 .item-row-cost {
   justify-self: end;
-  font-family: var(--ds-font-bold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

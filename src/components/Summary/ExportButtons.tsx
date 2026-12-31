@@ -17,12 +17,14 @@ interface Props {
   compact: boolean;
   onReset: () => void;
   resetDisabled: boolean;
+  onProvision?: () => void;
 }
 
 export default function ExportButtons({
   compact,
   onReset,
   resetDisabled,
+  onProvision,
 }: Props) {
   const store = useStore();
   const setMode = useSetAtom(modeAtom);
@@ -40,6 +42,17 @@ export default function ExportButtons({
       label: FORMAT_TEXT[format],
       onSelect: () => exportToFile(store.get(costReportAtom), format),
     })),
+    // The provisioning JSON is a handoff artifact, so it lives with the other
+    // exports rather than in a panel of its own.
+    ...(onProvision
+      ? [
+          {
+            label: 'Cluster Setup',
+            separatorBefore: true,
+            onSelect: onProvision,
+          },
+        ]
+      : []),
     // The prototype's only in-app route to Examples. urlSync pushes the
     // mode change so Back returns to this configuration.
     {

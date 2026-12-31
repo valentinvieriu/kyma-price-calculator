@@ -81,7 +81,6 @@
 }
 
 .explain-charged-value strong {
-  font-family: var(--ds-font-bold);
   font-weight: normal;
 }
 
@@ -197,7 +196,6 @@
 }
 
 .charge-amount {
-  font-family: var(--ds-font-bold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -263,7 +261,6 @@
 
 .unit-prices dd {
   margin: 0;
-  font-family: var(--ds-font-bold);
   white-space: nowrap;
 }
 

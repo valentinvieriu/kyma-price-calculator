@@ -1,7 +1,7 @@
 import snapToStep from './snapToStep';
 import { describe, expect, test } from 'vite-plus/test';
 
-describe('snapToStep — integer steps', () => {
+describe('snapToStep - integer steps', () => {
   const storage = { min: 0, max: 3200, step: 32 };
 
   test.each([
@@ -24,7 +24,7 @@ describe('snapToStep — integer steps', () => {
   });
 });
 
-describe('snapToStep — fractional steps', () => {
+describe('snapToStep - fractional steps', () => {
   const rate = { min: 0.01, max: 1.2, step: 0.01 };
 
   test.each([

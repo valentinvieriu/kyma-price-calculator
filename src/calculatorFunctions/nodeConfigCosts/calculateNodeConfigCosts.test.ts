@@ -8,7 +8,7 @@ import { expect, test, describe } from 'vite-plus/test';
 // Every machine type sets multiple: 1 in config, so machineTypeFactor is 1.0 in
 // production; the factor remains a generic multiplier the formula supports.
 
-describe('calculateNodeConfigCosts — zero / boundary cases', () => {
+describe('calculateNodeConfigCosts - zero / boundary cases', () => {
   test('returns zero when nodes is zero', () => {
     const cost = calculateNodeConfigCosts({
       timeConsumption: 720,
@@ -32,7 +32,7 @@ describe('calculateNodeConfigCosts — zero / boundary cases', () => {
   });
 });
 
-describe('calculateNodeConfigCosts — General Purpose (factor = 1.0)', () => {
+describe('calculateNodeConfigCosts - General Purpose (factor = 1.0)', () => {
   // VM sizes: 2CPU/8GiB→CU3, 4CPU/16GiB→CU4, 8CPU/32GiB→CU8,
   //           16CPU/64GiB→CU16, 32CPU/128GiB→CU32, 48CPU/192GiB→CU48, 64CPU/256GiB→CU64
 
@@ -133,7 +133,7 @@ describe('calculateNodeConfigCosts — General Purpose (factor = 1.0)', () => {
   });
 });
 
-describe('calculateNodeConfigCosts — machineTypeFactor', () => {
+describe('calculateNodeConfigCosts - machineTypeFactor', () => {
   test('factor of 1 (the production value for every machine type) leaves cost unscaled', () => {
     // 3 * 4 * 0.12 * 1 * 720 = 1036.8
     expect(

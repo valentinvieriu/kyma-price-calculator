@@ -4,7 +4,7 @@ import { renderFinished } from '@ui5/webcomponents-base/dist/Render.js';
 import { Bar, DynamicPage } from '@ui5/webcomponents-react';
 import { ANCHORS } from '../../components/anchors';
 import Configurator from '../../components/Configurator/Configurator';
-import ProvisionSection from '../../components/Configurator/ProvisionSection';
+import { ProvisioningDialog } from '../../components/common/Provisioning';
 import ExportButtons from '../../components/Summary/ExportButtons';
 import Summary from '../../components/Summary/Summary';
 import { HERO_LABELS } from '../../components/Summary/heroLabels';
@@ -96,22 +96,11 @@ function focusExpandedSection(id: string) {
 }
 
 // Scrolling updates the selection without opening a panel or moving focus.
-function SectionNavigation({
-  phone,
-  onShowProvisioning,
-}: {
-  phone: boolean;
-  onShowProvisioning: () => void;
-}) {
+function SectionNavigation({ phone }: { phone: boolean }) {
   const Navigation = phone ? Select : Tabs;
   const [activeSection, setActiveSection] = useActiveSection();
   const goToSection = (id: string) => {
     setActiveSection(id);
-    if (id === ANCHORS.provision) {
-      onShowProvisioning();
-      focusExpandedSection(id);
-      return;
-    }
     scrollToElement(id, { block: 'start', focus: true });
   };
 
@@ -185,10 +174,7 @@ export default function AdvancedMode() {
       >
         <h1 className="visually-hidden">Cluster Configuration</h1>
         <div className="advanced-strip">
-          <SectionNavigation
-            phone={phone}
-            onShowProvisioning={() => setProvisionOpen(true)}
-          />
+          <SectionNavigation phone={phone} />
           <ExportButtons
             compact={phone}
             resetDisabled={
@@ -197,6 +183,7 @@ export default function AdvancedMode() {
               !hasPreview
             }
             onReset={() => reset('reset')}
+            onProvision={() => setProvisionOpen(true)}
           />
         </div>
         <div className="advanced-content">
@@ -205,10 +192,6 @@ export default function AdvancedMode() {
             <div className="page-config">
               <RecommendationCard />
               <Configurator />
-              <ProvisionSection
-                open={provisionOpen}
-                onOpenChange={setProvisionOpen}
-              />
               <AssumptionsPanel
                 open={assumptionsOpen}
                 onOpenChange={setAssumptionsOpen}
@@ -233,6 +216,10 @@ export default function AdvancedMode() {
           <Summary embedded onShowAssumptions={showAssumptions} />
         </Dialog>
       )}
+      <ProvisioningDialog
+        open={provisionOpen}
+        onClose={() => setProvisionOpen(false)}
+      />
       {canUndo && (
         <Snackbar
           message="Configuration reset"

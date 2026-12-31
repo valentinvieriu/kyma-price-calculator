@@ -5,7 +5,6 @@ export const TABS = [
   { id: ANCHORS.nodePools, text: 'Worker Node Pools' },
   { id: ANCHORS.storage, text: 'Storage' },
   { id: ANCHORS.services, text: 'Additional Services' },
-  { id: ANCHORS.provision, text: 'Provisioning' },
 ];
 
 // Where a section is on screen; null when it is not rendered.

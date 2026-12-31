@@ -110,19 +110,26 @@ function enableAutoscaling(store: ReturnType<typeof createStore>) {
   );
 }
 
+// Provisioning now lives behind the Export menu as the Cluster Setup dialog.
 async function setProvisioning(open: boolean) {
-  expect(
-    await agent.act({
-      steps: [
-        { ref: 'Provision This Cluster', action: 'setOpen', args: [open] },
-      ],
-    }),
-  ).toMatchObject({ ok: true });
+  const user = userEvent.setup();
+  if (open) {
+    await user.click(screen.getByText('Export'));
+    await user.click((await menuItem('Cluster Setup')!.getFocusDomRefAsync())!);
+  } else {
+    await user.click(screen.getByText('Close'));
+  }
 }
 
-async function chooseRegion(region: string, area = 'Central Europe') {
+// The Cluster Setup dialog is modal, so a region change made while it is open
+// goes through its own Provider Settings link rather than the page control.
+async function chooseRegion(
+  region: string,
+  area = 'Central Europe',
+  opener = 'Cloud & Region',
+) {
   for (const step of [
-    { ref: 'Cloud & Region', action: 'press', args: [] },
+    { ref: opener, action: 'press', args: [] },
     { ref: 'Map Area', action: 'setValue', args: [area] },
     { ref: 'Cluster Region', action: 'setValue', args: [region] },
   ]) {
@@ -137,14 +144,14 @@ test('Estimated Cost and Architecture are always visible and the scenario persis
   const choose = (ref: string, value: string) =>
     agent.act({ steps: [{ ref, action: 'setValue', args: [value] }] });
 
-  // Estimate card is always visible — no Estimate view tab
+  // Estimate card is always visible - no Estimate view tab
   expect(control('Estimate view')).toBeUndefined();
   expect(screen.getByRole('group', { name: 'Current estimate' })).toBeTruthy();
 
   // ExpandArchitecture is always available in the Architecture card header
   expect(control('View Architecture Full Screen')).toBeDefined();
 
-  // Scenario selection still works and persists — enable autoscaling first (default is fixed)
+  // Scenario selection still works and persists - enable autoscaling first (default is fixed)
   act(() =>
     store.set(baseMachineSetupState, {
       ...store.get(baseMachineSetupState),
@@ -369,10 +376,13 @@ test('a region change keeps incompatible placement visible until explicitly reso
   expect(screen.queryByText(/Run copies of your app/)).toBeNull();
   expect(location.hash).toBe(hash);
   expect(store.get(configSnapshotAtom).pools[1]).toEqual(worker);
+  // The Cluster Setup JSON refuses three zones the region cannot offer.
   await setProvisioning(true);
   expect(
     screen.getByText(/Three zones are unavailable for this machine/),
   ).toBeTruthy();
+  await setProvisioning(false);
+  // Resolving the placement is a page edit, done with the dialog closed.
   expect((await choose('one')).ok).toBe(true);
   expect((await choose('three')).ok).toBe(false);
   expect(store.get(configSnapshotAtom).pools[1]).toEqual({
@@ -763,7 +773,7 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
   await user.click((await menuItem('Copy Pool JSON')!.getFocusDomRefAsync())!);
   expect(JSON.parse(write.mock.calls[1][0])).toEqual(worker);
 
-  await chooseRegion('chinanorth3', 'China');
+  await chooseRegion('chinanorth3', 'China', 'Provider Settings');
   expect(preview()).toBeNull();
   expect(copy.disabled).toBe(true);
   expect(
@@ -780,7 +790,7 @@ test('cluster and pool copies match the live preview, and invalid edits clear it
   expect(write).toHaveBeenLastCalledWith(preview()!.value);
 });
 
-test('section jumps open provisioning on request and preserve pool edits', async () => {
+test('section jumps move focus and preserve pool edits', async () => {
   const store = openPage();
   enableAutoscaling(store);
   const pool = screen.getByLabelText<SelectDomRef>('Base Pool Estimated Load');
@@ -790,7 +800,6 @@ test('section jumps open provisioning on request and preserve pool edits', async
     'node-pools-section',
     'storage-section',
     'services-section',
-    'provision-section',
   ]) {
     expect(
       await agent.act({
@@ -800,11 +809,8 @@ test('section jumps open provisioning on request and preserve pool edits', async
       }),
     ).toMatchObject({ ok: true });
     await waitFor(() => expect(document.activeElement?.id).toBe(id));
-    expect(screen.queryByText('Copy JSON') !== null).toBe(
-      id === 'provision-section',
-    );
   }
-  await setProvisioning(false);
+  // Provisioning is no longer a section; its JSON lives in the Export menu.
   expect(screen.queryByText('Copy JSON')).toBeNull();
   expect(location.hash).toBe(hashAfterAutoscaling);
   const result = await agent.act({

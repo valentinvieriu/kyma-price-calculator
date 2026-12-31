@@ -2,6 +2,11 @@
   margin: 0;
 }
 
+/* The Cluster Setup export opens wide enough for the JSON preview to read. */
+.provisioning-dialog {
+  width: min(52rem, 94vw);
+}
+
 .provisioning-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));

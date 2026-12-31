@@ -11,10 +11,10 @@ const view = { visibleTop: 100, visibleBottom: 700, firstTab: 'a' };
 describe('sections', () => {
   test('each configuration section has its own anchor in page order', () => {
     expect(TABS).toEqual([
+      { id: 'app-description-section', text: 'Application Description' },
       { id: 'node-pools-section', text: 'Worker Node Pools' },
       { id: 'storage-section', text: 'Storage' },
       { id: 'services-section', text: 'Additional Services' },
-      { id: 'provision-section', text: 'Provisioning' },
     ]);
   });
 });

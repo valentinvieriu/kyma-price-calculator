@@ -4,7 +4,7 @@ import calculateTotalCosts from './calculateTotalCosts';
 
 import { expect, test, describe } from 'vite-plus/test';
 
-describe('calculateTotalCosts — zero / boundary cases', () => {
+describe('calculateTotalCosts - zero / boundary cases', () => {
   test('returns zero CU and CC when all costs are zero', () => {
     const totalCosts = calculateTotalCosts({
       nodeConfigCosts: 0,
@@ -30,7 +30,7 @@ describe('calculateTotalCosts — zero / boundary cases', () => {
   });
 });
 
-describe('calculateTotalCosts — conversion ratio', () => {
+describe('calculateTotalCosts - conversion ratio', () => {
   test('applies conversion ratio correctly (0.5)', () => {
     const totalCosts = calculateTotalCosts({
       nodeConfigCosts: 100,
@@ -43,7 +43,7 @@ describe('calculateTotalCosts — conversion ratio', () => {
     expect(totalCosts.CC).toBe(50);
   });
 
-  test('applies conversion ratio correctly (1.0 — no change)', () => {
+  test('applies conversion ratio correctly (1.0 - no change)', () => {
     const totalCosts = calculateTotalCosts({
       nodeConfigCosts: 500,
       storageCosts: 200,
@@ -68,7 +68,7 @@ describe('calculateTotalCosts — conversion ratio', () => {
   });
 });
 
-describe('calculateTotalCosts — additivity of cost components', () => {
+describe('calculateTotalCosts - additivity of cost components', () => {
   test('CU equals sum of nodeConfig + storage + additional costs', () => {
     const nodeConfigCosts = 1200;
     const storageCosts = 300;
@@ -113,7 +113,7 @@ describe('calculateTotalCosts — additivity of cost components', () => {
   });
 });
 
-describe('calculateTotalCosts — General Purpose full scenario', () => {
+describe('calculateTotalCosts - General Purpose full scenario', () => {
   test('total costs with General Purpose 16 CPU, standard+nfs+snapshot storage, Standard1 Redis', () => {
     // nodeConfig: General Purpose, 16 CPU/64GiB (CU=16), nodes=3, time=450, factor=1
     // 3 * 16 * 0.12 * 1 * 450 = 2592
@@ -151,7 +151,7 @@ describe('calculateTotalCosts — General Purpose full scenario', () => {
   });
 });
 
-describe('calculateTotalCosts — Memory Intensive full scenario', () => {
+describe('calculateTotalCosts - Memory Intensive full scenario', () => {
   test('total costs with Memory Intensive 4 CPU, standard+nfs storage, Standard1 Redis', () => {
     // nodeConfig: Memory Intensive, 4 CPU/32GiB (CU=4), nodes=3, time=720, factor=1.5
     // 3 * 4 * 0.12 * 1.5 * 720 = 1555.2

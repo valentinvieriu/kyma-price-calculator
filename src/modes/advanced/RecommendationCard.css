@@ -18,6 +18,23 @@
   margin: 0;
 }
 
+.rec-provider {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2) var(--ds-space-3);
+  padding: 0 var(--ds-space-4) var(--ds-space-3);
+}
+
+.rec-provider .kpc-select {
+  min-width: 11rem;
+}
+
+/* Temporary WIP note under the provider picker; aligns with card padding. */
+.rec-provider-note {
+  margin: 0 var(--ds-space-4) var(--ds-space-3);
+}
+
 .rec-why {
   padding-top: var(--ds-space-3);
 }

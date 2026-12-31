@@ -45,7 +45,7 @@ export default function Field({
       className={`field${wide ? ' field--wide' : ''}${className ? ` ${className}` : ''}`}
     >
       <div className="field-label">
-        <Label for={htmlFor} wrappingType="Normal">
+        <Label for={htmlFor} showColon wrappingType="Normal">
           {label}
         </Label>
         {hint && (

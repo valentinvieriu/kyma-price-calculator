@@ -6,6 +6,6 @@ export const PRODUCT = 'Kyma Configurator';
 // own, so the tab never keeps the name of a page that is gone.
 export function useDocumentTitle(pageTitle: string) {
   useEffect(() => {
-    document.title = `${pageTitle} — ${PRODUCT}`;
+    document.title = `${pageTitle} - ${PRODUCT}`;
   }, [pageTitle]);
 }

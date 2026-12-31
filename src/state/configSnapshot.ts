@@ -384,7 +384,7 @@ export function readConfigLink(encoded: string) {
       if (reason)
         return {
           snapshot: null,
-          error: `${index ? `Additional Pool ${index}` : 'Base Pool'} — ${reason}`,
+          error: `${index ? `Additional Pool ${index}` : 'Base Pool'} - ${reason}`,
         };
       if (autoscaling !== undefined && typeof autoscaling !== 'boolean')
         return {

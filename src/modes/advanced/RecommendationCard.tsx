@@ -9,6 +9,8 @@ import { MessageStrip } from '@ui5/webcomponents-react/MessageStrip';
 import { Text } from '@ui5/webcomponents-react/Text';
 import Button from '../../ui/actions/Button';
 import Dialog from '../../ui/overlays/Dialog';
+import Link from '../../ui/actions/Link';
+import Select from '../../ui/fields/Select';
 import ClusterWhy from '../simple/ClusterWhy';
 import DescriptionField from '../home/DescriptionField';
 import { recommendationAtom } from '../../state/recommendationState';
@@ -18,13 +20,50 @@ import { loadProfileLabel } from '../../state/nodes/loadProfiles';
 import { memoryLabel } from '../simple/guidedChoices';
 import { formatNumber, plural } from '../../utils/format';
 import { ANCHORS } from '../../components/anchors';
+import { useOpenSettings } from '../../components/Settings/SettingsDialog';
+import {
+  provisioningTargetAtom,
+  regionsAtom,
+} from '../../state/nodes/provisioningState';
+import { PROVISIONING_PLANS } from '../../state/nodes/provisioningPlans';
+import { providerNames } from '../../state/nodes/cloudRegions';
 import './RecommendationCard.css';
+
+// The cloud vendor is a short list, so it belongs inline on the first card
+// rather than behind the Settings dialog. The dialog still owns the richer
+// region map and availability checks.
+const providerOptions = [
+  { value: 'all', label: 'All providers' },
+  ...PROVISIONING_PLANS.map((plan) => ({
+    value: plan.value,
+    label: providerNames[plan.value],
+  })),
+];
 
 export default function RecommendationCard() {
   const rec = useAtomValue(recommendationAtom);
   const applyDescription = useSetAtom(applyDescriptionToAdvancedAtom);
+  const openSettings = useOpenSettings();
+  const target = useAtomValue(provisioningTargetAtom);
+  const setTarget = useSetAtom(provisioningTargetAtom);
+  const remembered = useAtomValue(regionsAtom);
   const [editOpen, setEditOpen] = useState(false);
   const [editText, setEditText] = useState('');
+
+  // Switching vendor keeps the last region picked for it, or falls back to its
+  // first region. The dialog refines the exact region and availability.
+  const chooseProvider = (value: string) => {
+    if (value === 'all') {
+      setTarget(null);
+      return;
+    }
+    const plan = PROVISIONING_PLANS.find((item) => item.value === value);
+    if (!plan) return;
+    setTarget({
+      plan: plan.value,
+      region: remembered[plan.value] ?? plan.regions[0],
+    });
+  };
 
   const editPreview = useMemo(() => suggestApplications(editText), [editText]);
 
@@ -99,6 +138,34 @@ export default function RecommendationCard() {
             </div>
           ))}
         </dl>
+        <div className="rec-provider">
+          <Label showColon wrappingType="None">
+            Provider
+          </Label>
+          <Select
+            id="rec-provider"
+            accessibleName="Provider"
+            value={target?.plan ?? 'all'}
+            options={providerOptions}
+            onChange={chooseProvider}
+          />
+          <Link
+            onClick={() => openSettings('cloud')}
+            accessibleName="Region and availability"
+          >
+            {target ? target.region : 'Regions & availability'}
+          </Link>
+        </div>
+        {/* Team note - remove once we decide. Not exposed to agents. */}
+        <MessageStrip
+          className="rec-provider-note"
+          design="Information"
+          hideCloseButton
+          data-agent-hidden
+        >
+          Note from Vicky (not final): I&apos;m not sure the provider picker
+          belongs here. I&apos;ll have to think about it more.
+        </MessageStrip>
         <div className="rec-why">
           <ClusterWhy
             plan={rec.plan}

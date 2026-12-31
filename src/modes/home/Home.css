@@ -1,10 +1,11 @@
 .home {
   max-width: 52rem;
+  min-height: 100%;
   margin-inline: auto;
-  padding: clamp(2rem, 8dvh, 5rem) var(--kpc-gutter) var(--ds-space-6);
+  padding: clamp(1.25rem, 5dvh, 3rem) var(--kpc-gutter) var(--ds-space-6);
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: var(--ds-space-6);
 }
 
 .home-cards {
@@ -24,16 +25,99 @@
   justify-content: center;
 }
 
-.home-notice {
-  margin: 0;
+.home-footer {
+  margin-block-start: auto;
   font-size: var(--ds-size-small);
   color: var(--ds-text-muted);
   text-align: center;
 }
 
+.home-cluster-body {
+  padding: var(--ds-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-4);
+}
+
+/* The detected workloads read as the interpretation of the description. */
+.home-detected {
+  margin: calc(-1 * var(--ds-space-2)) calc(-1 * var(--ds-space-2))
+    var(--ds-space-1);
+}
+
+/* Vendor and region sit on one row, each free to wrap on a narrow screen. */
+.home-location {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-3);
+}
+
+.home-location .kpc-select {
+  min-width: 11rem;
+  flex: 1 1 11rem;
+}
+
+/* Priority: two cards side by side, mirroring Guided mode's sizing choice. */
+.home-priority-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  align-self: stretch;
+  gap: var(--ds-space-3);
+}
+
+.home-priority-cards > div {
+  display: flex;
+  align-items: flex-start;
+  padding: var(--ds-space-1);
+  border: 1px solid var(--ds-rule-group);
+  border-radius: var(--kpc-inner-radius);
+}
+
+.home-priority-cards > div:hover {
+  background: var(--ds-hover);
+}
+
+.home-priority-cards > div:has(ui5-radio-button[checked]) {
+  background: var(--ds-selected);
+  border-color: var(--ds-selected-border);
+}
+
+/* The rich label wraps our content span. Collapse its line box so no
+   descender leading is added below the span (UI5 slots it inline). */
+.home-priority-cards ui5-label {
+  min-width: 0;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.home-priority-label {
+  display: flex;
+  flex-direction: column;
+  padding: var(--ds-space-2) var(--ds-space-2) var(--ds-space-2)
+    var(--ds-space-1);
+  gap: var(--ds-space-1);
+  line-height: 1.35;
+  color: var(--ds-text-muted);
+}
+
+.home-priority-label strong {
+  color: var(--ds-text);
+  font: var(--ds-size-body) / 1.2 var(--ds-font-bold);
+}
+
+.home-priority-nodes {
+  padding-block-start: var(--ds-space-1);
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 600px) {
   .home {
     padding-block: var(--ds-space-6);
+  }
+
+  .home-priority-cards {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .home-ctas {

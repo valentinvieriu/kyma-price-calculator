@@ -7,6 +7,7 @@ import {
   guidedPlan,
   guidedSnapshot,
   startingAnswers,
+  type Priority,
 } from './guidedState';
 import type { ApplicationImport, ImportPreview } from './suggestApplications';
 
@@ -44,13 +45,23 @@ export const applyDescriptionToAdvancedAtom = atom(
       changes,
       preview,
       text,
-    }: { changes: ApplicationImport; preview: ImportPreview; text: string },
+      priority,
+      peakFactor: peakOverride,
+    }: {
+      changes: ApplicationImport;
+      preview: ImportPreview;
+      text: string;
+      priority?: Priority;
+      peakFactor?: number;
+    },
   ) => {
     if (!changes.apps.length) return;
     const answers = {
       ...startingAnswers('cloud-foundry'),
       ...changes,
       sizing: 'apps' as const,
+      ...(priority !== undefined && { priority }),
+      ...(peakOverride !== undefined && { peakFactor: peakOverride }),
     };
     const plan = guidedPlan(answers);
     const snapshot = guidedSnapshot(answers, plan);

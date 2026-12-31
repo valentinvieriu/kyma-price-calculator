@@ -71,10 +71,6 @@
   font-size: var(--ds-size-small);
 }
 
-.cost-split-amount {
-  font-family: var(--ds-font-bold);
-}
-
 .cost-split-share {
   text-align: right;
   color: var(--ds-text-muted);
@@ -219,7 +215,6 @@
 }
 
 .cost-range-value {
-  font-family: var(--ds-font-bold);
   color: var(--ds-text);
 }
 
